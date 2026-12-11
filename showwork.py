@@ -8,7 +8,9 @@ This file does the math. showwork_page.py only draws it.
 To run a script: python3 run.py
 """
 import ast
+import contextlib
 import hashlib
+import io
 import itertools
 import json
 import math
@@ -20,6 +22,8 @@ import sys
 import webbrowser
 from fractions import Fraction
 from pathlib import Path
+
+from showwork_figures import Figures, open_figures, take_figures
 
 __all__ = ["Sheet", "Source", "Equation", "Run"]
 
@@ -289,6 +293,7 @@ class Check:
         self.diff, self.within = diff, within
         self.source, self.quote = source, quote
         self.if_not, self.equation = if_not, equation
+        self.line = 0               # line of the script
         self.flag = None            # the record, if a person raised this
         self.accepted = None        # the record, if a person passed this
         self.expired_accept = None  # the record, if the numbers changed since
@@ -319,6 +324,8 @@ class Value:
         self.note = ""
         self.key_result = False
         self.from_accepted = False  # linked inputs: rests on an accepted check
+        self.code = None        # old scripts: lines that compute it, no equation
+        self.matches = None     # old scripts: True if the code has this number
 
     @property
     def dims(self):
@@ -360,6 +367,8 @@ class Value:
             parts.append(self.equation.fingerprint)
         elif self.link:
             parts.append(self.link.sheet.id)
+        elif self.code:
+            parts.append("code")
         else:
             parts += [self.source.citation if self.source else "", self.quote]
         return hashlib.sha256("|".join(parts).encode()).hexdigest()[:8]
@@ -441,23 +450,54 @@ _loading = None  # [run, script id, sheet] while a script runs
 
 # "close" ends a flag, an accept, a callout, a quest, a claim, or a result.
 RECORD_TYPES = ("signoff", "comment", "version", "flag", "accept", "close",
-                "quest", "claim", "found", "person")
+                "quest", "claim", "found", "person", "report", "fix")
+
+
+def is_record(r):
+    return (isinstance(r, dict)
+            and r.get("type") in RECORD_TYPES
+            and isinstance(r.get("script"), str)
+            and isinstance(r.get("id"), str))
+
+
+def records_in(data):
+    """The records in one file. A "bundle" file holds many."""
+    if isinstance(data, dict) and data.get("type") == "bundle":
+        inside = data.get("records")
+        return [r for r in inside if is_record(r)] if isinstance(inside, list) else []
+    return [data] if is_record(data) else []
 
 
 def read_records(folder):
     """Everything that people saved: sign-offs, comments, flags, and so on."""
-    found = []
+    found = {}
     for path in Path(folder).rglob("*.json"):
         try:
-            r = json.loads(path.read_text(encoding="utf-8"))
+            data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if (isinstance(r, dict)
-                and r.get("type") in RECORD_TYPES
-                and isinstance(r.get("script"), str)
-                and isinstance(r.get("id"), str)):
-            found.append(r)
-    return sorted(found, key=lambda r: r["id"])  # an id starts with the time
+        for r in records_in(data):
+            found[r["id"]] = r
+    return sorted(found.values(), key=lambda r: r["id"])  # an id starts with the time
+
+
+def run_file(path):
+    """Run a script.
+
+    Gives (its variables, what it printed, its matplotlib figures).
+    """
+    os.environ["MPLBACKEND"] = "Agg"  # draw figures in memory. Open no window.
+    before = open_figures()
+    printed = io.StringIO()
+    argv, search = sys.argv, list(sys.path)
+    sys.argv = [str(path)]  # the script sees itself as the program that runs
+    sys.path.insert(0, str(Path(path).parent))
+    try:
+        with contextlib.redirect_stdout(printed):
+            variables = runpy.run_path(str(path), run_name="__main__")
+    finally:
+        sys.argv, sys.path[:] = argv, search
+    return variables, printed.getvalue()[-6000:], take_figures(before)
 
 
 class Run:
@@ -476,9 +516,11 @@ class Run:
 
     def scripts(self):
         folder = self.root / "scripts"
-        return sorted(p.relative_to(folder).with_suffix("").as_posix()
-                      for p in folder.rglob("*.py")
-                      if not p.name.startswith("_"))
+        found = {p.relative_to(folder).with_suffix("").as_posix()
+                 for p in folder.rglob("*.py") if not p.name.startswith("_")}
+        found |= {p.relative_to(folder).as_posix()[:-len(".audit.json")]
+                  for p in folder.rglob("*.audit.json")}
+        return sorted(found)
 
     def load(self, script_id):
         """Run one script and give back its Sheet."""
@@ -489,13 +531,23 @@ class Run:
             loop = " → ".join(self.stack + [script_id])
             raise ValueError(f"These scripts use each other in a loop: {loop}")
         path = self.root / "scripts" / f"{script_id}.py"
-        if not path.is_file():
+        # An old script has a template beside it: NAME.py and NAME.audit.json.
+        template = self.root / "scripts" / f"{script_id}.audit.json"
+        if not path.is_file() and not template.is_file():
             raise ValueError(f"There is no file scripts/{script_id}.py")
         self.stack.append(script_id)
         before, _loading = _loading, [self, script_id, None]
         try:
-            runpy.run_path(str(path), run_name="__main__")
-            sheet = _loading[2]
+            if template.is_file():
+                import showwork_legacy
+                showwork_legacy.build(template)
+                sheet = _loading[2]
+            else:
+                _, printed, drawn = run_file(path)
+                sheet = _loading[2]
+                if sheet is not None:
+                    sheet.printed = printed
+                    sheet.figures += drawn
         finally:
             _loading = before
             self.stack.pop()
@@ -506,10 +558,12 @@ class Run:
         return sheet
 
 
-class Sheet:
+class Sheet(Figures):
     def __init__(self, title, subtitle=""):
         self.title, self.subtitle = title, subtitle
         self.inputs, self.sections, self.answers = [], [], []
+        self.figures, self.printed = [], ""
+        self.legacy = None  # old scripts: {"file", "code", "error"}
         self.run, self.id, self.records = None, "", []
         if _loading:
             self.run, self.id = _loading[0], _loading[1]
@@ -698,6 +752,21 @@ class Sheet:
         section.steps.append(v)
         return v
 
+    def from_code(self, symbol, number, unit, label, why, lines=(0, 0)):
+        """A number that old code computes, for example in a loop.
+
+        No equation shows it, so a sweep cannot change it.
+        """
+        scale, _ = parse_unit(unit)
+        if not self.sections:
+            self.section("Steps")
+        section = self.sections[-1]
+        v = self._new_value(f"s{len(self.steps)}", symbol, unit, label, why)
+        v.si, v.code, v.line = number * scale, tuple(lines), lines[0]
+        v.number = f"{len(self.sections)}.{len(section.steps) + 1}"
+        section.steps.append(v)
+        return v
+
     def check(self, value, label, expect, within, unit=None, source=None,
               quote="", if_not="", level="fail", **values):
         """Compare a value with a second opinion.
@@ -718,11 +787,13 @@ class Sheet:
             raise ValueError(f"Check '{label}': the units do not match")
         diff = (value.si - reference) / abs(reference)
         scale = parse_unit(value.unit)[0]
-        value.checks.append(Check(
+        result = Check(
             label, abs(diff) <= within, level, got=value.text,
             expected=f"{fmt(reference / scale)} {value.unit_text}".strip(),
             diff=diff, within=within, source=source, quote=quote,
-            if_not=if_not, equation=equation))
+            if_not=if_not, equation=equation)
+        result.line = sys._getframe(1).f_lineno
+        value.checks.append(result)
 
     def results(self, *values):
         """The answers. The page shows them first, in this order."""
@@ -752,7 +823,7 @@ class Sheet:
     def starting_values(value):
         """The typed numbers behind a value, in this script and earlier ones."""
         found = [v for v in value.history(across=True) + [value]
-                 if not v.equation and not v.link]
+                 if not v.equation and not v.link and not v.code]
         return sorted(found, key=lambda v: (v.sheet.id, int(v.key[2:])))
 
     def all_inputs(self):
@@ -763,8 +834,18 @@ class Sheet:
                 found.update(dict.fromkeys(self.starting_values(v)))
         return list(found)
 
+    @staticmethod
+    def movable(value):
+        """True if the equations alone give this value.
+
+        A number from old code stays the same when an input changes.
+        """
+        return not any(v.code for v in value.history(across=True) + [value])
+
     def uncertain(self, value):
         """The starting values with bounds that feed this value."""
+        if not self.movable(value):
+            return []
         return [v for v in self.starting_values(value) if v.bounds]
 
     def spread(self, value):
@@ -785,7 +866,8 @@ class Sheet:
         """Each equation one time, with each step that uses it."""
         found = {}
         for v in self.steps:
-            found.setdefault(id(v.equation), (v.equation, []))[1].append(v)
+            if v.equation:
+                found.setdefault(id(v.equation), (v.equation, []))[1].append(v)
         return list(found.values())
 
     def summary(self):
@@ -826,6 +908,7 @@ class Sheet:
 
         script = Path(sys.argv[0]).resolve()
         path = Path(path).resolve() if path else script.with_suffix(".html")
+        self.figures += take_figures(set())  # matplotlib figures, if any
         path.write_text(showwork_page.render(self, script.name),
                         encoding="utf-8")
         print(self.summary())

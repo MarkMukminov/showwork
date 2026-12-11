@@ -4,7 +4,7 @@ A team website that shows the math of each calculation script: each step, each e
 
 **Website:** https://markmukminov.github.io/showwork/
 
-**New here?** Take the [tutorial](https://markmukminov.github.io/showwork/#/tutorial). It uses a practice calculation about an electric bike, so you can click everything. Nothing there gets saved.
+**New here?** Take the [tutorial](https://markmukminov.github.io/showwork/#/tutorial). It uses a practice calculation about an electric bike, so you can click everything. Your team never sees what you do there.
 
 ## On the website
 
@@ -20,18 +20,25 @@ A team website that shows the math of each calculation script: each step, each e
 | Pass a failed check | Open the check and click **Accept anyway**. Your name and reason stay on the page. |
 | Get a missing value | Click **Quests**. Claim one, get the value, and sign off to earn a trophy. |
 | See how scripts connect | Click **Map**. |
+| Import a script | Click **Import code**. Drop a file, or click **Scan it** next to a script in the library. showwork shows each number, source, equation, and check that it finds. |
+| Look at a plot or a table | Open a script and find **Figures**. Drag a 3D plot to turn it. Click **Show the numbers** to see the table. |
+| Report a bug, or ask for a feature | Click **Report** at the bottom right. Post as yourself or as anonymous. **Bugs & ideas** lists all of them, fixed and not fixed. |
 | Know what an icon means | Point at it, or tap it. |
 | Claim a character | Click **Sign in**. Pick a Mario character, type your name, and click **Claim**. Then click **Save it for my team**, so nobody else takes it. There is no password. |
 
 ## How saves work
 
-The website has no server. To save a sign-off, a comment, or new official values:
+The website has no server. Your work stays safe on your computer first, and goes to your team when you share it.
 
-1. The website opens GitHub with a small new file.
-2. You click **Commit changes**.
-3. About 1 minute later, reload the website.
+1. Every action saves at once on this computer. If you close the tab by mistake, open the website again. Your work is still there.
+2. Work that your team does not have yet shows on the yellow **Share** button.
+3. Click **Share**. The website opens GitHub with one new file that holds all of your work.
+4. Click **Commit changes** on GitHub.
+5. About 1 minute later, the website shows your work to everyone. It checks for news every 3 minutes, and when you return to the tab.
 
-Only people that you invite to the repository can commit to it. Anyone can read the website.
+The **Share** page also lets you download your work as one file, and load it on another computer.
+
+Only people that you invite to the repository can commit to it. Anyone can read the website. A report can show **Anonymous**, but the GitHub history still shows which account saved the file.
 
 A sign-off expires if the number or its source changes. An accepted check expires if its numbers change. New official values clear all sign-offs and accepted checks.
 
@@ -62,11 +69,42 @@ You get a trophy for the method: MythBuster (test), Neo (simulation), Indiana Jo
 
 ## Add or change a script
 
-Put a `.py` file in a folder inside `scripts/`. Upload it on GitHub, or push it with git. The website lists it by itself.
+Use **Import code** on the website, or put a `.py` file in a folder inside `scripts/` and push it with git. The website lists it by itself.
 
-**No AI is necessary** for a file that uses showwork. For other code, ask an AI one time to rewrite it. The website page "Add a script" has the prompt. Then read the result yourself, and compare each quote with its source.
+There are three ways to bring in code:
+
+| Your code | What to do | AI needed? |
+|---|---|---|
+| Already uses showwork | Drop the file on **Import code**. | No. |
+| You can change it | Open **AI guide**. Copy the first prompt, and give it with your script to an AI. Check the result on the same page, then import it. | One time. |
+| You must not change it | Open **AI guide**. Copy the second prompt. The AI writes a template (`name.audit.json`) next to your old script. showwork runs the old code, and compares each number with the template. | One time. |
+
+The checker on the **AI guide** page is not an AI. It reads the script and lists problems with line numbers. You can also run it on your computer:
+
+```bash
+python3 lint.py scripts/rde/rde_chamber.py
+```
+
+Read the AI result yourself, and compare each quote with its source. `scripts/tutorial/old_charger.py` is an example of an old script with a template.
 
 To change a script, click **Edit on GitHub** on its page.
+
+## Figures and tables
+
+A script can add figures. Each figure has a table of its numbers, and a button to download it as CSV.
+
+```python
+sheet.plot("Range at each speed", x=v, y=d, over=(10, 35))
+sheet.surface("Range from speed and mass", x=v, y=m, z=d, over=((10, 35), (60, 130)))
+sheet.path3d("The route", x=east, y=north, z=height)
+sheet.table("Common speeds", x=v, y=[P, t, d], at=[12, 16, 20])
+```
+
+- If you give a value from a step, showwork traces the equations and draws the figure itself. The page says **from the equations**.
+- If you give plain lists, the page says **from the code**.
+- A figure from `matplotlib` shows as a picture, with its lines as numbers.
+- A sweep of two inputs can show as a 3D surface.
+- **All numbers in one table** on each page lists every value, with a CSV download.
 
 ## Chain scripts
 
@@ -107,7 +145,7 @@ For the right column, use checks (`sheet.check`) and sign-offs by people.
 ## Limits
 
 - An equation can use `+ - * / **`, `sqrt`, `exp`, `log`, and `pi`.
-- It does not trace loops, solvers, or simulation codes.
+- It does not trace loops, solvers, or simulation codes. In an old script, a number from a loop shows as **from the code**. A sweep cannot change it.
 - A range comes only from inputs that have `bounds`. It does not include the spread inside an equation, such as 12 ± 5.
 - A sweep changes inputs. It does not run the checks again at each point.
 - The website runs the scripts in your browser. Invite only people that you trust.
@@ -117,16 +155,22 @@ For the right column, use checks (`sheet.check`) and sign-offs by people.
 | File | Contents |
 |---|---|
 | `scripts/` | Your calculations, in folders. |
-| `records/` | What people saved: sign-offs, comments, flags, quests, old versions. One file for each. |
+| `records/` | What people saved: sign-offs, comments, flags, quests, reports, old versions. One file for each, or one bundle file from **Share**. |
 | `showwork.py` | The math: units, equations, checks, chains. |
 | `showwork_page.py` | The layout of a script page. |
+| `showwork_figures.py` | Plots, 3D plots, and tables. |
+| `showwork_legacy.py` | Old scripts that use a template. |
+| `showwork_lint.py`, `lint.py` | The script checker. |
+| `showwork_reports.py` | Bugs and feature requests. |
 | `showwork_quests.py` | The quests page and the trophies. |
 | `showwork_marks.py` | The callout types and all the icons. |
 | `showwork_avatar.py` | Who claimed which character. |
 | `showwork_characters.py` | The 30 character drawings. They are fan art. The characters belong to Nintendo. |
 | `archive/` | Old code that the website does not use. |
 | `scripts/tutorial/`, `site/tutorial.js` | The practice calculation and its guide. |
-| `showwork_site.py` | Home page, map, sweeps, and saves. |
+| `showwork_site.py` | Home page, map, sweeps, scan, and saves. |
+| `site/store.js` | Keeps your work on your computer, and shares it. |
+| `site/import.js`, `site/guide.js` | The **Import code** and **AI guide** pages. |
 | `index.html`, `site/`, `files.json` | The website. |
 | `run.py` | Runs it on your computer. |
 | `test_showwork.py` | The tests: `python3 test_showwork.py` |

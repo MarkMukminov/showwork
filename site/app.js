@@ -12,7 +12,7 @@ let pick = '';  // the character that is clicked, but not yet claimed
 let marks;         // the callout types and flag levels
 let config;        // which GitHub repository holds the scripts
 let current = '';  // the script on screen
-let trial = {};    // test values: {script id: {symbol: number}}. Never saved.
+let trial = {};    // test values: {script id: {symbol: number}}. This browser only.
 
 const esc = s => String(s).replace(/[&<>"']/g, c =>
   ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -41,25 +41,37 @@ function addScript(src) {
 
 async function boot() {
   config = JSON.parse(await get('site/config.json'));
-  const listed = JSON.parse(await get('files.json'))
-    .map(p => p.replace(/^\//, ''))
-    .filter(p => /^(scripts\/.*\.py|records\/.*\.json)$/.test(p));
-  const files = ['showwork.py', 'showwork_marks.py', 'showwork_characters.py',
-    'showwork_avatar.py', 'showwork_quests.py', 'showwork_page.py', 'showwork_site.py', ...listed];
+  const listed = await teamList();
+  const modules = ['showwork.py', 'showwork_figures.py', 'showwork_legacy.py', 'showwork_marks.py',
+    'showwork_characters.py', 'showwork_avatar.py', 'showwork_quests.py', 'showwork_page.py',
+    'showwork_reports.py', 'showwork_lint.py', 'showwork_site.py'];
+  const files = [...modules, ...listed];
   const [texts] = await Promise.all(
     [Promise.all(files.map(get)), addScript(PYODIDE + 'pyodide.js')]);
   python = await loadPyodide({indexURL: PYODIDE});
   files.forEach((path, i) => {
-    const full = '/app/' + path;
-    python.FS.mkdirTree(full.slice(0, full.lastIndexOf('/')));
-    python.FS.writeFile(full, texts[i]);
+    writeFile(path, texts[i]);
+    if (i >= modules.length) fromTeam.set(path, texts[i]);
   });
+  restoreWork();  // what this person did and did not share yet
   python.runPython("import sys; sys.path.insert(0, '/app')");
+  // numpy, matplotlib, and so on load only if a script imports them.
+  for (const [i, path] of files.entries())
+    if (/^scripts\/.*\.py$/.test(path)) await loadPackages(texts[i]);
   site = python.pyimport('showwork_site');
   marks = JSON.parse(site.marks());
   setProfile(storedProfile());
+  showCount();
   addEventListener('hashchange', route);
   route();
+}
+
+async function loadPackages(code) {
+  try {
+    await python.loadPackagesFromImports(code);
+  } catch (e) {
+    console.warn(e);  // the script page then shows the Python error
+  }
 }
 
 function showError(e) {
@@ -68,19 +80,26 @@ function showError(e) {
     `<pre class="error">${esc(e.message || e)}</pre></details><p><a href="#/">All scripts</a></p>`;
 }
 
+const hashPath = () => decodeURIComponent(location.hash.slice(1)) || '/';
+const pageName = () => hashPath().startsWith('/s/') ? 'script' : hashPath().slice(1) || 'home';
+
 function route() {
-  const path = decodeURIComponent(location.hash.slice(1)) || '/';
-  const page = path.startsWith('/s/') ? 'script' : path.slice(1) || 'home';
+  const path = hashPath();
+  const page = pageName();
   for (const a of document.querySelectorAll('nav a[data-page]'))
     a.classList.toggle('on', a.dataset.page === (page === 'script' ? 'home' : page));
   if (dialog.open) dialog.close();
   try {
     if (page === 'script') showScript(path.slice(3));
     else if (page === 'map') view.innerHTML = site.chain_map();
-    else if (page === 'add') showAdd();
+    else if (page === 'import' || page === 'add') showImport();
+    else if (page === 'ai') showGuide();
     else if (page === 'quests') view.innerHTML = site.quests();
     else if (page === 'me') showMe();
     else if (page === 'tutorial') showTutorial();
+    else if (page === 'share') showShare();
+    else if (page === 'reports') view.innerHTML = site.reports(JSON.stringify(
+      outbox().flatMap(i => recordsIn(i.content).map(r => r.id))));
     else view.innerHTML = site.home();
   } catch (e) {
     showError(e);
@@ -98,7 +117,9 @@ function showScript(id) {
   const html = site.script(id, JSON.stringify(trial));  // may raise
   current = id;
   const file = `scripts/${id}.py`;
+  const waiting = outbox().some(i => i.path === file);
   const crumbs = id.startsWith('tutorial/') ? '<a href="#/tutorial">← Tutorial</a>' :
+    waiting ? '<a href="#/">← All scripts</a><a href="#/share">Only on this computer. Share it</a>' :
     '<a href="#/">← All scripts</a>' +
     `<a href="${esc(`${repoUrl()}/edit/${config.branch}/${file}`)}" target="_blank" rel="noopener">Edit on GitHub</a>` +
     `<a href="${esc(`${repoUrl()}/commits/${config.branch}/${file}`)}" target="_blank" rel="noopener">Change history</a>`;
@@ -116,8 +137,17 @@ function showTutorial() {
   addRange(`${PRACTICE_SCRIPT}:v`, 10, 35);  // speed makes the best chart
 }
 
+// Show new work on the page that is open, and stay at the same place.
+function refresh() {
+  if (pageName() === 'script' || pageName() === 'tutorial') return redraw();
+  const y = scrollY;
+  route();
+  scrollTo(0, y);
+}
+
 // Draw the page again and keep what the reader had open.
 function redraw() {
+  saveTrial();
   const open = [...view.querySelectorAll('details[id][open]')].map(d => d.id);
   const trace = view.querySelector('.result.selected')?.dataset.trace;
   const sweep = view.querySelector('.sweep') && readSweep();
@@ -133,7 +163,21 @@ function redraw() {
   scrollTo(0, y);
 }
 
+function restartTutorial() {
+  ask('Start the tutorial again?', '<p>This erases your practice saves. Your real work stays.</p>',
+    'Start over', () => {
+      store.drop(PRACTICE_BOX);
+      store.drop(TOUR);
+      for (const id of Object.keys(trial))
+        if (id.startsWith('tutorial/')) delete trial[id];
+      saveTrial();
+      location.reload();
+    });
+}
+
 view.addEventListener('change', e => {
+  const file = e.target.closest('input[data-load-work]');
+  if (file?.files[0]) loadWork(file.files[0]);
   const box = e.target.closest('input[data-ref]');
   if (!box) return;
   const [script, symbol] = box.dataset.ref.split(':');
@@ -161,6 +205,12 @@ view.addEventListener('change', e => {
   }, 0);
 });
 
+// A reader turned a 3D plot.
+for (const kind of ['pointerdown', 'keydown'])
+  view.addEventListener(kind, e => {
+    if (e.target.closest('.plot3d canvas')) tour.did('figures');
+  });
+
 // A reader opened a step.
 view.addEventListener('toggle', e => {
   if (e.target.classList.contains('step') && e.target.open) tour.did('math');
@@ -187,21 +237,19 @@ view.addEventListener('click', e => {
   else if (has('data-share-me')) send(site.new_record('person', '', JSON.stringify(me)));
   else if (has('data-signin')) signIn(button.dataset.signin);
   else if (has('data-signout')) { setProfile(null); pick = ''; showMe(); }
-  else if (has('data-restart')) location.reload();
+  else if (has('data-restart')) restartTutorial();
+  else if (has('data-report')) reportDialog(button.dataset.report);
+  else if (has('data-fix')) fixDialog(button.dataset.fix, button.dataset.state);
+  else if (has('data-share-all')) shareAll();
+  else if (has('data-share-file')) shareFile(button.dataset.shareFile);
+  else if (has('data-unkeep')) unkeep(button.dataset.unkeep);
+  else if (has('data-check-team')) lookForNews(true);
+  else if (has('data-download-work')) downloadWork();
   else if (has('data-reset')) { trial = {}; redraw(); }
   else if (has('data-replace')) replaceDialog();
   else if (has('data-add-range')) addRange();
   else if (has('data-drop-range')) { button.closest('.sweep-row').remove(); countRanges(); }
   else if (has('data-run')) runSweep();
-  else if (has('data-copy')) copyPrompt(button);
-  else if (has('data-upload')) {
-    const folder = document.getElementById('folder').value;
-    window.open(`${repoUrl()}/upload/${config.branch}/scripts/${folder}`, '_blank', 'noopener');
-  } else if (has('data-new')) {
-    const name = document.getElementById('newname').value.trim() || 'new-folder/my_script.py';
-    window.open(`${repoUrl()}/new/${config.branch}?filename=${encodeURIComponent('scripts/' + name)}`,
-      '_blank', 'noopener');
-  }
 });
 
 // ---------------------------------------------------------------- dialogs
@@ -211,15 +259,19 @@ function ask(title, inside, yes, onYes) {
     '<div class="acts"><button type="button" data-close>Cancel</button>' +
     `<button class="primary">${esc(yes)}</button></div></form>`;
   dialog.querySelector('[data-close]').onclick = () => dialog.close();
-  dialog.querySelector('form').onsubmit = e => {
+  const form = dialog.querySelector('form');
+  const key = [title, current, form.querySelector('p b')?.textContent].join('|');
+  keepDraft(form, key);
+  form.onsubmit = e => {
     e.preventDefault();
     try {
-      onYes(Object.fromEntries(new FormData(e.target)));
+      onYes(Object.fromEntries(new FormData(form)));
+      dropDraft(key);
     } catch (err) {
       dialog.querySelector('.err').textContent = why(err);
     }
   };
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
 }
 
 function tell(title, text) {
@@ -327,6 +379,41 @@ function closeDialog(target, what, script) {
     });
 }
 
+// ---------------------------------------------------------------- bugs and ideas
+
+function reportDialog(what = 'bug') {
+  const page = location.hash || '#/';
+  const practice = onTutorial();  // from the Tutorial page, it stays there
+  ask('Report a bug or an idea',
+    picks('what', [
+      {key: 'bug', icon: '<span class="emo" data-tip="Bug: something is broken">🐛</span>', name: 'Something is broken'},
+      {key: 'idea', icon: '<span class="emo" data-tip="Idea: something new">💡</span>', name: 'I have an idea'},
+    ], what) +
+    '<label>In a few words<input name="title" maxlength="140" autocomplete="off"></label>' +
+    '<label>Details (optional)<textarea name="text" rows="3"></textarea></label>' +
+    nameBox() +
+    '<label class="tick"><input type="checkbox" name="anonymous"> Post as anonymous</label>' +
+    '<p class="cite">Anonymous hides your name on this site. GitHub still records which account saves the file.</p>',
+    'Post it',
+    f => {
+      if (!f.anonymous) remember(f.name);
+      send(site.new_record('report', '', JSON.stringify({...f, page, practice})));
+    });
+}
+
+function fixDialog(report, state) {
+  const practice = onTutorial();
+  ask(state === 'fixed' ? 'Mark as fixed' : 'Open it again',
+    nameBox() + `<label>${state === 'fixed' ? 'What changed?' : 'What still goes wrong?'} (optional)<input name="text"></label>`,
+    state === 'fixed' ? 'It is fixed' : 'Open it again',
+    f => {
+      remember(f.name);
+      send(site.new_record('fix', '', JSON.stringify({...f, report, state, practice})));
+    });
+}
+
+document.getElementById('report-button').onclick = () => reportDialog();
+
 // ---------------------------------------------------------------- quests
 
 function questDialog(about) {
@@ -383,6 +470,7 @@ function tryIt(d) {
     tell('That value breaks the math', why(err));
     return;
   }
+  saveTrial();
   const here = location.hash === `#/s/${d.script}` ||
     (onTutorial() && d.script === PRACTICE_SCRIPT);
   if (here) {
@@ -412,43 +500,6 @@ function replaceDialog() {
     '<label>Why do you change it? (optional)<input name="reason"></label>',
     'Yes, replace them',
     f => send(site.new_record('version', current, JSON.stringify(f), JSON.stringify(trial))));
-}
-
-// Practice saves stay in this browser, and show at once.
-function practiceSave(path, content, record) {
-  const full = '/app/' + path;
-  python.FS.mkdirTree(full.slice(0, full.lastIndexOf('/')));
-  python.FS.writeFile(full, content);
-  if (record.type === 'version') delete trial[record.script];
-  dialog.close();
-  redraw();
-  tour.did(record.type);
-}
-
-// GitHub saves the file. The person commits it with their own account.
-function send(result) {
-  const {path, content, record} = JSON.parse(result);
-  if (path.startsWith('records/tutorial/')) {
-    practiceSave(path, content, record);
-    return;
-  }
-  const empty = `${repoUrl()}/new/${config.branch}?filename=${encodeURIComponent(path)}`;
-  let url = `${empty}&value=${encodeURIComponent(content)}`;
-  const long = url.length > 7000;  // GitHub refuses a longer address
-  if (long) {
-    url = empty;
-    navigator.clipboard?.writeText(content).catch(() => {});
-  }
-  window.open(url, '_blank', 'noopener');
-  if (!dialog.open) dialog.showModal();
-  dialog.innerHTML = '<h3>One more step on GitHub</h3><ol>' +
-    (long ? '<li>Paste the text below into the empty box.</li>' : '') +
-    '<li>Click <b>Commit changes</b>.</li>' +
-    '<li>Wait about 1 minute. Then reload this page.</li></ol>' +
-    `<p class="cite">Nothing is saved before you commit. <a href="${esc(url)}" target="_blank" rel="noopener">Open GitHub again</a></p>` +
-    (long ? `<textarea rows="6" readonly>${esc(content)}</textarea>` : '') +
-    '<div class="acts"><button class="primary" data-close>Done</button></div>';
-  dialog.querySelector('[data-close]').onclick = () => dialog.close();
 }
 
 // ---------------------------------------------------------------- sign in
@@ -504,14 +555,15 @@ function claimCharacter() {
   if (!pick) return meSays('Click a character first.');
   if (!name) { box.focus(); return meSays('Type your name.'); }
   const claim = {name, character: pick};
+  let result;
   try {
-    site.new_record('person', '', JSON.stringify(claim));  // is it still free?
+    result = site.new_record('person', '', JSON.stringify(claim));  // is it free?
   } catch (err) {
     return meSays(why(err));
   }
   setProfile(claim);
   pick = '';
-  showMe();
+  send(result);
   meSays('It is yours.');
   tour.did('avatar');
 }
@@ -565,12 +617,14 @@ function countRanges() {
     row.querySelector('[data-drop-range]').hidden = rows.length < 2;
 }
 
+const rows = box => box.querySelectorAll('.sweep-row').length;
+
 function readSweep() {
   const box = view.querySelector('.sweep');
   const number = input => input.value.trim() === '' ? null : Number(input.value);
   return {
     output: box.querySelector('select[name=output]').value,
-    together: box.querySelector('input[name=together]').checked,
+    shape: rows(box) < 2 ? '' : box.querySelector('select[name=shape]').value,
     ranges: [...box.querySelectorAll('.sweep-row')].map(r => ({
       ref: r.querySelector('select').value,
       low: number(r.querySelector('.low')),
@@ -585,7 +639,7 @@ function restoreSweep(was) {
   box.querySelector('.sweep-rows').innerHTML = '';
   for (const r of was.ranges) addRange(r.ref, r.low, r.high);
   box.querySelector('select[name=output]').value = was.output;
-  box.querySelector('input[name=together]').checked = was.together;
+  if (was.shape) box.querySelector('select[name=shape]').value = was.shape;
   if (was.drawn) runSweep();
 }
 
@@ -604,42 +658,16 @@ function runSweep() {
     const answer = JSON.parse(site.sweep(current, JSON.stringify(trial), JSON.stringify(request)));
     if (answer.bad)
       charts.innerHTML = '<div class="check fail"><b>This answer uses a value that failed a check. Do not design with these numbers.</b></div>';
-    for (const chart of answer.charts) drawChart(charts, chart);
+    for (const chart of answer.charts) {
+      if (chart.kind !== 'surface') { drawChart(charts, chart); continue; }
+      charts.insertAdjacentHTML('beforeend', `<h3>${esc(chart.title)}</h3>`);
+      draw3d(charts, chart);
+      charts.insertAdjacentHTML('beforeend', table3d(chart));
+    }
     tour.did('sweep');
   } catch (e) {
     err.textContent = why(e);
   }
-}
-
-// ---------------------------------------------------------------- add a script
-
-let prompt_ = '';
-
-function showAdd() {
-  const folders = JSON.parse(site.folders());
-  get('site/ai_prompt.txt').then(t => { prompt_ = t; });
-  view.innerHTML =
-    '<header><h1>Add a script</h1><p class="sub">No AI is needed if the file ' +
-    'already uses showwork. Fixed code reads it and builds the page.</p></header>' +
-    '<ol class="steps-list">' +
-    '<li><b>Make sure the file uses showwork.</b> If it does not, give your code ' +
-    'and this prompt to an AI one time.<div class="acts"><button data-copy>Copy the prompt</button></div></li>' +
-    '<li><b>Put the file in a folder.</b><div class="acts">' +
-    `<select class="field" id="folder">${folders.map(f => `<option>${esc(f)}</option>`).join('')}</select>` +
-    '<button data-upload>Upload to this folder</button></div>' +
-    '<div class="acts"><input class="field" id="newname" placeholder="new-folder/my_script.py" size="28">' +
-    '<button data-new>Write it in a new folder</button></div></li>' +
-    '<li><b>Click Commit changes on GitHub.</b> Reload this page after about 1 minute.</li></ol>' +
-    '<h2>Change a script</h2><p>Open the script and click <b>Edit on GitHub</b>. ' +
-    'Or upload a file with the same name.</p>' +
-    '<h2>Invite a teammate</h2><p>Anyone can read this site. Only invited people can ' +
-    `save to it. <a href="${esc(repoUrl())}/settings/access" target="_blank" rel="noopener">Invite them on GitHub</a>.</p>`;
-}
-
-function copyPrompt(button) {
-  navigator.clipboard.writeText(prompt_).then(
-    () => { button.textContent = 'Copied'; },
-    () => tell('Copy this prompt', prompt_));
 }
 
 boot().catch(showError);

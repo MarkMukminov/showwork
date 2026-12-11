@@ -4,6 +4,8 @@ A practice script for the Tutorial page. It has nothing to do with the team's
 real work. The physics is real. The bike shop and the friend are made up.
 Run, from the showwork folder:  python3 run.py tutorial/ebike
 """
+import math
+
 from showwork import Equation, Sheet, Source
 
 sheet = Sheet(
@@ -91,4 +93,23 @@ sheet.check(d, "Range vs. a friend's real ride", 50, within=0.20, unit="km",
                    "a flat road with no stops.")
 
 sheet.results(d, n, P)
+
+# ================================================================ figures
+
+# Traced figures: the equations above draw them.
+sheet.plot("Range at each speed", x=v, y=d, over=(10, 35))
+sheet.plot("What holds the bike back", x=v, y=[F_roll, F_air], over=(10, 35),
+           y_label="Force")
+sheet.surface("Range from speed and mass", x=v, y=m, z=d,
+              over=((10, 35), (60, 130)))
+sheet.table("Common speeds", x=v, y=[P, t, d], at=[12, 16, 20, 24, 28, 32])
+
+# A figure from the code: a made-up route, as plain lists of numbers.
+along = [i / 60 for i in range(61)]
+east = [6.5 * s for s in along]
+north = [2.2 * math.sin(3.1 * s) for s in along]
+height = [18 + 34 * math.sin(math.pi * s) ** 2 + 9 * s for s in along]
+sheet.path3d("The route to class (made up)", x=east, y=north, z=height,
+             x_label="East (km)", y_label="North (km)", z_label="Height (m)",
+             note="The range above assumes a flat road. This route is not flat.")
 sheet.show()

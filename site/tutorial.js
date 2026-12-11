@@ -5,18 +5,25 @@
 const PRACTICE_SCRIPT = 'tutorial/ebike';
 
 // official: true leaves test mode first, because sign-offs need official values.
+// page: the step happens on that page, not on the Tutorial page.
 const STEPS = [
-  {key: 'avatar', title: 'Claim your character',
+  {key: 'avatar', title: 'Claim your character', page: 'me',
     text: 'Click a character, type your name, and click <b>Claim</b>. Then click <b>Next</b>.',
-    button: 'Show the characters', show: () => { location.hash = '#/me'; }},
+    button: 'Show the characters', show: () => point('.roster')},
+  {key: 'import', title: 'Import the e-bike code', page: 'import',
+    text: 'Click <b>Scan it</b> next to “Will the e-bike make it?”. Watch showwork find each number, source, and equation.',
+    button: 'Show me the e-bike', show: () => point('[data-lib="tutorial/ebike"]')},
   {key: 'math', title: 'Follow an answer back to its math',
     text: 'In the picture under <b>Answers</b>, click a box. The step opens with its equation and source.',
     show: () => point('.trace:not([hidden]) .map')},
+  {key: 'figures', title: 'Turn a 3D plot',
+    text: 'Under <b>Figures</b>, drag the blue surface to turn it. Point at it to read a number. Each figure has its table.',
+    show: () => point('#figures .plot3d canvas')},
   {key: 'trial', title: 'Try another speed',
     text: 'Change <b>Speed</b> from 20 to 30, then press Tab. This is test mode. The official values stay.',
     show: () => point('input[data-ref="tutorial/ebike:v"]')},
   {key: 'sweep', title: 'Sweep all the speeds at once',
-    text: 'Click <b>Run sweep</b>. The chart shows the range at each speed.',
+    text: 'Click <b>Run sweep</b>. For a 3D sweep, add another input and pick <b>a 3D surface</b>.',
     show: () => point('.sweep [data-run]')},
   {key: 'comment', title: 'Call something out', official: true,
     text: 'Click <b>Comment</b> on the speed, and pick <b>Sus</b>. Point at any icon to see what it means.',
@@ -33,8 +40,11 @@ const STEPS = [
   {key: 'version', title: 'Make a new value official',
     text: 'Change a number under <b>Try other values</b>. Then click <b>Make these official</b>.',
     show: () => point('.testbar [data-replace], #trial .boxes')},
+  {key: 'report', title: 'Report a bug',
+    text: 'Under <b>Practice reports</b>, click <b>Report a bug</b>. You can post as yourself or as anonymous.',
+    show: () => point('#practice-reports [data-report]')},
   {key: 'end', title: 'That is everything',
-    text: 'Below are the chain and the list of icons. The old version is in the archive above them.',
+    text: 'On the real pages, your work saves by itself. The yellow <b>Share</b> button at the top sends it all to your team.',
     show: () => point('#practice-map')},
 ];
 
@@ -52,9 +62,9 @@ function point(selector) {
 }
 
 const tour = {
-  at: 0,
-  done: new Set(),
-  closed: false,
+  at: Math.min(store.read(TOUR, {}).at || 0, STEPS.length - 1),
+  done: new Set(store.read(TOUR, {}).done || []),
+  closed: !!store.read(TOUR, {}).closed,
   box: null,
   page: '',
 
@@ -83,22 +93,25 @@ const tour = {
 
   show() {
     const step = STEPS[this.at];
-    if (step.key !== 'avatar' && location.hash !== '#/tutorial') {
-      location.hash = '#/tutorial';
+    const target = `#/${step.page || 'tutorial'}`;
+    if (location.hash !== target) {
+      location.hash = target;
       setTimeout(step.show, 400);
     } else step.show();
   },
 
   move(by) {
     this.at = Math.max(0, Math.min(STEPS.length - 1, this.at + by));
-    const away = location.hash !== '#/tutorial';
-    if (STEPS[this.at].official && trial[PRACTICE_SCRIPT]) {
+    const step = STEPS[this.at];
+    const target = `#/${step.page || 'tutorial'}`;
+    const away = location.hash !== target;
+    if (step.official && trial[PRACTICE_SCRIPT]) {
       delete trial[PRACTICE_SCRIPT];
       if (!away) redraw();
     }
     this.draw();
-    if (away) location.hash = '#/tutorial';
-    if (this.at > 0) setTimeout(() => this.show(), away ? 400 : 50);
+    if (away) location.hash = target;
+    setTimeout(() => this.show(), away ? 400 : 50);
   },
 
   // The reader did something. key: a step name, or the type of a save.
@@ -108,7 +121,8 @@ const tour = {
   },
 
   draw() {
-    const here = this.page === 'tutorial' || (this.page === 'me' && this.at === 0);
+    store.write(TOUR, {at: this.at, done: [...this.done], closed: this.closed});
+    const here = this.page === 'tutorial' || this.page === STEPS[this.at].page;
     this.box.hidden = !here;
     this.box.className = this.closed ? 'coach small' : 'coach';
     document.body.classList.toggle('touring', here && !this.closed);

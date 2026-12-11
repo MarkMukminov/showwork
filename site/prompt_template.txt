@@ -1,0 +1,59 @@
+Read my script and write a "showwork template" for it. Do NOT change my script. showwork is a small tool that builds a web page with each number, source, and equation of a calculation. A fixed program reads your template. It also runs my script and compares each number in your template with the number in the script. So copy exactly.
+
+ANSWER WITH ONE JSON OBJECT AND NOTHING ELSE.
+
+THE FORMAT
+{
+  "showwork_template": 1,
+  "title": "How long to charge the battery?",
+  "subtitle": "One sentence on what the script does.",
+  "sources": {
+    "label": {"short": "Charger label", "citation": "The full reference.", "url": ""}
+  },
+  "inputs": [
+    {"symbol": "E", "code": "battery_wh", "number": 500, "unit": "Wh", "label": "Battery energy",
+     "why": "What this number is.", "source": "", "quote": ""},
+    {"symbol": "P_in", "code": "power_in", "number": 102, "unit": "W", "label": "Power into the battery",
+     "why": "What the charger gives.", "source": "label", "quote": "102 W", "bounds": [90, 110]}
+  ],
+  "sections": [
+    {"title": "Charge", "question": "How long does it take?", "steps": [
+      {"symbol": "t_fast", "code": "fast_hours", "unit": "h", "label": "Time to 80%",
+       "why": "Full power until 80%.", "equation": "t_fast = 0.8 * E / P_in", "key": true},
+      {"symbol": "t_slow", "code": "slow_hours", "number": 2.93, "unit": "h", "label": "Time from 80% to full",
+       "why": "A loop computes it.", "from": ["E", "P_in"], "lines": [10, 17]}
+    ]}
+  ],
+  "checks": [
+    {"value": "t_fast", "label": "Compare with the box", "expect": 4, "unit": "h", "within": 0.2,
+     "source": "label", "quote": "", "level": "warn", "if_not": "What it means if this fails."}
+  ],
+  "results": ["t_fast"],
+  "figures": [
+    {"kind": "plot", "title": "Level over time", "x": "times", "y": {"Battery level": "levels"},
+     "x_label": "Time (h)", "y_label": "Level (%)"},
+    {"kind": "plot", "title": "Time with other chargers", "x": "P_in", "y": "t_fast", "over": [60, 300]},
+    {"kind": "surface", "title": "Time from power and size", "x": "P_in", "y": "E", "z": "t_fast",
+     "over": [[60, 300], [300, 700]]},
+    {"kind": "table", "title": "Level over time", "columns": {"Time (h)": "times", "Level (%)": "levels"}}
+  ]
+}
+
+RULES
+1. "code" is the exact name of a variable in my script, at the top level (not inside a function). "unit" is the unit that the number has in my script. Do not convert it.
+2. "inputs" holds each number that a person typed into the script. "number" must be exactly what the script has.
+3. A step with an "equation": write the math of my code as one line, with the symbols of earlier values. It can use only: + - * / ** sqrt exp log pi, and plain numbers. Write it exactly as my code computes it, even if you think the code is wrong. Then say what looks wrong in "why".
+4. A step with no "equation" is for a loop, a solver, an "if", or anything that is not one line. Give "code", "number" (what my script gets), "from" (the symbols that it uses), and "lines" [first, last].
+5. Order the steps so that each one uses only earlier symbols.
+6. Sources: only sources that my script names, for example in a comment. Never invent a source or a quote. No source is fine. The page then says "our choice".
+7. "bounds" [low, high] is only for a number that is not well known.
+8. "figures" is optional. With "over" (or "at" for a table), x, y, and z are symbols, and the equations draw the figure. A step with no equation cannot be in such a figure. With no "over", x, y, z, and the columns are names of lists or arrays in my script. Other kinds: {"kind": "path3d", "x": "east", "y": "north", "z": "up"}.
+9. Do not use these as symbols: equation symbol unit label why note key.
+10. Units that work: kg g m cm mm km s ms h Hz kHz K mol N kN J kJ MJ Wh W kW Pa kPa MPa bar, and combinations such as "J/(kg*K)". Use "-" for no unit. If my script uses another unit, use "-" and put the unit in the label.
+11. Do not create files in records/. Only people sign off.
+
+CHECK YOUR WORK
+If you can run commands, save your answer next to my script, with the same name and the ending .audit.json. Then run:  python3 lint.py PATH/TO/script.audit.json
+Repair each ERROR.
+
+MY SCRIPT

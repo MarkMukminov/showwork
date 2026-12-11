@@ -1,9 +1,44 @@
-// Draw one sweep chart: lines, a "now" marker, a hover readout, and a table.
+// Line charts, and the number tables that go with them.
 'use strict';
 
-const ONE_LINE = ['#257de0'];
 // One hue, light to dark, for a second input from low to high.
-const LINES = ['#7fb0ee', '#3f8ae4', '#1f63b8', '#0f3d75'];
+const RAMP = ['#7fb0ee', '#3f8ae4', '#1f63b8', '#0f3d75'];
+// Separate things get separate hues, always in this order.
+const HUES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17'];
+
+const safe = s => String(s ?? '').replace(/[&<>"]/g, ch =>
+  ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[ch]));
+const pretty = x => x === null || x === undefined ? '–'
+  : typeof x === 'number' ? String(Number(x.toPrecision(4))) : String(x);
+const withUnit = (label, unit) => unit ? `${label} (${unit})` : label;
+
+// A table of numbers, with a button that saves it as a CSV file.
+function numberTable(head, rows, name) {
+  const cell = c => `<td class="n" data-v="${safe(c ?? '')}">${safe(pretty(c))}</td>`;
+  return '<div class="data"><div class="data-scroll"><table><thead><tr>' +
+    head.map(h => `<th data-v="${safe(h)}">${safe(h)}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => `<tr>${r.map(cell).join('')}</tr>`).join('') +
+    `</tbody></table></div><button class="small" data-csv="${safe(name)}">Download CSV</button></div>`;
+}
+
+document.addEventListener('click', e => {
+  const button = e.target.closest('[data-csv]');
+  if (!button) return;
+  const quoted = text => {
+    // A spreadsheet must not read text as a formula.
+    const calm = /^[=+@]/.test(text) ? `'${text}` : text;
+    return /[",\n]/.test(calm) ? `"${calm.replaceAll('"', '""')}"` : calm;
+  };
+  const lines = [...button.closest('.data').querySelectorAll('tr')].map(row =>
+    [...row.children].map(c => quoted(c.dataset.v ?? c.textContent)).join(','));
+  const url = URL.createObjectURL(new Blob([lines.join('\n')], {type: 'text/csv'}));
+  const file = button.dataset.csv.replace(/[^\w -]/g, '').trim().replaceAll(' ', '_') || 'data';
+  const a = Object.assign(document.createElement('a'), {href: url, download: `${file}.csv`});
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
 
 function ticks(low, high, count) {
   const raw = (high - low) / count;
@@ -15,18 +50,19 @@ function ticks(low, high, count) {
   return out;
 }
 
+// c: {title, x_label, x_unit, x, y_label, y_unit, series: [{name, y}],
+//     x_now, y_now, split, dots, untitled}
 function drawChart(into, c) {
-  const safe = s => String(s).replace(/[&<>"]/g, ch =>
-    ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[ch]));
-  const pretty = x => x === null ? '–' : String(Number(x.toPrecision(4)));
-  const withUnit = (label, unit) => unit ? `${label} (${unit})` : label;
-  const many = c.series.length > 1;
-  const colors = many ? LINES : ONE_LINE;
+  const several = c.series.length > 1;
+  const colors = c.split ? RAMP : HUES;
+  const color = i => colors[i] || '#9a9a9a';
   const box = document.createElement('div');
   box.className = 'chart';
-  const title = `<h3>${safe(c.y_label)} vs. ${safe(c.x_label.toLowerCase())}</h3>`;
+  const heading = c.title || `${c.y_label} vs. ${c.x_label.toLowerCase()}`;
+  const title = c.untitled ? '' : `<h3>${safe(heading)}</h3>`;
   const all = c.series.flatMap(s => s.y).filter(y => y !== null);
-  if (!all.length) {
+  const xs = c.x.filter(x => x !== null);
+  if (!all.length || !xs.length) {
     box.innerHTML = `${title}<p class="cite">No real answer in this range.</p>`;
     into.append(box);
     return;
@@ -41,7 +77,8 @@ function drawChart(into, c) {
   const pad = (high - low) * 0.06;
   high += pad;
   if (low !== 0) low -= pad;
-  const first = c.x[0], last = c.x[c.x.length - 1];
+  let first = Math.min(...xs), last = Math.max(...xs);
+  if (first === last) { first -= 1; last += 1; }
   const X = x => left + (x - first) / (last - first) * (W - left - right);
   const Y = y => H - bottom - (y - low) / (high - low) * (H - top - bottom);
 
@@ -55,7 +92,7 @@ function drawChart(into, c) {
   svg += `<text class="title" x="${(left + W - right) / 2}" y="${H - 6}" text-anchor="middle">${safe(withUnit(c.x_label, c.x_unit))}</text>`;
   svg += `<text class="title" x="0" y="10">${safe(withUnit(c.y_label, c.y_unit))}</text>`;
 
-  const nowShown = c.x_now >= first && c.x_now <= last;
+  const nowShown = typeof c.x_now === 'number' && c.x_now >= first && c.x_now <= last;
   if (nowShown)
     svg += `<line class="now" x1="${X(c.x_now)}" x2="${X(c.x_now)}" y1="${top}" y2="${H - bottom}"/>` +
       `<text x="${X(c.x_now) + 5}" y="${top + 9}">now ${safe(pretty(c.x_now))}</text>`;
@@ -63,47 +100,55 @@ function drawChart(into, c) {
   c.series.forEach((s, i) => {
     let d = '', pen = 'M';
     s.y.forEach((y, k) => {
-      if (y === null) { pen = 'M'; return; }
+      if (y === null || c.x[k] === null) { pen = 'M'; return; }
+      if (c.dots) svg += `<circle cx="${X(c.x[k]).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="3.5" fill="${color(i)}"/>`;
       d += `${pen}${X(c.x[k]).toFixed(1)},${Y(y).toFixed(1)}`;
       pen = 'L';
     });
-    svg += `<path class="line" stroke="${colors[i]}" d="${d}"/>`;
+    if (!c.dots) svg += `<path class="line" stroke="${color(i)}" d="${d}"/>`;
   });
-  if (nowShown && !many && c.y_now >= low && c.y_now <= high)
-    svg += `<circle cx="${X(c.x_now)}" cy="${Y(c.y_now)}" r="4.5" fill="${colors[0]}" stroke="#fff" stroke-width="2"/>`;
+  if (nowShown && !several && c.y_now >= low && c.y_now <= high)
+    svg += `<circle cx="${X(c.x_now)}" cy="${Y(c.y_now)}" r="4.5" fill="${color(0)}" stroke="#fff" stroke-width="2"/>`;
   svg += `<g class="hover"></g><rect class="catch" x="${left}" y="${top}" width="${W - left - right}" height="${H - top - bottom}" fill="transparent"/>`;
 
-  const key = many ? `<div class="chart-key"><b>${safe(c.split)}:</b>` + c.series.map((s, i) =>
-    `<span><i style="background:${colors[i]}"></i>${safe(s.name)}</span>`).join('') + '</div>' : '';
-  const head = `<tr><td><b>${safe(withUnit(c.x_label, c.x_unit))}</b></td>` +
-    c.series.map(s => `<td><b>${safe(many ? `${c.split} ${s.name}` : withUnit(s.name, c.y_unit))}</b></td>`).join('') + '</tr>';
-  const rows = c.x.map((x, k) => k % 4 ? '' :
-    `<tr><td class="n">${pretty(x)}</td>` +
-    c.series.map(s => `<td class="n">${pretty(s.y[k])}</td>`).join('') + '</tr>').join('');
+  const key = several ? '<div class="chart-key">' + (c.split ? `<b>${safe(c.split)}:</b>` : '') +
+    c.series.map((s, i) => `<span><i style="background:${color(i)}"></i>${safe(s.name)}</span>`).join('') + '</div>' : '';
+  const head = [withUnit(c.x_label, c.x_unit), ...c.series.map(s =>
+    c.split ? `${c.split} ${s.name}` : withUnit(s.name, c.y_unit))];
+  const rows = c.x.map((x, k) => [x, ...c.series.map(s => s.y[k])]);
   box.innerHTML = `${title}${key}<svg viewBox="0 0 ${W} ${H}">${svg}</svg>` +
     '<div class="tip" hidden></div>' +
-    `<details class="inner"><summary>Show the numbers</summary><table>${head}${rows}</table></details>`;
+    `<details class="inner"><summary>Show the numbers</summary>${numberTable(head, rows, heading)}</details>`;
   into.append(box);
 
   const picture = box.querySelector('svg');
   const hover = box.querySelector('.hover');
   const tip = box.querySelector('.tip');
   const area = box.querySelector('.catch');
-  area.onmousemove = e => {
+  // If x only goes up, the nearest x counts. If not, the nearest point counts.
+  const forward = c.x.every((x, k) => !k || x >= c.x[k - 1]);
+  area.onpointermove = e => {
     const r = picture.getBoundingClientRect();
-    const at = (e.clientX - r.left) / r.width * W;
-    const k = Math.max(0, Math.min(c.x.length - 1,
-      Math.round((at - left) / (W - left - right) * (c.x.length - 1))));
+    const px = (e.clientX - r.left) / r.width * W;
+    const py = (e.clientY - r.top) / r.height * H;
+    let k = -1, best = Infinity;
+    c.x.forEach((x, i) => {
+      if (x === null) return;
+      const d = forward ? Math.abs(X(x) - px) : Math.min(...c.series.map(s =>
+        s.y[i] === null ? Infinity : Math.hypot(X(x) - px, Y(s.y[i]) - py)));
+      if (d < best) { best = d; k = i; }
+    });
+    if (k < 0) return;
     const x = X(c.x[k]);
     hover.innerHTML = `<line class="now" x1="${x}" x2="${x}" y1="${top}" y2="${H - bottom}"/>` +
       c.series.map((s, i) => s.y[k] === null ? '' :
-        `<circle cx="${x}" cy="${Y(s.y[k])}" r="4" fill="${colors[i]}" stroke="#fff" stroke-width="2"/>`).join('');
+        `<circle cx="${x}" cy="${Y(s.y[k])}" r="4" fill="${color(i)}" stroke="#fff" stroke-width="2"/>`).join('');
     tip.innerHTML = `<b>${safe(pretty(c.x[k]))} ${safe(c.x_unit)}</b><br>` +
-      c.series.map((s, i) => `<i style="background:${colors[i]}"></i>${safe(pretty(s.y[k]))} ${safe(c.y_unit)}`).join('<br>');
+      c.series.map((s, i) => `<i style="background:${color(i)}"></i>${safe(pretty(s.y[k]))} ${safe(c.y_unit)}`).join('<br>');
     tip.hidden = false;
-    const px = x / W * r.width;
-    tip.style.left = `${px > r.width * 0.65 ? px - tip.offsetWidth - 12 : px + 12}px`;
+    const at = x / W * r.width;
+    tip.style.left = `${at > r.width * 0.65 ? at - tip.offsetWidth - 12 : at + 12}px`;
     tip.style.top = `${picture.offsetTop + 24}px`;
   };
-  area.onmouseleave = () => { tip.hidden = true; hover.innerHTML = ''; };
+  area.onpointerleave = () => { tip.hidden = true; hover.innerHTML = ''; };
 }

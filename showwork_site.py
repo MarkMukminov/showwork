@@ -13,7 +13,9 @@ import showwork
 import showwork_avatar as avatar
 import showwork_marks as callout
 import showwork_page as page
+import showwork_lint
 import showwork_quests as quest_list
+import showwork_reports as bugs
 from showwork import fmt, parse_unit
 from showwork_characters import CHARACTERS
 
@@ -191,8 +193,8 @@ def chain_map(practice=False):
 
 
 PRACTICE_BAR = (
-    '<div class="practice"><b>Practice mode.</b> Click anything. Nothing here '
-    "goes to GitHub, and a reload erases it.<button data-restart>Start over"
+    '<div class="practice"><b>Practice mode.</b> Click anything. Your team '
+    "never sees what you do here.<button data-restart>Start over"
     "</button></div>")
 
 
@@ -221,6 +223,10 @@ def tutorial(trial="{}"):
         for key, words in page.DOTS.items())
     return (
         f'{main}<div id="practice-quests">{quests}</div>'
+        '<div id="practice-reports"><h2>Practice reports <span>your team never '
+        'sees these</span></h2><div class="acts"><button data-report="bug">'
+        'Report a bug</button><button data-report="idea">Ask for a feature'
+        f"</button></div>{bugs.lists(new_run().records, practice=True)}</div>"
         '<div id="practice-map"><h2>Chain <span>one script feeds the next'
         f"</span></h2>{chain_map(practice=True)}</div>"
         '<div id="icons"><h2>What each icon means</h2>'
@@ -235,6 +241,70 @@ def quests():
     groups = [(sheet, sheet.records) for _, sheet, _ in found if sheet]
     groups.append((None, [r for r in records if r["script"] == ""]))
     return quest_list.page(groups, records)
+
+
+def reports(waiting="[]"):
+    """The page of bugs and ideas. waiting: JSON list of ids not yet shared."""
+    return bugs.page(new_run().records, json.loads(waiting))
+
+
+def library():
+    """JSON list of [id, title, kind] of each script, for the Import page."""
+    out = []
+    for script_id, sheet, _ in load_all() + load_all(practice=True):
+        kind = ("old script with a template" if sheet and sheet.legacy
+                else "practice" if script_id.startswith(PRACTICE) else "")
+        out.append([script_id, sheet.title if sheet else script_id, kind])
+    return json.dumps(out)
+
+
+def scan(script_id):
+    """What showwork reads in a script, line by line. For the Import page."""
+    sheet = load(script_id)
+    path = ROOT / "scripts" / f"{script_id}.py"
+    code = path.read_text(encoding="utf-8") if path.is_file() else ""
+    found = []
+
+    def add(line, what, words):
+        found.append({"line": line, "what": what, "words": words})
+
+    for v in sheet.inputs:
+        if v.link:
+            where = f"from {v.link.sheet.title}"
+        else:
+            where = v.source.short if v.source else "our choice"
+        add(v.line, "input", f"{v.label} = {v.text} ({where})")
+    for v in sheet.steps:
+        if v.code:
+            add(v.line, "code", f"{v.label} = {v.text}")
+        else:
+            add(v.line, "step", f"{v.label} = {v.text} from {v.equation.text}")
+    checks = [(v, c) for v in sheet.values for c in v.checks if c.diff is not None]
+    for v, c in checks:
+        result = ("passes" if c.ok else
+                  "fails" if c.level == "fail" else "warning")
+        add(c.line or v.line, "check", f"{c.label}: {result}")
+    for f in sheet.figures:
+        add(f["line"], "figure", f["title"])
+    for v in sheet.answers:
+        add(0, "answer", f"{v.label} = {v.text}")
+    found.sort(key=lambda f: f["line"] or len(code) + 1)  # no line: at the end
+
+    sources = {v.source.citation for v in sheet.values if v.source}
+    sources |= {v.equation.source.citation for v in sheet.steps if v.equation}
+    sources |= {c.source.citation for _, c in checks if c.source}
+    parts = [(len(sheet.inputs), "starting value"), (len(sheet.steps), "step"),
+             (len(sources), "source"), (len(checks), "check"),
+             (len(sheet.figures), "figure"), (len(sheet.answers), "answer")]
+    return json.dumps({
+        "file": f"{script_id}.py", "code": code, "found": found,
+        "summary": ", ".join(page.many(n, word) for n, word in parts) + "."})
+
+
+def lint(code, template=""):
+    """Check pasted code. JSON: {"found": [...], "text": the same as text}."""
+    found = showwork_lint.check_text(code, template)
+    return json.dumps({"found": found, "text": showwork_lint.in_words(found)})
 
 
 def script_list():
@@ -314,8 +384,9 @@ def me_page():
 def sweep(script_id, trial, request, points=41):
     """One answer across a range of one or more inputs. Returns JSON.
 
-    request: {"output": symbol, "together": bool,
+    request: {"output": symbol, "shape": "" | "together" | "surface",
               "ranges": [{"ref": ..., "low": ..., "high": ...}]}
+    "" draws one chart for each input. The two others use the first two inputs.
     """
     sheet = load(script_id, json.loads(trial))
     ask = json.loads(request)
@@ -351,10 +422,21 @@ def sweep(script_id, trial, request, points=41):
                 "y_now": out.shown, "series": series}
 
     charts = []
-    if ask.get("together") and len(ranges) >= 2:
+    shape = ask.get("shape", "")
+    if shape and len(ranges) >= 2:
         (a, low, high), (b, low2, high2) = ranges[:2]
         if a is b:
             raise ValueError("Pick two different inputs.")
+    if shape == "surface" and len(ranges) >= 2:
+        xs, ys = spaced(low, high, 25), spaced(low2, high2, 25)
+        charts.append({
+            "kind": "surface", "x": xs, "y": ys,
+            "z": [curve(a, xs, {b: y * parse_unit(b.unit)[0]}) for y in ys],
+            "title": f"{out.label} from {a.label.lower()} and {b.label.lower()}",
+            "x_label": a.label, "x_unit": a.unit_text,
+            "y_label": b.label, "y_unit": b.unit_text,
+            "z_label": out.label, "z_unit": out.unit_text})
+    elif shape == "together" and len(ranges) >= 2:
         xs = spaced(low, high, points)
         series = []
         for k in spaced(low2, high2, 4):
@@ -440,7 +522,8 @@ def new_record(kind, script_id, fields, trial="{}"):
     """The file that saves something a person did.
 
     kind: signoff, comment, flag, accept, close, version, quest, claim,
-    found, or person. script_id "" is for a person, or a quest with no script.
+    found, person, report, or fix. script_id "" is for a person, a report,
+    or a quest with no script.
     Returns JSON: {"path": ..., "content": ..., "record": ...}.
     The browser sends the content to GitHub, and a person commits it.
     """
@@ -460,7 +543,7 @@ def new_record(kind, script_id, fields, trial="{}"):
     if script_id:
         sheet = load(script_id)  # official values only, never test values
         records = sheet.records
-    elif kind in ("quest", "claim", "found", "close", "person"):
+    elif kind in ("quest", "claim", "found", "close", "person", "report", "fix"):
         sheet = None
         records = [r for r in showwork.Run(ROOT).records if r["script"] == ""]
     else:
@@ -564,6 +647,28 @@ def new_record(kind, script_id, fields, trial="{}"):
                              "Pick another one.")
         # The order of claims matters, and two can fall in the same second.
         record.update(character=character, at=now.strftime("%f"))
+    elif kind == "report":
+        what = fields.get("what")
+        if what not in bugs.WHAT:
+            raise ValueError("Pick a bug or an idea.")
+        title = need("title", "Say what it is, in a few words.")
+        anonymous = bool(fields.get("anonymous"))
+        if not anonymous and not name:
+            raise ValueError('Type your name, or tick "Post as anonymous".')
+        record.update(what=what, title=title[:140],
+                      name="" if anonymous else name,
+                      text=str(fields.get("text") or "").strip(),
+                      page=str(fields.get("page") or "")[:200])
+    elif kind == "fix":
+        target = next((r for r in records if r["type"] == "report"
+                       and r["id"] == fields.get("report")), None)
+        if not target:
+            raise ValueError("That report is not there now. Reload the page.")
+        need("name", "Type your name.")
+        record.update(report=target["id"], title=target.get("title", ""),
+                      state="open" if fields.get("state") == "open" else "fixed",
+                      text=str(fields.get("text") or "").strip(),
+                      at=now.strftime("%f"))
     elif kind == "version":
         record.update(new_version(sheet, json.loads(trial),
                                   str(fields.get("reason") or "").strip()))
@@ -571,6 +676,10 @@ def new_record(kind, script_id, fields, trial="{}"):
         raise ValueError(f"Unknown kind of record: {kind}")
 
     folder = "people" if kind == "person" else script_id or "general"
+    if kind in ("report", "fix"):
+        folder = "reports"
+        if fields.get("practice"):  # from the Tutorial page: it stays there
+            folder, record["practice"] = "tutorial/reports", True
     return json.dumps({
         "path": f"records/{folder}/{record_id}-{kind}.json",
         "content": json.dumps(record, indent=1, ensure_ascii=False) + "\n",

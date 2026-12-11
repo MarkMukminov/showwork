@@ -1,0 +1,207 @@
+// The Import page: bring in a script and watch showwork read it.
+// It uses the globals of app.js and store.js.
+'use strict';
+
+const prompts = {};  // the instructions for an AI, by name
+
+async function loadPrompts() {
+  for (const name of ['convert', 'template'])
+    prompts[name] ??= await get(`site/prompt_${name}.txt`);
+}
+
+// Copy the instructions for an AI. With code, the script goes after them.
+function copyPrompt(button, name, code) {
+  const text = prompts[name] +
+    (code ? `\n----- THE SCRIPT: ${code.name} -----\n${code.text}` : '');
+  const shown = () => tell('Copy this text', text);
+  if (!navigator.clipboard) return shown();
+  navigator.clipboard.writeText(text).then(() => { button.textContent = 'Copied ✓'; }, shown);
+}
+
+function showImport() {
+  loadPrompts();
+  const library = JSON.parse(site.library());
+  view.innerHTML =
+    '<header><h1>Import code</h1><p class="sub">showwork reads your script, finds each ' +
+    'number, source, equation, and check, and builds its page. No AI does this part.</p></header>' +
+    '<h2>From your computer</h2>' +
+    '<label class="drop" id="drop"><b>Drop your files here, or click to pick them</b>' +
+    '<span>A showwork script (.py), or an old script with its template (.py and .audit.json)</span>' +
+    '<input type="file" id="files" accept=".py,.json" multiple hidden></label>' +
+    '<p class="cite">The code runs in your browser. Import only code that you trust.</p>' +
+    '<div id="import-result"></div>' +
+    '<h2>From the library</h2><ul class="library">' +
+    library.map(([id, title, kind]) =>
+      `<li data-lib="${esc(id)}"><div><b>${esc(title)}</b><span class="cite">scripts/${esc(id)}.py` +
+      `${kind ? ` · ${esc(kind)}` : ''}</span></div><button class="small" data-scan="${esc(id)}">Scan it</button></li>`).join('') +
+    '</ul>' +
+    '<h2>Is your script not ready?</h2><p>The <a href="#/ai">AI guide</a> tells an AI how to ' +
+    'prepare it. You can keep your old code as it is.</p>' +
+    '<h2>Invite a teammate</h2><p>Anyone can read this site. Only invited people can save to it. ' +
+    `<a href="${esc(repoUrl())}/settings/access" target="_blank" rel="noopener">Invite them on GitHub</a>.</p>`;
+  const drop = view.querySelector('#drop');
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => {
+    e.preventDefault();
+    drop.classList.remove('over');
+    readFiles([...e.dataTransfer.files]);
+  };
+  view.querySelector('#files').onchange = e => readFiles([...e.target.files]);
+  for (const button of view.querySelectorAll('[data-scan]'))
+    button.onclick = () => showScan(button.dataset.scan, view.querySelector('#import-result'));
+}
+
+async function readFiles(files) {
+  if (files.some(f => f.size > 400000))
+    return say('That file is too large. The limit is 400 kB.');
+  importFiles(await Promise.all(files.slice(0, 4).map(async f => ({name: f.name, text: await f.text()}))));
+}
+
+function say(text) {
+  view.querySelector('#import-result').innerHTML = `<div class="check warn">${esc(text)}</div>`;
+}
+
+const cleanName = name => name.toLowerCase().replace(/(\.audit)?\.(py|json)$/, '')
+  .replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'script';
+
+// A name that does not cover a different script.
+function freeName(base, code) {
+  const taken = name => {
+    const path = `scripts/mine/${name}.py`;
+    const there = outbox().find(i => i.path === path)?.content ?? fromTeam.get(path);
+    return there !== undefined && there !== code;
+  };
+  let name = base;
+  for (let n = 2; taken(name); n++) name = `${base}_${n}`;
+  return name;
+}
+
+// files: [{name, text}]
+async function importFiles(files) {
+  const into = view.querySelector('#import-result');
+  const code = files.find(f => f.name.endsWith('.py'));
+  const template = files.find(f => f.name.endsWith('.json'));
+  if (!code)
+    return say(template ? 'Pick the old script (.py) too. Select both files at one time.'
+      : 'Pick a Python file (.py).');
+  if (!template && !/^[ \t]*(from|import)[ \t]+showwork\b/m.test(code.text))
+    return notReady(code);
+  const name = freeName(cleanName(code.name), code.text);
+  const id = `mine/${name}`;
+  const added = [[`scripts/${id}.py`, code.text]];
+  if (template) added.push([`scripts/${id}.audit.json`, template.text]);
+  for (const [path, text] of added) writeFile(path, text);
+  into.innerHTML = '<p class="cite">Reading the file…</p>';
+  await loadPackages(code.text);
+  try {
+    site.scan(id);
+  } catch (err) {
+    for (const [path] of added) removeFile(path);
+    into.innerHTML = `<div class="check fail"><b>showwork could not read ${esc(code.name)}.</b>` +
+      `<pre class="code">${esc(String(err.message || err).trim().split('\n').slice(-4).join('\n'))}</pre>` +
+      '<p>The <a href="#/ai">AI guide</a> has a checker that lists each problem.</p></div>';
+    return;
+  }
+  for (const [path, text] of added) keep(path, text);
+  showScan(id, into);
+}
+
+// A script that does not use showwork, and has no template.
+function notReady(code) {
+  const into = view.querySelector('#import-result');
+  into.innerHTML = `<div class="check warn"><b>${esc(code.name)} does not use showwork yet.</b>` +
+    '<p><b>Keep your code as it is.</b> An AI writes a template that goes beside it.</p><ol>' +
+    '<li><button class="small" data-prompt="template">Copy the instructions and your code</button></li>' +
+    '<li>Paste them into an AI.</li>' +
+    '<li>Paste its answer here.<textarea class="field" id="answer" rows="4" placeholder="{ &quot;showwork_template&quot;: 1, … }"></textarea>' +
+    '<button class="small" data-use>Use this answer</button></li></ol>' +
+    '<p><b>Or let the AI rewrite your code</b> to use showwork. ' +
+    '<button class="small" data-prompt="convert">Copy those instructions</button></p></div>';
+  for (const button of into.querySelectorAll('[data-prompt]'))
+    button.onclick = () => copyPrompt(button, button.dataset.prompt, code);
+  into.querySelector('[data-use]').onclick = () => {
+    // An AI often puts words around the answer. Take only the object.
+    const answer = into.querySelector('#answer').value;
+    const text = answer.slice(answer.indexOf('{'), answer.lastIndexOf('}') + 1);
+    try {
+      JSON.parse(text);
+    } catch {
+      return tell('That is not the template', 'Paste the whole answer, from the first { to the last }.');
+    }
+    importFiles([code, {name: 'answer.audit.json', text}]);
+  };
+}
+
+// ---------------------------------------------------------------- the scan
+
+const FOUND = {input: 'Starting value', step: 'Equation', code: 'From the code',
+  check: 'Check', figure: 'Figure', answer: 'Answer'};
+
+// Read the code from top to bottom and show each thing as showwork finds it.
+function showScan(id, into) {
+  let s;
+  try {
+    s = JSON.parse(site.scan(id));
+  } catch (err) {
+    into.innerHTML = `<div class="check fail">${esc(why(err))}</div>`;
+    return;
+  }
+  const lines = s.code.replace(/\n$/, '').split('\n');
+  into.innerHTML = `<div class="scan"><div class="scan-head"><b>Scanning ${esc(s.file)}</b>` +
+    '<span class="cite scan-count"></span><button class="small" data-skip>Skip</button></div>' +
+    '<div class="scan-body"><pre class="scan-code">' +
+    lines.map((t, i) => `<span><i>${i + 1}</i>${esc(t) || ' '}</span>`).join('') +
+    '</pre><ol class="scan-found"></ol></div><div class="scan-done" hidden></div></div>';
+  const box = into.querySelector('.scan');
+  const code = box.querySelector('.scan-code');
+  const list = box.querySelector('.scan-found');
+  let line = 0, next = 0, timer = 0;
+
+  const show = f => {
+    const item = document.createElement('li');
+    item.className = `k-${f.what}`;
+    item.innerHTML = `<small>${FOUND[f.what]}${f.line ? ` · line ${f.line}` : ''}</small>${esc(f.words)}`;
+    list.append(item);
+    list.scrollTop = list.scrollHeight;
+    code.children[f.line - 1]?.classList.add('hit', `k-${f.what}`);
+    box.querySelector('.scan-count').textContent = `${list.childElementCount} found`;
+  };
+  const finish = () => {
+    clearInterval(timer);
+    while (next < s.found.length) show(s.found[next++]);
+    code.querySelector('.reading')?.classList.remove('reading');
+    box.querySelector('.scan-head b').textContent = `Scanned ${s.file}`;
+    box.querySelector('[data-skip]')?.remove();
+    const mine = outbox().some(i => i.path === `scripts/${id}.py`);
+    const done = box.querySelector('.scan-done');
+    done.hidden = false;
+    done.innerHTML = `<p><b>Found:</b> ${esc(s.summary)}</p><div class="acts">` +
+      `<a class="button primary" href="${id === PRACTICE_SCRIPT ? '#/tutorial' : `#/s/${esc(id)}`}">Open the page</a>` +
+      (mine ? '<a class="button" href="#/share">Share it with the team</a>' : '') + '</div>';
+    if (id === PRACTICE_SCRIPT) tour.did('import');
+  };
+
+  // The clock sets the pace, so a slow or hidden tab still ends on time.
+  const takes = Math.min(7000, 1500 + lines.length * 35);  // milliseconds
+  const began = performance.now();
+  timer = setInterval(() => {
+    if (!box.isConnected) return clearInterval(timer);
+    const reach = Math.min(lines.length,
+      Math.ceil((performance.now() - began) / takes * lines.length));
+    while (line < reach) {
+      line++;
+      while (next < s.found.length && s.found[next].line && s.found[next].line <= line)
+        show(s.found[next++]);
+    }
+    if (!line) return;
+    code.querySelector('.reading')?.classList.remove('reading');
+    const row = code.children[line - 1];
+    row.classList.add('reading');
+    code.scrollTop = row.offsetTop - code.clientHeight / 2;
+    if (line >= lines.length) finish();
+  }, 55);
+  box.querySelector('[data-skip]').onclick = finish;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) finish();
+  into.scrollIntoView({behavior: 'smooth', block: 'start'});
+}

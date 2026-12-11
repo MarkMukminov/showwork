@@ -1,0 +1,44 @@
+{
+  "showwork_template": 1,
+  "title": "How long to charge the e-bike?",
+  "subtitle": "An old script, shown with a template. The code did not change.",
+  "sources": {
+    "label": {"short": "Charger label (made up)", "citation": "An invented label for this tutorial."},
+    "box": {"short": "The box (made up)", "citation": "An invented box for this tutorial."}
+  },
+  "inputs": [
+    {"symbol": "E", "code": "battery_wh", "number": 500, "unit": "Wh", "label": "Battery energy",
+     "why": "The same battery as in the range script."},
+    {"symbol": "P_c", "code": "charger_w", "number": 120, "unit": "W", "label": "Charger power",
+     "why": "What the charger takes from the wall.", "source": "label", "quote": "120 W"},
+    {"symbol": "eta", "code": "efficiency", "number": 0.85, "unit": "-", "label": "Charger efficiency",
+     "why": "A guess in the old code.", "bounds": [0.75, 0.9]}
+  ],
+  "sections": [
+    {"title": "Fast part", "question": "How long until the battery is 80% full?", "steps": [
+      {"symbol": "P_in", "code": "power_in", "unit": "W", "label": "Power into the battery",
+       "why": "The charger loses some power as heat.", "equation": "P_in = P_c * eta", "key": true},
+      {"symbol": "t_fast", "code": "fast_hours", "unit": "h", "label": "Time to 80%",
+       "why": "Full power until the battery is 80% full.", "equation": "t_fast = 0.8 * E / P_in", "key": true}
+    ]},
+    {"title": "Slow part", "question": "How long do the last percent take?", "steps": [
+      {"symbol": "t_slow", "code": "slow_hours", "number": 2.93, "unit": "h", "label": "Time from 80% to 99%",
+       "why": "A loop in the old code. The power falls as the battery fills.",
+       "from": ["P_in", "E"], "lines": [10, 17]},
+      {"symbol": "t_all", "code": "total_hours", "unit": "h", "label": "Total charge time",
+       "why": "The answer we want.", "equation": "t_all = t_fast + t_slow", "key": true}
+    ]}
+  ],
+  "checks": [
+    {"value": "t_all", "label": "Charge time vs. the box", "expect": 5, "unit": "h", "within": 0.2,
+     "source": "box", "quote": "Full in 5 hours!", "level": "warn",
+     "if_not": "The box likely stops at 80%."}
+  ],
+  "results": ["t_all", "t_fast"],
+  "figures": [
+    {"kind": "plot", "title": "Battery level while it charges", "x": "times",
+     "y": {"Battery level": "levels"}, "x_label": "Time (h)", "y_label": "Battery level (%)"},
+    {"kind": "plot", "title": "Time to 80% with other chargers", "x": "P_c", "y": "t_fast",
+     "over": [60, 300]}
+  ]
+}

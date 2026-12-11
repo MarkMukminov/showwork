@@ -15,6 +15,7 @@ function drawMath(root) {
 // Call this after new HTML arrives.
 function drawReport(root) {
   drawMath(root);
+  if (typeof drawFigures === 'function') drawFigures(root);
   for (const node of root.querySelectorAll('.node')) {
     const map = node.parentElement;
     node.onmouseenter = () => {

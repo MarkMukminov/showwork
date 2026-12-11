@@ -72,7 +72,7 @@ def short(x):
 
 def origin(v):
     """Where a value comes from, in a few words."""
-    if v.equation:
+    if v.equation or v.code:
         return f"step {v.number}"
     if v.link:
         return "another script"
@@ -329,7 +329,51 @@ def worked_math(v):
                r"\end{aligned}" % lines, block=True)
 
 
+def code_tag(v):
+    """For an old script: does the template agree with the code?"""
+    if v.matches is None:
+        return ""
+    if v.matches:
+        return ('<em class="tag signed" data-tip="The old code has the same '
+                'number.">✓ matches the code</em>')
+    return ('<em class="tag fail" data-tip="The old code has a different '
+            'number.">differs from the code</em>')
+
+
+def code_row(v, sheet, script, web):
+    """A number that only the old code computes. No equation shows it."""
+    problems = "".join(check_card(c, v, web) for c in v.checks if not c.ok)
+    passes = "".join(check_card(c) for c in v.checks if c.ok)
+    first, last = v.code
+    code = (sheet.legacy or {}).get("code", "").split("\n")
+    shown = "\n".join(f"{i:>4}  {code[i - 1]}"
+                      for i in range(max(first, 1), min(last, len(code)) + 1))
+    source = f"<p>{source_line(v.source)}</p>{citation(v.source)}" if v.source else ""
+    used = ", ".join(link(u, f"step {u.number}") for u in unique(v.used_by))
+    return f"""
+<details class="step" id="{v.key}">
+  <summary>
+    <span class="chev">›</span><span class="num">{v.number}</span>
+    <span>{esc(v.label)} {badges(sheet, v.symbol, v)}</span>
+    <span class="mid from-where">computed by the code, no equation</span>
+    <span class="val">{esc(v.text)} {dot(v.status)}</span>
+  </summary>
+  <div class="body">
+    {problems}
+    <p class="why">{esc(v.why)}</p>
+    <p class="note">showwork shows this number but cannot check the math.
+      A sweep cannot change it.</p>
+    <pre class="code">{esc(shown)}</pre>
+    {source}{passes}
+    {f"<p><b>Goes into:</b> {used}</p>" if used else ""}
+    {team(sheet, v.symbol, v.label, web, v)}
+  </div>
+</details>"""
+
+
 def step_row(v, sheet, script, web):
+    if v.code:
+        return code_row(v, sheet, script, web)
     eq = v.equation
     twins = [s for s in sheet.steps if s.equation is eq and s is not v]
     reuse = (f'<em class="tag">used {len(twins) + 1}×</em>' if twins else "")
@@ -360,7 +404,7 @@ def step_row(v, sheet, script, web):
 <details class="step" id="{v.key}">
   <summary>
     <span class="chev">›</span><span class="num">{v.number}</span>
-    <span>{esc(v.label)} {reuse}{badges(sheet, v.symbol, v)}</span>
+    <span>{esc(v.label)} {reuse}{code_tag(v)}{badges(sheet, v.symbol, v)}</span>
     <span class="mid">{tex(chr(92) + "displaystyle " + symbolic(v))}</span>
     <span class="val">{esc(v.text)} {dot(status)}</span>
   </summary>
@@ -423,7 +467,7 @@ def input_row(v, sheet, script, web):
 <details class="step" id="{v.key}">
   <summary>
     <span class="chev">›</span><span class="num">{sym(v)}</span>
-    <span>{esc(v.label)} {changed}{badges(sheet, v.symbol, v)}</span>
+    <span>{esc(v.label)} {changed}{code_tag(v)}{badges(sheet, v.symbol, v)}</span>
     <span class="mid from-where{tag}">{esc(origin(v))}</span>
     <span class="val">{esc(v.text)} {dot(status)}</span>
   </summary>
@@ -476,6 +520,8 @@ def test_bar(sheet):
         f"{esc(v.unit_text)}"
         + ("" if v.sheet is sheet else f" (in {esc(v.sheet.title)})") + "</li>"
         for v in changed)
+    if any(v.code for v in sheet.values):
+        items += "<li>Numbers that only the old code computes do not move.</li>"
     buttons = "<button data-reset>Back to official values</button>"
     if any(v.sheet is sheet for v in changed):
         buttons += "<button data-replace>Make these official…</button>"
@@ -526,6 +572,28 @@ def verdict(sheet):
             f'{advice}</section>{open_callouts(sheet)}<p class="trust">{trust}</p>')
 
 
+def legacy_note(sheet):
+    """What the page says about an old script and its template."""
+    old = sheet.legacy
+    if not old:
+        return ""
+    if old["error"]:
+        return ('<div class="check warn legacy"><b>The old code did not run '
+                "here, so nothing is compared.</b> All numbers come from the "
+                f"template only. <code>{esc(old['error'])}</code></div>")
+    same = sum(v.matches is True for v in sheet.values)
+    differ = sum(v.matches is False for v in sheet.values)
+    only = sum(bool(v.code) for v in sheet.values)
+    rest = len(sheet.values) - same - differ - only
+    skipped = ("<p>Figures that did not show: "
+               f"{esc(', '.join(old['skipped']))}.</p>" if old["skipped"] else "")
+    return (f'<div class="check {"fail" if differ else "pass"} legacy">'
+            "<b>Old script with a template.</b> showwork ran the code and "
+            f"compared. Same as the code: <b>{same}</b>. Different: "
+            f"<b>{differ}</b>. Only in the code: <b>{only}</b>. Not compared: "
+            f"<b>{rest}</b>.{skipped}</div>")
+
+
 def result_card(v, sheet, first, official):
     around = sheet.spread(v)
     spread = (f'<span class="range">range {short(around[0])} to '
@@ -574,8 +642,8 @@ def trace(answer):
     chain = answer.history() + [answer]
     compact = len(chain) > 9
     nodes = sorted(
-        (v for v in chain if v.equation or not compact),
-        key=lambda v: (v.equation is not None, int(v.key.lstrip("ins"))))
+        (v for v in chain if v.equation or v.code or not compact),
+        key=lambda v: (bool(v.equation or v.code), int(v.key.lstrip("ins"))))
     shown = set(nodes)
 
     def feeding(v):
@@ -623,7 +691,7 @@ def trace(answer):
                 f'{x2:.0f},{y2:.0f}"/>')
     for v in nodes:
         x, y = spot[v]
-        kind = "calc" if v.equation else "input"
+        kind = "calc" if v.equation or v.code else "input"
         if v.status == "fail":
             kind += " fail"
         elif v.failed_upstream:
@@ -635,7 +703,8 @@ def trace(answer):
                      f"<span>{sym(v)} = {esc(v.text)}</span>")
         else:  # two lines, so that a long unit fits
             words = f"<span>{sym(v)}</span><b>{esc(v.text)}</b>"
-        starts = [u for u in unique(v.uses.values()) if not u.equation]
+        starts = [u for u in unique(v.uses.values())
+                  if not (u.equation or u.code)]
         if compact and starts:
             names = r",\ ".join(name_tex(u.symbol) for u in starts)
             words += f'<small class="starts">+ {tex(names)}</small>'
@@ -708,8 +777,13 @@ def trial_boxes(sheet):
 
 
 def sweep_controls(sheet):
-    answers = sheet.answers or sheet.steps[-1:]
-    others = [v for v in sheet.steps if v not in answers]
+    # A sweep needs the math. A number from old code cannot move.
+    moving = [v for v in sheet.steps if v.equation and sheet.movable(v)]
+    if not moving or not sheet.all_inputs():
+        return ("<p>A sweep needs an equation. This script has none that it can "
+                "move.</p>")
+    answers = [v for v in sheet.answers if v in moving] or moving[-1:]
+    others = [v for v in moving if v not in answers]
 
     def options(values):
         return "".join(f'<option value="{esc(v.symbol)}">{esc(v.label)}</option>'
@@ -736,12 +810,82 @@ def sweep_controls(sheet):
         "</select> changes with:</p>"
         '<div class="sweep-rows"></div>'
         '<div class="acts"><button data-add-range>+ another input</button>'
-        '<label class="check-line" hidden><input type="checkbox" name="together"> '
-        "One chart: draw the second input as separate lines</label>"
+        '<label class="check-line" hidden>Show two inputs as '
+        '<select name="shape"><option value="">two charts</option>'
+        '<option value="together">one chart with several lines</option>'
+        '<option value="surface">a 3D surface</option></select></label>'
         '<button data-run class="primary">Run sweep</button></div>'
         '<p class="err"></p><div class="charts"></div>'
         f'<script type="application/json" class="sweep-inputs">{data}</script>'
         "</div>")
+
+
+# ---------------------------------------------------------------- figures, data
+
+def figure_cards(sheet, script):
+    if not sheet.figures:
+        return ""
+    cards = []
+    for f in sheet.figures:
+        if f["traced"]:
+            tag = ('<em class="tag signed" data-tip="The equations on this page '
+                   'draw this figure. It cannot disagree with them.">from the '
+                   "equations</em>")
+        else:
+            tag = ('<em class="tag" data-tip="The code of the script made these '
+                   'numbers. showwork did not check them.">from the code</em>')
+        where = ("Drawn with matplotlib" if f["kind"] == "image"
+                 else f"{esc(script)}, line {f['line']}" if f["line"]
+                 else "Set up in the template")
+        note = f'<p class="note">{esc(f["note"])}</p>' if f["note"] else ""
+        data = json.dumps(f).replace("<", "\\u003c")
+        cards.append(
+            f'<div class="figure"><h3>{esc(f["title"])} {tag}</h3>{note}'
+            f'<div class="draw"></div><p class="cite">{where}</p>'
+            f'<script type="application/json" class="figure-data">{data}</script>'
+            "</div>")
+    return ('<div id="figures"><h2>Figures</h2>' + "".join(cards) + "</div>")
+
+
+def how_we_know(v):
+    if v.equation:
+        return f"step {v.number}"
+    if v.code:
+        return f"step {v.number}, from the code"
+    if v.link:
+        return f"from {v.link.sheet.title}"
+    return v.source.short if v.source else "our choice"
+
+
+def all_numbers(sheet):
+    """Each value of the run in one table, ready to save as a CSV file."""
+    checks = {"fail": "failed", "warn": "warning", "pass": "passed",
+              "accepted": "accepted by hand"}
+    head = ["Symbol", "Name", "Value", "Unit", "How we know it", "Check"]
+
+    def cell(text, exact=None, number=False):
+        kind = ' class="n"' if number else ""
+        return f'<td{kind} data-v="{esc(text if exact is None else exact)}">{esc(text)}</td>'
+
+    rows = "".join(
+        "<tr>" + cell(v.symbol) + cell(v.label)
+        + cell(v.number_text, f"{v.shown:.12g}", True) + cell(v.unit_text)
+        + cell(how_we_know(v)) + cell(checks.get(v.status, "")) + "</tr>"
+        for v in sheet.values)
+    table = ('<div class="data"><div class="data-scroll"><table><thead><tr>'
+             + "".join(f"<th>{h}</th>" for h in head)
+             + f"</tr></thead><tbody>{rows}</tbody></table></div>"
+             f'<button class="small" data-csv="{esc(sheet.title)}">Download CSV'
+             "</button></div>")
+    printed = ""
+    if sheet.printed.strip():
+        printed = tool("printed", "What the script printed", "The text output "
+                       "of the code.",
+                       f'<pre class="code">{esc(sheet.printed.strip())}</pre>')
+    return ('<h2>Data</h2>'
+            + tool("numbers", "All numbers in one table",
+                   f"{many(len(sheet.values), 'value')} from this run.", table)
+            + printed)
 
 
 # ---------------------------------------------------------------- old versions
@@ -843,9 +987,10 @@ def body(sheet, script, web=False, official=None):
     if talk:
         talk = f'<div id="talk"><h2>Comments on this script</h2>{talk}</div>'
 
-    return (header(sheet, script)
+    return (header(sheet, script) + legacy_note(sheet)
             + (test_bar(sheet) if web else "")
-            + verdict(sheet) + answers + tools
+            + verdict(sheet) + answers + figure_cards(sheet, script) + tools
+            + all_numbers(sheet)
             + '<h2>Every step, in order <button id="all">Open all</button></h2>'
             + f'<div class="groups" id="walk">{"".join(groups)}</div>'
             + talk + past_versions(sheet))
@@ -855,7 +1000,10 @@ def render(sheet, script):
     """One page in one file, for a run on your own computer."""
     avatar.use(sheet.run.records if sheet.run else [])
     css = (SITE / "style.css").read_text(encoding="utf-8")
-    js = (SITE / "report.js").read_text(encoding="utf-8")
+    js = "\n".join((SITE / name).read_text(encoding="utf-8")
+                   for name in ("report.js", "chart.js", "plot3d.js",
+                                "figures.js"))
+    # Each file starts with 'use strict'. Together, one is enough.
     when = datetime.now().strftime("%d %b %Y, %H:%M")
     return f"""<!DOCTYPE html>
 <html lang="en">

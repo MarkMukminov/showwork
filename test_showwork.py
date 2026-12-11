@@ -1,4 +1,5 @@
 """Run:  python3 test_showwork.py"""
+import importlib.util
 import json
 import math
 import re
@@ -13,6 +14,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
 
+import showwork_lint
 import showwork_avatar  # noqa: E402
 import showwork_marks  # noqa: E402
 import showwork_page  # noqa: E402
@@ -321,7 +323,7 @@ class Website(Folder):
         self.assertTrue(found["bad"])
 
     def test_sweep_of_two_inputs_in_an_earlier_script(self):
-        ask = {"output": "m_burn", "together": True, "ranges": [
+        ask = {"output": "m_burn", "shape": "together", "ranges": [
             {"ref": f"{CHAMBER}:T_0", "low": 250, "high": 350},
             {"ref": f"{CHAMBER}:p_0", "low": 100, "high": 400}]}
         found = json.loads(showwork_site.sweep(BURN, "{}", json.dumps(ask)))
@@ -329,6 +331,18 @@ class Website(Folder):
         self.assertEqual(len(lines), 4)
         # Mass flow goes as pressure, so the top line is 4 times the bottom one.
         self.assertAlmostEqual(lines[-1][0] / lines[0][0], 4)
+
+    def test_sweep_as_a_surface(self):
+        ask = {"output": "m_burn", "shape": "surface", "ranges": [
+            {"ref": f"{CHAMBER}:T_0", "low": 250, "high": 350},
+            {"ref": f"{CHAMBER}:p_0", "low": 100, "high": 400}]}
+        found = json.loads(showwork_site.sweep(BURN, "{}", json.dumps(ask)))
+        surface = found["charts"][0]
+        self.assertEqual(surface["kind"], "surface")
+        self.assertEqual(len(surface["z"]), len(surface["y"]))
+        self.assertEqual(len(surface["z"][0]), len(surface["x"]))
+        # One row has one pressure, one column has one temperature.
+        self.assertAlmostEqual(surface["z"][-1][0] / surface["z"][0][0], 4)
 
     def test_sweep_refuses_a_backward_range(self):
         ask = {"output": "m_burn",
@@ -628,6 +642,227 @@ class Tutorial(unittest.TestCase):
             "claim", "tutorial/ebike",
             json.dumps({"name": "Ana", "quest": "range:CdA"})))
         self.assertTrue(file["path"].startswith("records/tutorial/"))
+
+
+class FiguresAndData(Folder):
+    def script(self, text):
+        path = self.root / "scripts" / "t" / "one.py"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text("from showwork import Equation, Sheet, Source\n"
+                        "sheet = Sheet('One')\n" + text)
+        return self.load("t/one")
+
+    def test_a_traced_figure_agrees_with_the_answer(self):
+        sheet = self.load("tutorial/ebike")
+        d, v = sheet.value("d"), sheet.value("v")
+        line, table = sheet.figures[0], sheet.figures[3]
+        self.assertTrue(line["traced"])
+        at_20 = line["x"].index(20.0)
+        self.assertAlmostEqual(line["series"][0]["y"][at_20], d.shown)
+        row = next(r for r in table["rows"] if r[0] == 20)
+        self.assertAlmostEqual(row[-1], d.shown)
+        self.assertAlmostEqual(sheet.at(d, {v: 20}), d.shown)
+
+    def test_the_ebike_has_2d_3d_and_table(self):
+        kinds = [f["kind"] for f in self.load("tutorial/ebike").figures]
+        self.assertEqual(kinds, ["line", "line", "surface", "table", "path3d"])
+
+    def test_lists_from_the_code_are_marked_and_thinned(self):
+        sheet = self.script("xs = list(range(5000))\n"
+                            "sheet.plot('p', x=xs, y={'y': xs})\n"
+                            "sheet.table('t', {'a': xs})\n")
+        plot, table = sheet.figures
+        self.assertFalse(plot["traced"])
+        self.assertLess(len(plot["x"]), 620)
+        self.assertEqual(plot["x"][-1], 4999)
+        self.assertLess(len(table["rows"]), 620)
+
+    def test_a_bad_figure_says_what_is_wrong(self):
+        with self.assertRaisesRegex(ValueError, "has 2 numbers. It needs 3"):
+            self.script("sheet.plot('p', x=[1, 2, 3], y={'y': [1, 2]})\n")
+
+    @unittest.skipUnless(importlib.util.find_spec("matplotlib"), "no matplotlib")
+    def test_a_matplotlib_figure_shows_with_its_numbers(self):
+        sheet = self.script("import matplotlib.pyplot as plt\n"
+                            "plt.plot([0, 1, 2], [0, 1, 4], label='sq')\n"
+                            "plt.title('Squares')\n"
+                            "plt.axhline(1)\n")
+        (figure,) = sheet.figures
+        self.assertEqual(figure["title"], "Squares")
+        self.assertTrue(figure["source"].startswith("data:image/"))
+        self.assertEqual([line["y"] for line in figure["lines"]], [[0, 1, 4]])
+
+    def test_the_page_has_every_number_as_a_table(self):
+        sheet = self.load("tutorial/ebike")
+        html = showwork_page.body(sheet, "x.py", web=True)
+        self.assertIn("All numbers in one table", html)
+        self.assertEqual(html.count('class="figure-data"'), len(sheet.figures))
+
+
+class OldScripts(Folder):
+    OLD = "tutorial/old_charger"
+
+    def change(self, ending, old, new):
+        path = self.root / "scripts" / f"{self.OLD}{ending}"
+        text = path.read_text()
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new))
+
+    def test_each_number_agrees_with_the_old_code(self):
+        sheet = self.load(self.OLD)
+        self.assertEqual({v.matches for v in sheet.values if not v.code}, {True})
+        self.assertAlmostEqual(sheet.value("t_slow").shown, 2.93, places=2)
+        self.assertIn("Total:", sheet.printed)
+
+    def test_a_wrong_template_shows_as_wrong(self):
+        self.change(".audit.json", "0.8 * E / P_in", "0.9 * E / P_in")
+        v = self.load(self.OLD).value("t_fast")
+        self.assertIs(v.matches, False)
+        self.assertEqual(v.status, "fail")
+
+    def test_code_that_does_not_run_still_shows_the_template(self):
+        self.change(".py", "battery_wh = 500", "import not_a_real_library")
+        sheet = self.load(self.OLD)
+        self.assertIn("not_a_real_library", sheet.legacy["error"])
+        self.assertAlmostEqual(sheet.value("t_slow").shown, 2.93)
+        self.assertIn("did not run", showwork_page.body(sheet, "x.py", web=True))
+
+    def test_a_number_from_a_loop_never_moves(self):
+        sheet = self.load(self.OLD)
+        self.assertFalse(sheet.movable(sheet.value("t_all")))
+        self.assertTrue(sheet.movable(sheet.value("t_fast")))
+        self.assertIsNone(sheet.spread(sheet.value("t_all")))
+        self.assertIsNotNone(sheet.spread(sheet.value("t_fast")))
+        html = showwork_page.sweep_controls(sheet)
+        self.assertNotIn('value="t_all"', html)
+
+    def test_test_values_move_the_math_and_keep_the_comparison(self):
+        sheet = Run(self.root, {self.OLD: {"P_c": 240}}).load(self.OLD)
+        self.assertAlmostEqual(sheet.value("t_fast").shown, 400 / 204)
+        self.assertTrue(sheet.value("t_fast").matches)
+
+    def test_a_template_cannot_run_code(self):
+        self.change(".audit.json", "P_in = P_c * eta",
+                    "P_in = __import__('os').system('true') + P_c * eta")
+        with self.assertRaisesRegex(ValueError, "cannot contain"):
+            self.load(self.OLD)
+
+    def test_an_unknown_symbol_is_named(self):
+        self.change(".audit.json", '"results": ["t_all"', '"results": ["nope"')
+        with self.assertRaisesRegex(ValueError, "'nope'"):
+            self.load(self.OLD)
+
+
+class Bundles(Folder):
+    def test_one_file_can_hold_many_records(self):
+        records = [{"type": "comment", "id": f"20260101-00000{i}-abcd",
+                    "script": CHAMBER, "item": "n_H2", "kind": "note",
+                    "name": "Jo", "text": f"note {i}", "date": "2026-01-01"}
+                   for i in (1, 2)]
+        folder = self.root / "records" / "inbox"
+        folder.mkdir(parents=True)
+        (folder / "x-bundle.json").write_text(
+            json.dumps({"type": "bundle", "records": records + [{"junk": 1}]}))
+        (folder / "same-again.json").write_text(json.dumps(records[0]))
+        found = [r["text"] for r in self.load().records]
+        self.assertEqual(found, ["note 1", "note 2"])
+
+
+class Reports(Folder):
+    def report(self, **fields):
+        return self.save("report", {"what": "bug", "title": "It broke", **fields},
+                         script="")
+
+    def test_anonymous_keeps_no_name(self):
+        r = self.report(name="Sam", anonymous="on")
+        self.assertEqual(r["name"], "")
+        self.assertIn("Anonymous", showwork_site.reports())
+
+    def test_it_needs_a_name_or_anonymous(self):
+        with self.assertRaisesRegex(ValueError, "anonymous"):
+            self.report()
+
+    def test_fixed_and_open_again(self):
+        r = self.report(name="Sam")
+        self.assertIn("Fixed <span>0 reports", showwork_site.reports())
+        self.save("fix", {"report": r["id"], "state": "fixed", "name": "Mo"}, script="")
+        self.assertIn("Fixed <span>1 report<", showwork_site.reports())
+        self.save("fix", {"report": r["id"], "state": "open", "name": "Sam"}, script="")
+        self.assertIn("Not fixed yet <span>1 report<", showwork_site.reports())
+        self.assertIn("Open again", showwork_site.reports())
+
+    def test_practice_reports_stay_on_the_tutorial(self):
+        self.report(title="Practice only", name="Sam", practice=True)
+        self.assertNotIn("Practice only", showwork_site.reports())
+        self.assertIn("Practice only", showwork_site.tutorial())
+
+    def test_a_report_that_is_not_shared_says_so(self):
+        r = self.report(name="Sam")
+        self.assertIn("only on this computer",
+                      showwork_site.reports(json.dumps([r["id"]])))
+        self.assertNotIn("only on this computer", showwork_site.reports())
+
+
+class Checker(unittest.TestCase):
+    def levels(self, code, template=""):
+        return showwork_lint.check_text(code, template)
+
+    def test_the_library_has_no_errors(self):
+        for script_id in Run(HERE).scripts():
+            found = showwork_lint.check(HERE, script_id)
+            self.assertEqual([p for p in found if p["level"] == "ERROR"], [],
+                             script_id)
+
+    def test_it_names_the_line_of_a_unit_error(self):
+        found = self.levels(
+            "from showwork import Equation, Sheet, Source\n"
+            "sheet = Sheet('x')\n"
+            "a = sheet.input('a', 1, 'm', 'A', why='w')\n"
+            "E = Equation('b = a * 2', 'n', Source('s', 's'))\n"
+            "b = sheet.step(E, 'b', 'kg', 'B', why='w', a=a)\n")
+        self.assertEqual((found[0]["level"], found[0]["line"]), ("ERROR", 5))
+
+    def test_it_says_where_the_code_breaks(self):
+        found = self.levels("from showwork import Sheet\nsheet = Sheet('x'\n")
+        self.assertEqual(found[0]["level"], "ERROR")
+        self.assertIn("does not run", found[0]["message"])
+
+    def test_it_finds_math_in_plain_python(self):
+        found = self.levels(
+            "from showwork import Sheet\nsheet = Sheet('x')\n"
+            "a = sheet.input('a', 2 * 3, 'm', 'A', why='w')\n")
+        self.assertIn("plain Python", showwork_lint.in_words(found))
+
+    def test_a_template_that_differs_is_an_error(self):
+        old = HERE / "scripts" / "tutorial" / "old_charger"
+        template = old.with_suffix(".audit.json").read_text()
+        found = self.levels(old.with_suffix(".py").read_text(),
+                            template.replace('"number": 120', '"number": 150'))
+        self.assertTrue(any(p["level"] == "ERROR"
+                            and "The template gives 150 W" in p["message"]
+                            for p in found))
+
+
+class Import(Folder):
+    def test_the_scan_finds_each_thing_with_its_line(self):
+        found = json.loads(showwork_site.scan("tutorial/ebike"))
+        lines = found["code"].split("\n")
+        kinds = {f["what"] for f in found["found"]}
+        self.assertEqual(kinds, {"input", "step", "check", "figure", "answer"})
+        for f in found["found"]:
+            if f["what"] == "input":
+                self.assertIn("sheet.input", lines[f["line"] - 1])
+        self.assertIn("9 starting values", found["summary"])
+
+    def test_the_scan_of_an_old_script_points_into_the_old_code(self):
+        found = json.loads(showwork_site.scan("tutorial/old_charger"))
+        lines = found["code"].split("\n")
+        first = next(f for f in found["found"] if f["what"] == "input")
+        self.assertTrue(lines[first["line"] - 1].startswith("battery_wh"))
+
+    def test_the_library_has_the_old_script(self):
+        kinds = {i: kind for i, _, kind in json.loads(showwork_site.library())}
+        self.assertEqual(kinds["tutorial/old_charger"], "old script with a template")
 
 
 if __name__ == "__main__":
