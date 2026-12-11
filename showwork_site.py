@@ -14,6 +14,7 @@ import showwork_avatar as avatar
 import showwork_marks as callout
 import showwork_page as page
 import showwork_lint
+import showwork_notes
 import showwork_quests as quest_list
 import showwork_reports as bugs
 from showwork import fmt, parse_unit
@@ -223,13 +224,13 @@ def tutorial(trial="{}"):
         for key, words in page.DOTS.items())
     return (
         f'{main}<div id="practice-quests">{quests}</div>'
-        '<div id="practice-reports"><h2>Practice reports <span>your team never '
+        '<div id="practice-reports"><h2 class="station">Practice reports <span>your team never '
         'sees these</span></h2><div class="acts"><button data-report="bug">'
         'Report a bug</button><button data-report="idea">Ask for a feature'
         f"</button></div>{bugs.lists(new_run().records, practice=True)}</div>"
-        '<div id="practice-map"><h2>Chain <span>one script feeds the next'
+        '<div id="practice-map"><h2 class="station">Chain <span>one script feeds the next'
         f"</span></h2>{chain_map(practice=True)}</div>"
-        '<div id="icons"><h2>What each icon means</h2>'
+        '<div id="icons"><h2 class="station">What each icon means</h2>'
         f'<ul class="legend-list">{legend}</ul></div>')
 
 
@@ -299,6 +300,19 @@ def scan(script_id):
     return json.dumps({
         "file": f"{script_id}.py", "code": code, "found": found,
         "summary": ", ".join(page.many(n, word) for n, word in parts) + "."})
+
+
+def comments_text(script_id=""):
+    """The open comments of one script, or of every script, as plain text."""
+    if script_id:
+        return showwork_notes.comments_text(load(script_id), script_id)
+    return "\n\n".join(showwork_notes.comments_text(sheet, i)
+                       for i, sheet, _ in load_all() if sheet)
+
+
+def script_files(script_id):
+    """The code of one script (and its template), as plain text."""
+    return showwork_notes.files_text(ROOT, script_id)
 
 
 def lint(code, template=""):

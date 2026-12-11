@@ -18,27 +18,21 @@ function copyPrompt(button, name, code) {
   navigator.clipboard.writeText(text).then(() => { button.textContent = 'Copied ✓'; }, shown);
 }
 
-function showImport() {
-  loadPrompts();
-  const library = JSON.parse(site.library());
-  view.innerHTML =
-    '<header><h1>Import code</h1><p class="sub">showwork reads your script, finds each ' +
-    'number, source, equation, and check, and builds its page. No AI does this part.</p></header>' +
-    '<h2>From your computer</h2>' +
-    '<label class="drop" id="drop"><b>Drop your files here, or click to pick them</b>' +
-    '<span>A showwork script (.py), or an old script with its template (.py and .audit.json)</span>' +
-    '<input type="file" id="files" accept=".py,.json" multiple hidden></label>' +
-    '<p class="cite">The code runs in your browser. Import only code that you trust.</p>' +
-    '<div id="import-result"></div>' +
-    '<h2>From the library</h2><ul class="library">' +
-    library.map(([id, title, kind]) =>
-      `<li data-lib="${esc(id)}"><div><b>${esc(title)}</b><span class="cite">scripts/${esc(id)}.py` +
-      `${kind ? ` · ${esc(kind)}` : ''}</span></div><button class="small" data-scan="${esc(id)}">Scan it</button></li>`).join('') +
-    '</ul>' +
-    '<h2>Is your script not ready?</h2><p>The <a href="#/ai">AI guide</a> tells an AI how to ' +
-    'prepare it. You can keep your old code as it is.</p>' +
-    '<h2>Invite a teammate</h2><p>Anyone can read this site. Only invited people can save to it. ' +
-    `<a href="${esc(repoUrl())}/settings/access" target="_blank" rel="noopener">Invite them on GitHub</a>.</p>`;
+const DROP =
+  '<label class="drop" id="drop"><b>Drop your files here, or click to pick them</b>' +
+  '<span>A showwork script (.py), or an old script with its template (.py and .audit.json)</span>' +
+  '<input type="file" id="files" accept=".py,.json" multiple hidden></label>' +
+  '<p class="cite">The code runs in your browser. Import only code that you trust.</p>' +
+  '<div id="import-result"></div>';
+
+// The practice scripts are files of the site. A person can download them.
+const practiceFile = name =>
+  `<a class="button small" href="scripts/tutorial/${name}" download="${name}">Download ${name}</a>`;
+
+// Has this reader done the first practice import? (Or passed that step.)
+const practiceDone = () => store.read(IMPORTED, false) || tour.at > 0;
+
+function wireDrop() {
   const drop = view.querySelector('#drop');
   drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
   drop.ondragleave = () => drop.classList.remove('over');
@@ -48,6 +42,63 @@ function showImport() {
     readFiles([...e.dataTransfer.files]);
   };
   view.querySelector('#files').onchange = e => readFiles([...e.target.files]);
+}
+
+// The first page of the tutorial. The e-bike page does not exist until the
+// reader brings the script in, as they bring in their own code.
+function showFirstImport() {
+  view.innerHTML =
+    '<header><h1>Import the e-bike script</h1><p class="sub">This is a new script. ' +
+    'Bring it into showwork, as you do with your own code.</p></header>' +
+    '<ol class="steps-list"><li>Download the practice script. ' + practiceFile('ebike.py') + '</li>' +
+    '<li>Drop the file in the box, or click the box to pick it.</li></ol>' +
+    DROP +
+    '<p class="cite">This is practice. Your team never sees it. ' +
+    '<button class="small" data-builtin>Cannot download? Use a built-in copy</button></p>';
+  wireDrop();
+  view.querySelector('[data-builtin]').onclick = () => importFiles(
+    [{name: 'ebike.py', text: fromTeam.get(`scripts/${PRACTICE_SCRIPT}.py`)}]);
+}
+
+// The id of a practice script, if these files are exact copies of one.
+function practiceId(code, template) {
+  const same = (a, b) => a !== undefined &&
+    a.replace(/\r\n/g, '\n').trim() === b.replace(/\r\n/g, '\n').trim();
+  for (const [path, text] of fromTeam) {
+    if (!path.startsWith('scripts/tutorial/') || !path.endsWith('.py') || !same(text, code.text))
+      continue;
+    const id = path.slice('scripts/'.length, -'.py'.length);
+    const old = fromTeam.get(`scripts/${id}.audit.json`);
+    if (!old === !template && (!old || same(old, template.text))) return id;
+  }
+  return '';
+}
+
+function showImport() {
+  loadPrompts();
+  const library = JSON.parse(site.library())
+    .filter(([, , kind]) => kind !== 'practice' || practiceDone());
+  view.innerHTML =
+    '<header><h1>Import code</h1><p class="sub">showwork reads your script, finds each ' +
+    'number, source, equation, and check, and builds its page. No AI does this part.</p></header>' +
+    '<h2>From your computer</h2>' + DROP +
+    '<h2>Files to practice with</h2><p>Download them, then drop them in the box above. ' +
+    'Your team never sees a practice import.</p><ul class="library">' +
+    '<li><div><b>The e-bike script</b><span class="cite">It already uses showwork.</span></div>' +
+    practiceFile('ebike.py') + '</li>' +
+    '<li><div><b>An old charger script</b><span class="cite">It does not use showwork. ' +
+    'Drop its template with it, both files at one time.</span></div><span class="acts">' +
+    practiceFile('old_charger.py') + practiceFile('old_charger.audit.json') + '</span></li></ul>' +
+    '<h2>From the library</h2><ul class="library">' +
+    library.map(([id, title, kind]) =>
+      `<li data-lib="${esc(id)}"><div><b>${esc(title)}</b><span class="cite">scripts/${esc(id)}.py` +
+      `${kind ? ` · ${esc(kind)}` : ''}</span></div><button class="small" data-scan="${esc(id)}">Scan it</button></li>`).join('') +
+    '</ul>' +
+    '<h2>Is your script not ready?</h2><p>The <a href="#/ai">AI guide</a> tells an AI how to ' +
+    'prepare it. You can keep your old code as it is.</p>' +
+    '<h2>Invite a teammate</h2><p>Anyone can read this site. Only invited people can save to it. ' +
+    `<a href="${esc(repoUrl())}/settings/access" target="_blank" rel="noopener">Invite them on GitHub</a>.</p>`;
+  wireDrop();
   for (const button of view.querySelectorAll('[data-scan]'))
     button.onclick = () => showScan(button.dataset.scan, view.querySelector('#import-result'));
 }
@@ -87,10 +138,14 @@ async function importFiles(files) {
       : 'Pick a Python file (.py).');
   if (!template && !/^[ \t]*(from|import)[ \t]+showwork\b/m.test(code.text))
     return notReady(code);
-  const name = freeName(cleanName(code.name), code.text);
-  const id = `mine/${name}`;
-  const added = [[`scripts/${id}.py`, code.text]];
-  if (template) added.push([`scripts/${id}.audit.json`, template.text]);
+  // An exact copy of a practice script stays practice. It is never shared.
+  const practice = practiceId(code, template);
+  const id = practice || `mine/${freeName(cleanName(code.name), code.text)}`;
+  const added = [];
+  if (!practice) {
+    added.push([`scripts/${id}.py`, code.text]);
+    if (template) added.push([`scripts/${id}.audit.json`, template.text]);
+  }
   for (const [path, text] of added) writeFile(path, text);
   into.innerHTML = '<p class="cite">Reading the file…</p>';
   await loadPackages(code.text);
@@ -104,6 +159,7 @@ async function importFiles(files) {
     return;
   }
   for (const [path, text] of added) keep(path, text);
+  if (id === PRACTICE_SCRIPT) store.write(IMPORTED, true);
   showScan(id, into);
 }
 
@@ -178,7 +234,13 @@ function showScan(id, into) {
     done.hidden = false;
     done.innerHTML = `<p><b>Found:</b> ${esc(s.summary)}</p><div class="acts">` +
       `<a class="button primary" href="${id === PRACTICE_SCRIPT ? '#/tutorial' : `#/s/${esc(id)}`}">Open the page</a>` +
-      (mine ? '<a class="button" href="#/share">Share it with the team</a>' : '') + '</div>';
+      (mine ? '<a class="button" href="#/share">Share it with the team</a>' : '') + '</div>' +
+      (id.startsWith('tutorial/')
+        ? '<p class="cite">This was practice. Your own script would now wait on this computer. ' +
+          'It would go to your team when you click <b>Share</b>.</p>' : '');
+    // On the Tutorial page, the link goes where the reader already is.
+    const open = done.querySelector('a.primary');
+    open.onclick = () => { if (location.hash === open.getAttribute('href')) route(); };
     if (id === PRACTICE_SCRIPT) tour.did('import');
   };
 

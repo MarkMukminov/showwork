@@ -699,6 +699,27 @@ class FiguresAndData(Folder):
         self.assertEqual(html.count('class="figure-data"'), len(sheet.figures))
 
 
+class Stations(Folder):
+    def titles(self, html):
+        return [re.sub(r"<[^>]+>", "", m).split("  ")[0].strip()
+                for m in re.findall(r'<h2 class="station">(.*?)</h2>', html)]
+
+    def test_the_parts_of_a_page_have_a_class_in_order(self):
+        html = showwork_page.body(self.load("tutorial/ebike"), "x.py", web=True)
+        names = [t.split(" click")[0].split(" nothing")[0] for t in self.titles(html)]
+        self.assertEqual(names[:4], ["Answers", "Figures", "Experiment", "Data"])
+        self.assertIn("Every step, in order", names[4])
+
+    def test_a_page_without_figures_has_fewer_parts(self):
+        html = showwork_page.body(self.load(CHAMBER), "x.py", web=True)
+        self.assertNotIn(">Figures<", html)
+
+    def test_the_css_numbers_them(self):
+        css = (HERE / "site" / "style.css").read_text()
+        self.assertIn("counter-increment:station", css)
+        self.assertIn("counter(station)", css)
+
+
 class OldScripts(Folder):
     OLD = "tutorial/old_charger"
 
@@ -801,6 +822,37 @@ class Reports(Folder):
         self.assertIn("only on this computer",
                       showwork_site.reports(json.dumps([r["id"]])))
         self.assertNotIn("only on this computer", showwork_site.reports())
+
+
+class NotesForAnAI(Folder):
+    def test_it_lists_open_comments_flags_and_problems(self):
+        note = self.save("comment", {"item": "n_H2", "kind": "note", "name": "Jo",
+                                     "text": "Use the 2023 data."})
+        self.save("comment", {"item": "n_H2", "kind": "expect", "name": "Mo",
+                              "low": 3, "high": 5})
+        self.save("flag", {"item": "n_H2", "level": "warn", "name": "Jo",
+                           "text": "Looks low."})
+        self.save("close", {"target": note["id"], "name": "Mo"})
+        text = showwork_site.comments_text(CHAMBER)
+        self.assertIn("SCRIPT scripts/rde/rde_chamber.py", text)
+        self.assertNotIn("Use the 2023 data.", text)  # closed
+        self.assertIn("expects 3 to 5", text)
+        self.assertIn("Flag on", text)
+        self.assertIn("Looks low.", text)
+
+    def test_it_says_when_there_is_nothing(self):
+        self.assertIn("No open comments.", showwork_site.comments_text(CHAMBER))
+
+    def test_every_script_when_none_is_named(self):
+        text = showwork_site.comments_text()
+        self.assertIn("scripts/rde/rde_chamber.py", text)
+        self.assertNotIn("scripts/tutorial/", text)
+
+    def test_it_gives_the_code_and_the_template(self):
+        text = showwork_site.script_files("tutorial/old_charger")
+        self.assertIn("----- scripts/tutorial/old_charger.py -----", text)
+        self.assertIn("----- scripts/tutorial/old_charger.audit.json -----", text)
+        self.assertIn("battery_wh", text)
 
 
 class Checker(unittest.TestCase):

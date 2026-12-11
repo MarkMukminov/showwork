@@ -844,7 +844,7 @@ def figure_cards(sheet, script):
             f'<div class="draw"></div><p class="cite">{where}</p>'
             f'<script type="application/json" class="figure-data">{data}</script>'
             "</div>")
-    return ('<div id="figures"><h2>Figures</h2>' + "".join(cards) + "</div>")
+    return ('<div id="figures"><h2 class="station">Figures</h2>' + "".join(cards) + "</div>")
 
 
 def how_we_know(v):
@@ -882,7 +882,7 @@ def all_numbers(sheet):
         printed = tool("printed", "What the script printed", "The text output "
                        "of the code.",
                        f'<pre class="code">{esc(sheet.printed.strip())}</pre>')
-    return ('<h2>Data</h2>'
+    return ('<h2 class="station">Data</h2>'
             + tool("numbers", "All numbers in one table",
                    f"{many(len(sheet.values), 'value')} from this run.", table)
             + printed)
@@ -929,7 +929,7 @@ def past_versions(sheet):
             f"v{i + 1}", f"v{i + 1}", f"Version {i + 1}, archived",
             f"Replaced {r.get('date', '')} by {who}.{reason}",
             many(len(signed), "sign-off"), inside))
-    return f'<h2>Past versions</h2><div class="groups">{"".join(blocks)}</div>'
+    return f'<h2 class="station">Past versions</h2><div class="groups">{"".join(blocks)}</div>'
 
 
 # ---------------------------------------------------------------- the page
@@ -969,15 +969,15 @@ def body(sheet, script, web=False, official=None):
     if sheet.answers:
         cards = "".join(result_card(v, sheet, i == 0, official)
                         for i, v in enumerate(sheet.answers))
-        answers = (f'<h2>Answers <span>click one to trace it</span></h2>'
+        answers = (f'<h2 class="station">Answers <span>click one to trace it</span></h2>'
                    f'<div class="results">{cards}</div>{range_note(sheet)}'
                    f'{traces(sheet)}')
 
     tools = ""
     if web:
         tools = (
-            "<h2>Experiment <span>nothing here changes the official values"
-            "</span></h2>"
+            '<h2 class="station">Experiment <span>nothing here changes the official '
+            'values</span></h2>'
             + tool("trial", "Try other values", "Change a number and see each "
                    "answer move.", f'<div class="boxes">{trial_boxes(sheet)}</div>')
             + tool("sweep", "Sweep", "Draw an answer across a range of one or "
@@ -985,13 +985,13 @@ def body(sheet, script, web=False, official=None):
 
     talk = team(sheet, "", sheet.title, web)
     if talk:
-        talk = f'<div id="talk"><h2>Comments on this script</h2>{talk}</div>'
+        talk = f'<div id="talk"><h2 class="station">Comments on this script</h2>{talk}</div>'
 
     return (header(sheet, script) + legacy_note(sheet)
             + (test_bar(sheet) if web else "")
             + verdict(sheet) + answers + figure_cards(sheet, script) + tools
             + all_numbers(sheet)
-            + '<h2>Every step, in order <button id="all">Open all</button></h2>'
+            + '<h2 class="station">Every step, in order <button id="all">Open all</button></h2>'
             + f'<div class="groups" id="walk">{"".join(groups)}</div>'
             + talk + past_versions(sheet))
 

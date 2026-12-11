@@ -4,7 +4,7 @@ A team website that shows the math of each calculation script: each step, each e
 
 **Website:** https://markmukminov.github.io/showwork/
 
-**New here?** Take the [tutorial](https://markmukminov.github.io/showwork/#/tutorial). It uses a practice calculation about an electric bike, so you can click everything. Your team never sees what you do there.
+**New here?** Take the [tutorial](https://markmukminov.github.io/showwork/#/tutorial). You start by importing a practice script about an electric bike, as you would import your own code. Then you click everything. Your team never sees what you do there.
 
 ## On the website
 
@@ -22,6 +22,8 @@ A team website that shows the math of each calculation script: each step, each e
 | See how scripts connect | Click **Map**. |
 | Import a script | Click **Import code**. Drop a file, or click **Scan it** next to a script in the library. showwork shows each number, source, equation, and check that it finds. |
 | Look at a plot or a table | Open a script and find **Figures**. Drag a 3D plot to turn it. Click **Show the numbers** to see the table. |
+| Know where you are on a page | Each part of a page is a numbered **station**: 1 Answers, 2 Figures, 3 Experiment, and so on. The title is dark gray, with a line above it. |
+| Write notes for an AI | Click **Notes** at the right edge. It stays there as you scroll. Type what must change. Click **Copy all for an AI** to copy your notes, the team comments, and the code. |
 | Report a bug, or ask for a feature | Click **Report** at the bottom right. Post as yourself or as anonymous. **Bugs & ideas** lists all of them, fixed and not fixed. |
 | Know what an icon means | Point at it, or tap it. |
 | Claim a character | Click **Sign in**. Pick a Mario character, type your name, and click **Claim**. Then click **Save it for my team**, so nobody else takes it. There is no password. |
@@ -30,11 +32,13 @@ A team website that shows the math of each calculation script: each step, each e
 
 The website has no server. Your work stays safe on your computer first, and goes to your team when you share it.
 
-1. Every action saves at once on this computer. If you close the tab by mistake, open the website again. Your work is still there.
+1. Every action saves at once on this computer. If you close the tab by mistake, open the website again. Your work is still there. Text that you typed but did not save also comes back. The tutorial has a step to test this.
 2. Work that your team does not have yet shows on the yellow **Share** button.
 3. Click **Share**. The website opens GitHub with one new file that holds all of your work.
 4. Click **Commit changes** on GitHub.
 5. About 1 minute later, the website shows your work to everyone. It checks for news every 3 minutes, and when you return to the tab.
+
+The **Notes** pad saves on this computer too. It has one page of notes for each script. It is not shared.
 
 The **Share** page also lets you download your work as one file, and load it on another computer.
 
@@ -84,6 +88,8 @@ The checker on the **AI guide** page is not an AI. It reads the script and lists
 ```bash
 python3 lint.py scripts/rde/rde_chamber.py
 ```
+
+To practice, download `scripts/tutorial/ebike.py` (or use the links on **Import code**) and drop it in the box. A practice import never goes to your team.
 
 Read the AI result yourself, and compare each quote with its source. `scripts/tutorial/old_charger.py` is an example of an old script with a template.
 
@@ -171,6 +177,7 @@ For the right column, use checks (`sheet.check`) and sign-offs by people.
 | `showwork_site.py` | Home page, map, sweeps, scan, and saves. |
 | `site/store.js` | Keeps your work on your computer, and shares it. |
 | `site/import.js`, `site/guide.js` | The **Import code** and **AI guide** pages. |
+| `site/notes.js`, `showwork_notes.py` | The notepad, and the text that it copies for an AI. |
 | `index.html`, `site/`, `files.json` | The website. |
 | `run.py` | Runs it on your computer. |
 | `test_showwork.py` | The tests: `python3 test_showwork.py` |

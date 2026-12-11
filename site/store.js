@@ -8,6 +8,7 @@ const PRACTICE_BOX = 'showwork-practice';  // saves on the Tutorial page
 const DRAFTS = 'showwork-drafts';      // text that is typed but not saved
 const TRIAL = 'showwork-trial';        // test values
 const TOUR = 'showwork-tour';          // how far the tutorial is
+const IMPORTED = 'showwork-imported';  // the reader did the first practice import
 
 const store = {
   warned: false,
@@ -333,16 +334,22 @@ addEventListener('pagehide', () => { if (site) saveTrial(); });
 
 // Keep what a person types in a dialog. Names are not kept: a sign-off must
 // be a choice each time.
+// Returns true if typed text came back from an earlier visit.
 function keepDraft(form, key) {
   const saved = store.read(DRAFTS, {})[key] || {};
+  let back = false;
   for (const el of form.elements) {
     if (!el.name || el.name === 'name' || saved[el.name] === undefined) continue;
     if (el.type === 'radio') el.checked = el.value === saved[el.name];
     else if (el.type === 'checkbox') el.checked = !!saved[el.name];
-    else el.value = saved[el.name];
+    else {
+      el.value = saved[el.name];
+      if (/^(text|textarea)$/.test(el.type) && String(saved[el.name]).trim()) back = true;
+    }
   }
   form.addEventListener('input', () => store.write(DRAFTS,
     {...store.read(DRAFTS, {}), [key]: Object.fromEntries(new FormData(form))}));
+  return back;
 }
 
 function dropDraft(key) {

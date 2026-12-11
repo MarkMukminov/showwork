@@ -7,12 +7,12 @@ const PRACTICE_SCRIPT = 'tutorial/ebike';
 // official: true leaves test mode first, because sign-offs need official values.
 // page: the step happens on that page, not on the Tutorial page.
 const STEPS = [
+  {key: 'import', title: 'Import the e-bike script',
+    text: 'Click <b>Download ebike.py</b>. Drop the file in the box, and watch showwork read it. Then click <b>Open the page</b>.',
+    button: 'Show me', show: () => point('.steps-list a, #drop')},
   {key: 'avatar', title: 'Claim your character', page: 'me',
     text: 'Click a character, type your name, and click <b>Claim</b>. Then click <b>Next</b>.',
     button: 'Show the characters', show: () => point('.roster')},
-  {key: 'import', title: 'Import the e-bike code', page: 'import',
-    text: 'Click <b>Scan it</b> next to “Will the e-bike make it?”. Watch showwork find each number, source, and equation.',
-    button: 'Show me the e-bike', show: () => point('[data-lib="tutorial/ebike"]')},
   {key: 'math', title: 'Follow an answer back to its math',
     text: 'In the picture under <b>Answers</b>, click a box. The step opens with its equation and source.',
     show: () => point('.trace:not([hidden]) .map')},
@@ -28,6 +28,9 @@ const STEPS = [
   {key: 'comment', title: 'Call something out', official: true,
     text: 'Click <b>Comment</b> on the speed, and pick <b>Sus</b>. Point at any icon to see what it means.',
     show: () => point('#in3 [data-comment]')},
+  {key: 'autosave', title: 'Test autosave', official: true,
+    text: 'Click <b>Comment</b> on gravity, and type a note. Do not save it. Click <b>Reload the page</b>. Then click <b>Comment</b> again. Your note is back.',
+    extra: {key: 'reload', label: 'Reload the page'}, show: () => point('#in2 [data-comment]')},
   {key: 'judge', title: 'Judge the failed check', official: true,
     text: 'The range does not match a real ride. Click <b>Accept anyway</b> and say why, or <b>Flag</b> a value.',
     show: () => point('#s4 .check')},
@@ -43,6 +46,9 @@ const STEPS = [
   {key: 'report', title: 'Report a bug',
     text: 'Under <b>Practice reports</b>, click <b>Report a bug</b>. You can post as yourself or as anonymous.',
     show: () => point('#practice-reports [data-report]')},
+  {key: 'notes', title: 'Write notes for an AI',
+    text: 'Click <b>Notes</b> at the right edge. Type what you would change. Click <b>Copy all for an AI</b>. You get your notes, the team comments, and the code.',
+    button: 'Open the notes', show: () => { notes.set(true); point('#pad textarea'); }},
   {key: 'end', title: 'That is everything',
     text: 'On the real pages, your work saves by itself. The yellow <b>Share</b> button at the top sends it all to your team.',
     show: () => point('#practice-map')},
@@ -85,6 +91,7 @@ const tour = {
     if (what === 'next') this.move(1);
     else if (what === 'back') this.move(-1);
     else if (what === 'show') this.show();
+    else if (what === 'reload') location.reload();
     else if (what === 'close' || what === 'open') {
       this.closed = what === 'close';
       this.draw();
@@ -101,6 +108,8 @@ const tour = {
   },
 
   move(by) {
+    // Skip on the first step loads a ready copy of the e-bike script.
+    if (by > 0 && STEPS[this.at].key === 'import') store.write(IMPORTED, true);
     this.at = Math.max(0, Math.min(STEPS.length - 1, this.at + by));
     const step = STEPS[this.at];
     const target = `#/${step.page || 'tutorial'}`;
@@ -143,6 +152,7 @@ const tour = {
       (this.at ? '<button data-tour="back">Back</button>' : '') +
       (last ? '<a class="button primary" href="#/">Open the real scripts</a>'
         : `<button data-tour="show">${step.button || 'Show me'}</button>` +
+          (step.extra ? `<button data-tour="${step.extra.key}">${step.extra.label}</button>` : '') +
           `<button data-tour="next"${done ? ' class="primary"' : ''}>${done ? 'Next' : 'Skip'}</button>`) +
       '</div>';
   },

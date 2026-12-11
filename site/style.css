@@ -20,6 +20,16 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 h2 button{border:0;background:none;color:#8a8a8a;padding:0}
 
+/* stations: the numbered parts of a page, in order */
+main{counter-reset:station}
+h2.station{counter-increment:station;justify-content:flex-start;gap:10px;color:#3d3d3d;
+  font-size:13px;margin-top:48px;padding-top:18px;border-top:1px solid #e2e2e2}
+h2.station::before{content:counter(station);display:inline-flex;align-items:center;
+  justify-content:center;min-width:22px;height:22px;box-sizing:border-box;padding:0 5px;
+  border-radius:7px;background:#3d3d3d;color:#fff;font-size:12px;letter-spacing:0;
+  font-weight:600;align-self:center}
+h2.station span,h2.station button{margin-left:auto;color:#8a8a8a}
+
 /* verdict and answers */
 .verdict{margin-top:28px;padding:14px 18px;border-radius:12px;border:1px solid}
 .verdict.fail,.check.fail{background:#fdf2f1;border-color:#f2c4bf}
@@ -296,6 +306,11 @@ dialog label.tick input{width:auto;margin:0}
 @media(max-width:940px){body.touring #report-button{display:none}}
 
 /* import and the scan */
+.steps-list{padding-left:20px;margin:0 0 14px}
+.steps-list li{margin:6px 0}
+.steps-list .button{margin-left:6px;display:inline-block}
+.library .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.button.small{padding:4px 10px;font-size:12.5px;display:inline-block;white-space:nowrap}
 .drop{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px dashed #cfcfcf;
   border-radius:14px;padding:26px 16px;text-align:center;cursor:pointer}
 .drop:hover,.drop.over{border-color:#161616;background:#fafafa}
@@ -460,3 +475,38 @@ pre.error{white-space:pre-wrap;background:#fdf2f1;border:1px solid #f2c4bf;
   .ways{grid-template-columns:1fr}
   .scan-body{grid-template-columns:1fr}.scan-code,.scan-found{height:220px}
   .scan-found{border-left:0;border-top:1px solid #eee}}
+
+/* the notepad */
+.pad{position:fixed;right:0;top:92px;z-index:45;display:flex;flex-direction:column;
+  align-items:flex-end;max-height:calc(100vh - 190px)}
+.pad-tab{writing-mode:vertical-rl;border:1px solid #d6d6d6;border-right:0;
+  border-radius:10px 0 0 10px;background:#fff;padding:12px 7px;font-size:13.5px;cursor:pointer;
+  box-shadow:-2px 2px 10px rgba(0,0,0,.06)}
+.pad-tab i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#f2a600;margin-top:6px}
+.pad-tab i[hidden]{display:none}
+.pad.open .pad-tab{display:none}
+.pad-body{width:300px;box-sizing:border-box;background:#fff;border:1px solid #d6d6d6;
+  border-right:0;border-radius:12px 0 0 12px;box-shadow:-6px 8px 28px rgba(0,0,0,.14);
+  padding:12px;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto}
+.pad-body[hidden]{display:none}
+.pad-head{display:flex;align-items:baseline;gap:8px}
+.pad-head .pad-for{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pad-close{border:0;background:none;font-size:22px;line-height:1;color:#8a8a8a;cursor:pointer;padding:0 2px}
+.pad textarea{flex:1;min-height:150px;resize:vertical;width:100%;box-sizing:border-box}
+.pad-acts{display:flex;flex-direction:column;gap:6px}
+.pad-acts button{width:100%;margin:0}
+.pad-acts button.primary{background:#161616;border-color:#161616;color:#fff}
+.pad-msg{margin:0;min-height:16px}
+body.touring .pad{max-height:calc(100vh - 390px)}
+@media(max-width:700px){
+  .pad.open{left:0;right:0;top:auto;bottom:0;max-height:62vh}
+  .pad-body{width:auto;border-left:0;border-radius:14px 14px 0 0;width:100%}
+  body.touring .pad.open{max-height:42vh}
+}
+
+/* The Notes tab sits on the right edge. Keep the text clear of it. */
+@media(max-width:960px){main{padding-right:44px}}
+@media(max-width:700px){
+  main{padding-right:32px}
+  .pad-tab{padding:10px 4px;font-size:12.5px}
+}

@@ -44,7 +44,7 @@ async function boot() {
   const listed = await teamList();
   const modules = ['showwork.py', 'showwork_figures.py', 'showwork_legacy.py', 'showwork_marks.py',
     'showwork_characters.py', 'showwork_avatar.py', 'showwork_quests.py', 'showwork_page.py',
-    'showwork_reports.py', 'showwork_lint.py', 'showwork_site.py'];
+    'showwork_reports.py', 'showwork_lint.py', 'showwork_notes.py', 'showwork_site.py'];
   const files = [...modules, ...listed];
   const [texts] = await Promise.all(
     [Promise.all(files.map(get)), addScript(PYODIDE + 'pyodide.js')]);
@@ -105,6 +105,7 @@ function route() {
     showError(e);
   }
   tour.place(page);
+  notes.place();
   scrollTo(0, 0);
   document.body.dataset.ready = page;
 }
@@ -131,6 +132,8 @@ function showScript(id) {
 }
 
 function showTutorial() {
+  current = PRACTICE_SCRIPT;
+  if (!practiceDone()) return showFirstImport();
   view.innerHTML = site.tutorial(JSON.stringify(trial));
   current = PRACTICE_SCRIPT;
   drawReport(view);
@@ -139,6 +142,7 @@ function showTutorial() {
 
 // Show new work on the page that is open, and stay at the same place.
 function refresh() {
+  if (view.querySelector('.scan')) return;  // news must not stop a scan
   if (pageName() === 'script' || pageName() === 'tutorial') return redraw();
   const y = scrollY;
   route();
@@ -168,6 +172,7 @@ function restartTutorial() {
     'Start over', () => {
       store.drop(PRACTICE_BOX);
       store.drop(TOUR);
+      store.drop(IMPORTED);
       for (const id of Object.keys(trial))
         if (id.startsWith('tutorial/')) delete trial[id];
       saveTrial();
@@ -261,7 +266,7 @@ function ask(title, inside, yes, onYes) {
   dialog.querySelector('[data-close]').onclick = () => dialog.close();
   const form = dialog.querySelector('form');
   const key = [title, current, form.querySelector('p b')?.textContent].join('|');
-  keepDraft(form, key);
+  if (keepDraft(form, key) && onTutorial()) tour.did('autosave');
   form.onsubmit = e => {
     e.preventDefault();
     try {
