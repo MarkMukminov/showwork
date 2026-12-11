@@ -1,0 +1,738 @@
+"""Draw a Sheet as HTML. This file does no math.
+
+The page has three levels. A reader opens only what they need.
+  1. Verdict and answers.
+  2. The trace of one answer, and the list of sections.
+  3. One step: the math, each number's origin, and the source.
+
+web=True adds the controls that only the website has: sign off, comment,
+test values, and sweeps.
+"""
+import html
+import json
+from datetime import datetime
+from pathlib import Path
+
+from showwork import fmt, name_tex, sci_tex, tree_tex, unit_tex
+
+SITE = Path(__file__).resolve().parent / "site"
+KATEX = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min"
+
+
+def esc(text):
+    return html.escape(str(text), quote=True)
+
+
+def tex(latex, block=False):
+    flag = " data-block" if block else ""
+    return f'<span class="tex"{flag} data-tex="{esc(latex)}"></span>'
+
+
+def sym(v):
+    return tex(name_tex(v.symbol))
+
+
+def dot(status):
+    return f'<i class="dot {status}"></i>' if status else ""
+
+
+def many(count, word):
+    return f"{count} {word}{'' if count == 1 else 's'}"
+
+
+def unique(values):
+    return list(dict.fromkeys(values))
+
+
+def link(v, words):
+    return f'<a data-go="{v.key}">{esc(words)}</a>'
+
+
+def is_bad(v):
+    return v.status == "fail" or bool(v.failed_upstream)
+
+
+def short(x):
+    """Three figures, for ranges."""
+    return fmt(float(f"{x:.3g}"))
+
+
+def origin(v):
+    """Where a value comes from, in a few words."""
+    if v.equation:
+        return f"step {v.number}"
+    if v.link:
+        return "another script"
+    return v.source.short if v.source else "our choice"
+
+
+# ---------------------------------------------------------------- the team
+
+def signed_list(sheet, v):
+    lines = []
+    for r, still_true in sheet.signoffs(v):
+        who = f"<b>{esc(r.get('name', ''))}</b>"
+        note = f" · {esc(r['note'])}" if r.get("note") else ""
+        if still_true:
+            lines.append(
+                f'<p class="sig ok">✓ {who} signed off on '
+                f'{esc(r.get("value", ""))} · {esc(r.get("date", ""))}{note}</p>')
+        else:
+            lines.append(
+                f'<p class="sig stale">Expired: {who} signed '
+                f'{esc(r.get("value", ""))}. The value or its source changed '
+                'after that.</p>')
+    return "".join(lines)
+
+
+def comment_list(sheet, item):
+    return "".join(
+        f'<div class="comment"><b>{esc(r.get("name") or "No name")}</b> '
+        f'<span>{esc(r.get("date", ""))}</span>'
+        f'<p>{esc(r.get("text", ""))}</p></div>'
+        for r in sheet.comments(item))
+
+
+def team(sheet, item, label, web, v=None):
+    """Sign-offs and comments for one thing. item "" is the whole script."""
+    parts = (signed_list(sheet, v) if v else "") + comment_list(sheet, item)
+    if web:
+        buttons = ""
+        if v and v.in_test:
+            buttons += '<span class="cite">No sign-off in test mode.</span>'
+        elif v:
+            buttons += "<button data-sign>Sign off…</button>"
+        buttons += "<button data-comment>Comment…</button>"
+        parts += f'<div class="acts">{buttons}</div>'
+    if not parts:
+        return ""
+    data = f' data-item="{esc(item)}" data-label="{esc(label)}"'
+    if v:
+        data += f' data-value="{esc(v.text)}"'
+    return f'<div class="team"{data}>{parts}</div>'
+
+
+def badges(sheet, item, v=None):
+    """The small marks on a closed row."""
+    out = ""
+    if v:
+        signs = sheet.signoffs(v)
+        good = [r for r, still_true in signs if still_true]
+        if good and not v.in_test:
+            who = (good[0].get("name", "") if len(good) == 1
+                   else f"{len(good)} people")
+            out += f'<em class="tag signed">✓ {esc(who)}</em>'
+        elif signs and not good:
+            out += '<em class="tag expired">sign-off expired</em>'
+    count = len(sheet.comments(item))
+    if count:
+        out += f'<em class="tag">{many(count, "comment")}</em>'
+    return out
+
+
+# ---------------------------------------------------------------- evidence
+
+def source_line(source, where=""):
+    title = esc(source.short) + (f", {esc(where)}" if where else "")
+    web = source.url.startswith(("https://", "http://"))
+    open_link = (f' · <a href="{esc(source.url)}" target="_blank" '
+                 'rel="noopener">open</a>') if web else ""
+    return f"<b>{title}</b>{open_link}"
+
+
+def quotation(quote):
+    if quote:
+        return f"<blockquote>“{esc(quote)}”</blockquote>"
+    return ('<p class="missing">No quote on file. Nobody compared this with '
+            'a source.</p>')
+
+
+def citation(source):
+    original = (f'<p class="cite">That text takes it from: '
+                f'{esc(source.original)}</p>') if source.original else ""
+    return f'<p class="cite">{esc(source.citation)}</p>{original}'
+
+
+def headline(c):
+    """One line that says what a check found."""
+    if c.diff is None:
+        return c.label
+    if c.ok:
+        return f"{c.label}: agrees ({abs(c.diff):.0%} apart)"
+    way = "higher" if c.diff > 0 else "lower"
+    return f"{c.label}: this run is {abs(c.diff):.0%} {way}"
+
+
+def check_card(c):
+    kind = "pass" if c.ok else c.level
+    parts = [f"<b>{esc(headline(c))}</b>"]
+    if c.diff is not None:
+        parts.append(f"<p>This run: {esc(c.got)} · Reference: "
+                     f"{esc(c.expected)} · Limit: ±{c.within:.0%}</p>")
+    if c.if_not and not c.ok:
+        parts.append(f"<p>{esc(c.if_not)}</p>")
+    if c.source:
+        math = f"<p>{tex(c.equation.latex())}</p>" if c.equation else ""
+        parts.append(
+            '<details class="inner"><summary>Where the reference comes from'
+            f"</summary>{math}<p>{source_line(c.source)}</p>"
+            f"{quotation(c.quote)}{citation(c.source)}</details>")
+    return f'<div class="check {kind}">{"".join(parts)}</div>'
+
+
+# ---------------------------------------------------------------- one value
+
+def symbolic(v):
+    """The equation, written with the symbols of this step."""
+    body = tree_tex(v.equation.tree,
+                    lambda n: (name_tex(v.uses[n].symbol), 4))[0]
+    return f"{name_tex(v.symbol)} = {body}"
+
+
+def worked_math(v):
+    """Symbols, then numbers, then the answer."""
+    def numbers(name):
+        used = v.uses[name]
+        if used.unit == "-":
+            return sci_tex(used.number_text), 4
+        return rf"{sci_tex(used.number_text)}\,{unit_tex(used.unit)}", 1.7
+
+    left, right = symbolic(v).split(" = ", 1)
+    answer = rf"\mathbf{{{sci_tex(v.number_text)}}}\;{unit_tex(v.unit)}"
+    lines = (left, right, tree_tex(v.equation.tree, numbers)[0], answer)
+    return tex(r"\begin{aligned}%s &= %s \\[8pt] &= %s \\[8pt] &= %s"
+               r"\end{aligned}" % lines, block=True)
+
+
+def step_row(v, sheet, script, web):
+    eq = v.equation
+    twins = [s for s in sheet.steps if s.equation is eq and s is not v]
+    reuse = (f'<em class="tag">used {len(twins) + 1}×</em>' if twins else "")
+    status = "fail" if is_bad(v) else v.status
+
+    problems = "".join(check_card(c) for c in v.checks if not c.ok)
+    passes = "".join(check_card(c) for c in v.checks if c.ok)
+    inherited = "".join(
+        f'<div class="check fail"><b>This value uses the {esc(u.label.lower())}, '
+        'which failed a check.</b> '
+        f'{link(u, "See step " + u.number if u.number else "See it")}</div>'
+        for u in v.failed_upstream)
+    numbers = "".join(
+        f'<tr data-go="{u.key}"><td>{sym(u)}</td><td class="n">{esc(u.text)}</td>'
+        f'<td>{esc(u.label)}</td><td class="from">{esc(origin(u))} →</td></tr>'
+        for u in unique(v.uses.values()))
+    assumes = (f'<p><b>Assumes:</b> {esc(". ".join(eq.assumes))}.</p>'
+               if eq.assumes else "")
+    notes = "".join(f'<p class="note">{esc(n)}</p>' for n in (eq.note, v.note) if n)
+    again = ("<p><b>Same equation:</b> " + ", ".join(
+        link(t, f"step {t.number} ({t.label.lower()})") for t in twins)
+        + "</p>") if twins else ""
+    feeds = ("<p><b>Goes into:</b> " + ", ".join(
+        link(u, f"step {u.number} ({u.label.lower()})")
+        for u in unique(v.used_by)) + "</p>") if v.used_by else ""
+
+    return f"""
+<details class="step" id="{v.key}">
+  <summary>
+    <span class="chev">›</span><span class="num">{v.number}</span>
+    <span>{esc(v.label)} {reuse}{badges(sheet, v.symbol, v)}</span>
+    <span class="mid">{tex(chr(92) + "displaystyle " + symbolic(v))}</span>
+    <span class="val">{esc(v.text)} {dot(status)}</span>
+  </summary>
+  <div class="body">
+    {problems}{inherited}
+    <p class="why">{esc(v.why)}</p>
+    <div class="math">{worked_math(v)}</div>
+    <h4>Numbers used</h4>
+    <table class="uses">{numbers}</table>
+    <h4>Source of the equation</h4>
+    <p>{source_line(eq.source, eq.where)}</p>
+    {quotation(eq.quote)}
+    {assumes}{notes}{again}{feeds}{passes}
+    <details class="inner"><summary>Full citation and code line</summary>
+      <p>{esc(eq.name)}: {tex(eq.latex())}</p>
+      {citation(eq.source)}
+      <p class="cite">{esc(script)}, line {v.line}</p>
+    </details>
+    {team(sheet, v.symbol, v.label, web, v)}
+  </div>
+</details>"""
+
+
+def input_row(v, sheet, script, web):
+    unit = v.unit_text
+    notes = ""
+    if v.trial:
+        notes += (f'<p class="note">Test value. The official value is '
+                  f'{esc(v.official)} {esc(unit)}.</p>')
+    if v.replaced:
+        who = v.replaced.get("name") or "A teammate"
+        notes += (
+            f'<p class="note">{esc(who)} changed this official value on '
+            f'{esc(v.replaced.get("date", ""))}. The script says '
+            f'{esc(v.scripted)} {esc(unit)}. The source below supports the '
+            'script value only.</p>')
+
+    if v.link:
+        other = v.link.sheet
+        step = f"step {v.link.number}" if v.link.equation else "a starting value"
+        title = (f'<a href="#/s/{esc(other.id)}">{esc(other.title)}</a>'
+                 if web else esc(other.title))
+        evidence = (f"<p><b>From another script:</b> {title}, {step} "
+                    f"({esc(v.link.label.lower())}).</p>")
+    elif v.source:
+        evidence = (f"<p>{source_line(v.source)}</p>{quotation(v.quote)}"
+                    f"{citation(v.source)}")
+    else:
+        evidence = "<p><b>Our choice.</b> No outside source.</p>"
+
+    bounds = (f"<p><b>Could be</b> {v.bounds[0]} to {v.bounds[1]} "
+              f"{esc(unit)}.</p>" if v.bounds else "")
+    problems = "".join(check_card(c) for c in v.checks if not c.ok)
+    used = ", ".join(link(u, f"step {u.number}") for u in unique(v.used_by))
+    tag = "" if v.source or v.link else " ours"
+    changed = ('<em class="tag test">test</em>' if v.trial else
+               '<em class="tag">changed</em>' if v.replaced else "")
+    status = "fail" if v.status == "fail" else v.status
+    return f"""
+<details class="step" id="{v.key}">
+  <summary>
+    <span class="chev">›</span><span class="num">{sym(v)}</span>
+    <span>{esc(v.label)} {changed}{badges(sheet, v.symbol, v)}</span>
+    <span class="mid from-where{tag}">{esc(origin(v))}</span>
+    <span class="val">{esc(v.text)} {dot(status)}</span>
+  </summary>
+  <div class="body">
+    {problems}{notes}
+    <p class="why">{esc(v.why)}</p>
+    {bounds}{evidence}
+    <p><b>Goes into:</b> {used or "no step"}</p>
+    <p class="cite">{esc(script)}, line {v.line}</p>
+    {team(sheet, v.symbol, v.label, web, v)}
+  </div>
+</details>"""
+
+
+def group(key, number, title, question, side, rows, marks=""):
+    return f"""
+<details class="group" id="{key}">
+  <summary>
+    <span class="chev">›</span><span class="num">{number}</span>
+    <span><span class="title">{esc(title)} {marks}</span>
+          <span class="q">{esc(question)}</span></span>
+    <span class="side">{side}</span>
+  </summary>
+  <div class="rows">{rows}</div>
+</details>"""
+
+
+# ---------------------------------------------------------------- top of page
+
+def header(sheet, script):
+    if sheet.versions:
+        last = sheet.versions[-1]
+        who = f" by {last['name']}" if last.get("name") else ""
+        version = (f"Official values, version {sheet.version_number}, "
+                   f"changed {last.get('date', '')}{who}")
+    else:
+        version = "Official values, version 1"
+    return (f'<header><h1>{esc(sheet.title)}</h1>'
+            f'<p class="sub">{esc(sheet.subtitle)}</p>'
+            f'<p class="cite">{esc(script)} · {esc(version)}</p></header>')
+
+
+def test_bar(sheet):
+    """The yellow bar that shows while a person tries other values."""
+    changed = [v for v in sheet.all_inputs() if v.trial]
+    if not changed:
+        return ""
+    items = "".join(
+        f"<li>{esc(v.label)}: {esc(v.official)} → <b>{esc(v.given)}</b> "
+        f"{esc(v.unit_text)}"
+        + ("" if v.sheet is sheet else f" (in {esc(v.sheet.title)})") + "</li>"
+        for v in changed)
+    buttons = "<button data-reset>Back to official values</button>"
+    if any(v.sheet is sheet for v in changed):
+        buttons += "<button data-replace>Make these official…</button>"
+    return (f'<div class="testbar"><b>Test mode.</b> The official values did '
+            f'not change.<ul>{items}</ul><div class="acts">{buttons}</div></div>')
+
+
+def verdict(sheet):
+    found = [(v, c) for v in sheet.values for c in v.checks]
+    bad = sorted(((v, c) for v, c in found if not c.ok),
+                 key=lambda pair: pair[1].level != "fail")
+    fails = sum(c.level == "fail" for _, c in bad)
+    warns = len(bad) - fails
+    advice = ""
+    if fails:
+        kind, words = "fail", f"{many(fails, 'check')} failed."
+        stop = [v.label.lower() for v in sheet.answers if is_bad(v)]
+        go_on = [v.label.lower() for v in sheet.answers if not is_bad(v)]
+        if stop:
+            advice += f"<p><b>Do not use:</b> {esc(', '.join(stop))}.</p>"
+        if go_on:
+            advice += ("<p><b>Not touched by the failure:</b> "
+                       f"{esc(', '.join(go_on))}.</p>")
+    elif warns:
+        kind, words = "warn", f"No check failed. Read the {many(warns, 'warning')}."
+    elif found:
+        kind, words = "pass", f"All {many(len(found), 'check')} passed."
+    else:
+        kind, words = "warn", "This script has no checks."
+    items = "".join(
+        f'<li data-go="{v.key}">{dot(c.level)}{esc(headline(c))} →</li>'
+        for v, c in bad)
+    signed = sum(any(ok for _, ok in sheet.signoffs(v)) and not v.in_test
+                 for v in sheet.values)
+    broken = sum(c.label == "Units do not match" for _, c in found)
+    trust = (f"Each equation here is the exact text that the code computed. "
+             f"Units agree in {len(sheet.steps) - broken} of "
+             f"{len(sheet.steps)} steps. Signed off: {signed} of "
+             f"{len(sheet.values)} values (optional).")
+    return (f'<section class="verdict {kind}"><b>{words}</b><ul>{items}</ul>'
+            f'{advice}</section><p class="trust">{trust}</p>')
+
+
+def result_card(v, sheet, first, official):
+    around = sheet.spread(v)
+    spread = (f'<span class="range">range {short(around[0])} to '
+              f'{short(around[1])}</span>' if around else "")
+    classes = "result" + (" bad" if is_bad(v) else "") + (
+        " selected" if first else "")
+    warned = not is_bad(v) and any(
+        x.status == "warn" for x in v.history() + [v])
+    flag = (f'<span class="flag">{dot("warn")}rests on a warning</span>'
+            if warned else "")
+    was = ""
+    if official and v.in_test:
+        before = official.value(v.symbol)
+        if before.text != v.text:
+            was = f'<span class="was">official: {esc(before.text)}</span>'
+    return (f'<button class="{classes}" data-trace="{v.key}">'
+            f'<span class="name">{esc(v.label)}</span>'
+            f'<span class="value">{fmt(v.shown)}<small>{esc(v.unit_text)}'
+            f'</small></span>{was}{spread}{flag}</button>')
+
+
+def range_note(sheet):
+    unknown = unique(u for v in sheet.answers for u in sheet.uncertain(v))
+    if not unknown:
+        return ""
+    items = []
+    for u in unknown:
+        words = f"{u.label.lower()} ({u.bounds[0]} to {u.bounds[1]}"
+        words += f" {u.unit_text})" if u.unit_text else ")"
+        items.append(link(u, words) if u.sheet is sheet
+                     else esc(f"{words} in {u.sheet.title}"))
+    return f'<p class="trust">The ranges come from: {", ".join(items)}.</p>'
+
+
+# ---------------------------------------------------------------- trace
+
+def trace(answer):
+    """Only the values that lead to one answer. Left to right.
+
+    A short chain shows each value as a box. A long chain shows only the
+    computed values, and lists the starting values inside each box.
+    """
+    chain = answer.history() + [answer]
+    compact = len(chain) > 9
+    nodes = sorted(
+        (v for v in chain if v.equation or not compact),
+        key=lambda v: (v.equation is not None, int(v.key.lstrip("ins"))))
+    shown = set(nodes)
+
+    def feeding(v):
+        return [u for u in unique(v.uses.values()) if u in shown]
+
+    depth = {}
+    for v in nodes:
+        depth[v] = 1 + max((depth[u] for u in feeding(v)), default=-1)
+    last = depth[answer]
+    for v in reversed(nodes):  # put each box next to the first box that needs it
+        users = [depth[u] for u in v.used_by if u in shown]
+        depth[v] = min(users) - 1 if users else last
+    columns = [[v for v in nodes if depth[v] == d] for d in range(last + 1)]
+
+    roomy = len(columns) <= 4
+    wide, gap_x = (160, 48) if roomy else (104, 24)
+    tall, gap_y = (60 if roomy else 66), 12
+    height = max(len(c) for c in columns) * (tall + gap_y) - gap_y
+    spot = {}
+
+    def place(column, index):
+        top = (height - len(column) * (tall + gap_y) + gap_y) / 2
+        for row, v in enumerate(column):
+            spot[v] = (index * (wide + gap_x), top + row * (tall + gap_y))
+
+    for i, column in enumerate(columns):
+        place(column, i)
+    for _ in range(4):  # move each box near its neighbors
+        for i, column in enumerate(columns):
+            def middle(v):
+                near = feeding(v) + [u for u in v.used_by if u in shown]
+                return sum(spot[n][1] for n in near) / max(len(near), 1)
+            column.sort(key=middle)
+            place(column, i)
+
+    lines, boxes = [], []
+    for v in nodes:
+        for u in feeding(v):
+            x1, y1 = spot[u][0] + wide, spot[u][1] + tall / 2
+            x2, y2 = spot[v][0], spot[v][1] + tall / 2
+            bend = (x2 - x1) / 2
+            lines.append(
+                f'<path data-a="{u.key}" data-b="{v.key}" d="M{x1:.0f},{y1:.0f} '
+                f'C{x1 + bend:.0f},{y1:.0f} {x2 - bend:.0f},{y2:.0f} '
+                f'{x2:.0f},{y2:.0f}"/>')
+    for v in nodes:
+        x, y = spot[v]
+        kind = "calc" if v.equation else "input"
+        if v.status == "fail":
+            kind += " fail"
+        elif v.failed_upstream:
+            kind += " tainted"
+        if v is answer:
+            kind += " answer"
+        if roomy:
+            words = (f"<small>{esc(v.label)}</small>"
+                     f"<span>{sym(v)} = {esc(v.text)}</span>")
+        else:  # two lines, so that a long unit fits
+            words = f"<span>{sym(v)}</span><b>{esc(v.text)}</b>"
+        starts = [u for u in unique(v.uses.values()) if not u.equation]
+        if compact and starts:
+            names = r",\ ".join(name_tex(u.symbol) for u in starts)
+            words += f'<small class="starts">+ {tex(names)}</small>'
+        history = " ".join([v.key] + [u.key for u in v.history()])
+        boxes.append(
+            f'<div class="node {kind}" data-id="{v.key}" data-chain="{history}" '
+            f'data-go="{v.key}" title="{esc(v.label)} ({esc(origin(v))})" '
+            f'style="left:{x:.0f}px;top:{y:.0f}px;width:{wide}px;'
+            f'height:{tall}px">{words}</div>')
+    width = len(columns) * (wide + gap_x) - gap_x
+    legend = ('"+" lists the starting values of a box.' if compact else
+              '<i class="key input"></i> starting value &nbsp; '
+              '<i class="key calc"></i> computed')
+    return (f'<div class="scroll"><div class="map" style="width:{width}px;'
+            f'height:{height:.0f}px"><svg width="{width}" height="{height:.0f}">'
+            f'{"".join(lines)}</svg>{"".join(boxes)}</div></div>'
+            f'<p class="legend">{legend}<span>Click a box to open its math.'
+            '</span></p>')
+
+
+def traces(sheet):
+    panels = []
+    for i, v in enumerate(sheet.answers):
+        hidden = "" if i == 0 else " hidden"
+        panels.append(
+            f'<div class="trace" data-for="{v.key}"{hidden}>'
+            f'<p class="trace-title">How the code got the '
+            f'<b>{esc(v.label.lower())}</b></p>{trace(v)}</div>')
+    return '<div class="traces">' + "".join(panels) + "</div>"
+
+
+def equation_list(sheet):
+    rows = []
+    for eq, steps in sorted(sheet.equations(), key=lambda p: -len(p[1])):
+        uses = "".join(
+            f"<li>{link(s, f'Step {s.number}')} computes {sym(s)}. "
+            f"{esc(s.why)}</li>" for s in steps)
+        rows.append(
+            f'<div class="eq"><div>{tex(eq.latex())}</div>'
+            f'<p><b>{esc(eq.name)}</b> · used {len(steps)}× · '
+            f'{esc(eq.source.short)}</p><ul>{uses}</ul></div>')
+    return "".join(rows)
+
+
+# ---------------------------------------------------------------- test tools
+
+def tool(key, title, hint, inside):
+    return (f'<details class="tool" id="{key}"><summary>'
+            f'<span class="chev">›</span><b>{title}</b><span class="q">{hint}'
+            f'</span></summary><div class="inside">{inside}</div></details>')
+
+
+def trial_boxes(sheet):
+    """One number box for each starting value, in this script and earlier ones."""
+    parts, last = [], None
+    inputs = sheet.all_inputs()
+    chained = any(v.sheet is not sheet for v in inputs)
+    for v in inputs:
+        if chained and v.sheet is not last:
+            parts.append(f"<h4>{esc(v.sheet.title)}</h4>")
+            last = v.sheet
+        official = v.official if v.trial else v.given
+        parts.append(
+            f'<label class="{"changed" if v.trial else ""}">'
+            f'<span>{sym(v)} {esc(v.label)}</span>'
+            f'<input type="number" step="any" data-ref="{esc(v.ref)}" '
+            f'value="{esc(v.given)}" data-official="{esc(official)}">'
+            f'<i>{esc(v.unit_text)}</i></label>')
+    return "".join(parts)
+
+
+def sweep_controls(sheet):
+    answers = sheet.answers or sheet.steps[-1:]
+    others = [v for v in sheet.steps if v not in answers]
+
+    def options(values):
+        return "".join(f'<option value="{esc(v.symbol)}">{esc(v.label)}</option>'
+                       for v in values)
+
+    choices = []
+    for v in sheet.all_inputs():
+        if v.bounds:
+            low, high = v.bounds
+        elif v.given:
+            low, high = sorted((float(f"{v.given * 0.7:.3g}"),
+                                float(f"{v.given * 1.3:.3g}")))
+        else:
+            low, high = -1, 1
+        where = "" if v.sheet is sheet else f" ({v.sheet.title})"
+        choices.append({"ref": v.ref, "label": v.label + where,
+                        "unit": v.unit_text, "low": low, "high": high,
+                        "uncertain": bool(v.bounds)})
+    data = json.dumps(choices).replace("<", "\\u003c")
+    return (
+        '<div class="sweep"><p>Show how <select name="output">'
+        f'<optgroup label="Answers">{options(answers)}</optgroup>'
+        f'<optgroup label="Other steps">{options(others)}</optgroup>'
+        "</select> changes with:</p>"
+        '<div class="sweep-rows"></div>'
+        '<div class="acts"><button data-add-range>+ another input</button>'
+        '<label class="check-line" hidden><input type="checkbox" name="together"> '
+        "One chart: draw the second input as separate lines</label>"
+        '<button data-run class="primary">Run sweep</button></div>'
+        '<p class="err"></p><div class="charts"></div>'
+        f'<script type="application/json" class="sweep-inputs">{data}</script>'
+        "</div>")
+
+
+# ---------------------------------------------------------------- old versions
+
+def past_versions(sheet):
+    if not sheet.versions:
+        return ""
+    blocks = []
+    for i, r in reversed(list(enumerate(sheet.versions))):
+        old = r.get("archive", {})
+        signed = old.get("signoffs", [])
+        who = r.get("name") or "a teammate"
+        reason = f" Reason: {r['reason']}" if r.get("reason") else ""
+        signed_items = "".join(
+            f"<li><b>{esc(name)}</b> signed off on {esc(label)} = {esc(value)} "
+            f"· {esc(date)}</li>" for name, label, value, date in signed)
+        changes = "".join(
+            f"<tr><td>{esc(label)}</td><td>{esc(was)}</td><td>→ {esc(now)}</td></tr>"
+            for label, was, now in r.get("changes", []))
+        answers = "".join(
+            f'<tr><td>{esc(label)}</td><td class="n">{esc(value)}'
+            f'{"" if usable else " (failed a check)"}</td></tr>'
+            for label, value, usable in old.get("answers", []))
+        inputs = "".join(
+            f'<tr><td>{esc(label)}</td><td class="n">{esc(value)}</td></tr>'
+            for label, value in old.get("inputs", []))
+        inside = (
+            "<h4>What was signed off</h4>"
+            + (f"<ul>{signed_items}</ul>" if signed_items
+               else "<p>Nothing was signed off.</p>")
+            + f"<h4>What changed after it</h4><table>{changes}</table>"
+            + f"<h4>Answers in this version</h4><table>{answers}</table>"
+            + '<details class="inner"><summary>All starting values in this '
+              f"version</summary><table>{inputs}</table></details>")
+        blocks.append(group(
+            f"v{i + 1}", f"v{i + 1}", f"Version {i + 1}, archived",
+            f"Replaced {r.get('date', '')} by {who}.{reason}",
+            many(len(signed), "sign-off"), inside))
+    return f'<h2>Past versions</h2><div class="groups">{"".join(blocks)}</div>'
+
+
+# ---------------------------------------------------------------- the page
+
+def body(sheet, script, web=False, official=None):
+    """The page of one script, without the <html> around it."""
+    inputs = sheet.inputs
+    ours = sum(not v.source and not v.link for v in inputs)
+    linked = sum(bool(v.link) for v in inputs)
+    side = f"{many(len(inputs), 'value')}, {ours} our choice"
+    if linked:
+        side += f", {linked} from another script"
+    groups = [group(
+        "inputs", "0", "Starting values",
+        "What did we look up, choose, or take from another script?", side,
+        "".join(input_row(v, sheet, script, web) for v in inputs))]
+    for i, section in enumerate(sheet.sections, 1):
+        keys = [v for v in section.steps if v.key_result] or section.steps[-1:]
+        worst = ("fail" if any(is_bad(v) for v in section.steps)
+                 else "warn" if any(v.status == "warn" for v in section.steps)
+                 else "")
+        side = " &nbsp; ".join(
+            f"{esc(v.label)} <b>{esc(v.text)}</b>" for v in keys)
+        item = f"section:{section.title}"
+        rows = "".join(step_row(v, sheet, script, web) for v in section.steps)
+        groups.append(group(
+            f"sec{i}", i, section.title, section.question,
+            f"{side} {dot(worst)}",
+            rows + team(sheet, item, section.title, web),
+            badges(sheet, item)))
+    groups.append(group(
+        "equations", "Σ", "All equations",
+        "Which equations did the code use, and how often?",
+        many(len(sheet.equations()), "equation"), equation_list(sheet)))
+
+    answers = ""
+    if sheet.answers:
+        cards = "".join(result_card(v, sheet, i == 0, official)
+                        for i, v in enumerate(sheet.answers))
+        answers = (f'<h2>Answers <span>click one to trace it</span></h2>'
+                   f'<div class="results">{cards}</div>{range_note(sheet)}'
+                   f'{traces(sheet)}')
+
+    tools = ""
+    if web:
+        tools = (
+            "<h2>Experiment <span>nothing here changes the official values"
+            "</span></h2>"
+            + tool("trial", "Try other values", "Change a number and see each "
+                   "answer move.", f'<div class="boxes">{trial_boxes(sheet)}</div>')
+            + tool("sweep", "Sweep", "Draw an answer across a range of one or "
+                   "more inputs.", sweep_controls(sheet)))
+
+    talk = team(sheet, "", sheet.title, web)
+    if talk:
+        talk = f"<h2>Comments on this script</h2>{talk}"
+
+    return (header(sheet, script)
+            + (test_bar(sheet) if web else "")
+            + verdict(sheet) + answers + tools
+            + '<h2>Every step, in order <button id="all">Open all</button></h2>'
+            + f'<div class="groups" id="walk">{"".join(groups)}</div>'
+            + talk + past_versions(sheet))
+
+
+def render(sheet, script):
+    """One page in one file, for a run on your own computer."""
+    css = (SITE / "style.css").read_text(encoding="utf-8")
+    js = (SITE / "report.js").read_text(encoding="utf-8")
+    when = datetime.now().strftime("%d %b %Y, %H:%M")
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(sheet.title)}</title>
+<link rel="stylesheet" href="{KATEX}.css">
+<script defer src="{KATEX}.js"></script>
+<style>{css}</style>
+</head>
+<body>
+<main>
+{body(sheet, script)}
+<p class="cite">Made {when}</p>
+</main>
+<script>{js}</script>
+<script>addEventListener('load', () => drawReport(document));</script>
+</body>
+</html>
+"""

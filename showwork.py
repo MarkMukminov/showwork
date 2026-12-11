@@ -1,0 +1,767 @@
+"""showwork: run a calculation and get a page that shows each step.
+
+The one rule: you write each equation one time, as text.
+The program computes that text, and it also draws that text.
+So the page cannot show one equation while the code runs a different one.
+
+This file does the math. showwork_page.py only draws it.
+To run a script: python3 run.py
+"""
+import ast
+import hashlib
+import itertools
+import json
+import math
+import os
+import posixpath
+import re
+import runpy
+import sys
+import webbrowser
+from fractions import Fraction
+from pathlib import Path
+
+__all__ = ["Sheet", "Source", "Equation", "Run"]
+
+# ---------------------------------------------------------------- units
+
+BASE_UNITS = ("kg", "m", "s", "K", "mol")
+NO_DIMS = (0, 0, 0, 0, 0)
+
+
+def _unit(scale, kg=0, m=0, s=0, K=0, mol=0):
+    return scale, (kg, m, s, K, mol)
+
+
+UNITS = {
+    "kg": _unit(1, kg=1), "g": _unit(1e-3, kg=1),
+    "m": _unit(1, m=1), "cm": _unit(1e-2, m=1), "mm": _unit(1e-3, m=1),
+    "s": _unit(1, s=1), "ms": _unit(1e-3, s=1),
+    "Hz": _unit(1, s=-1), "kHz": _unit(1e3, s=-1),
+    "K": _unit(1, K=1), "mol": _unit(1, mol=1),
+    "N": _unit(1, kg=1, m=1, s=-2), "kN": _unit(1e3, kg=1, m=1, s=-2),
+    "J": _unit(1, kg=1, m=2, s=-2), "kJ": _unit(1e3, kg=1, m=2, s=-2),
+    "MJ": _unit(1e6, kg=1, m=2, s=-2),
+    "W": _unit(1, kg=1, m=2, s=-3), "kW": _unit(1e3, kg=1, m=2, s=-3),
+    "Pa": _unit(1, kg=1, m=-1, s=-2), "kPa": _unit(1e3, kg=1, m=-1, s=-2),
+    "MPa": _unit(1e6, kg=1, m=-1, s=-2), "bar": _unit(1e5, kg=1, m=-1, s=-2),
+}
+
+
+def _combine(a, b, sign):
+    return tuple(x + sign * y for x, y in zip(a, b))
+
+
+def parse_unit(text):
+    """'J/(mol*K)' gives (factor to SI, dimensions). '-' means no unit."""
+    if text == "-":
+        return 1.0, NO_DIMS
+
+    def walk(node):
+        if isinstance(node, ast.Name) and node.id in UNITS:
+            return UNITS[node.id]
+        if isinstance(node, ast.Constant) and node.value == 1:
+            return 1.0, NO_DIMS
+        if isinstance(node, ast.BinOp):
+            scale, dims = walk(node.left)
+            if isinstance(node.op, ast.Pow):
+                power = ast.literal_eval(node.right)
+                return scale ** power, tuple(d * power for d in dims)
+            scale2, dims2 = walk(node.right)
+            if isinstance(node.op, ast.Mult):
+                return scale * scale2, _combine(dims, dims2, 1)
+            if isinstance(node.op, ast.Div):
+                return scale / scale2, _combine(dims, dims2, -1)
+        raise ValueError(f"Unknown unit: {text!r}")
+
+    return walk(ast.parse(text.replace("^", "**"), mode="eval").body)
+
+
+def dims_text(dims):
+    parts = [name if power == 1 else f"{name}^{power}"
+             for name, power in zip(BASE_UNITS, dims) if power]
+    return " ".join(parts) or "no unit"
+
+
+# ---------------------------------------------------------------- compute
+
+FUNCTIONS = ("sqrt", "exp", "log")
+OPERATORS = (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow)
+
+
+def _names(node, found):
+    """List the variables. Stop on any syntax that the page cannot draw."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        return
+    if isinstance(node, ast.Name):
+        if node.id != "pi" and node.id not in found:
+            found.append(node.id)
+        return
+    if isinstance(node, ast.BinOp) and isinstance(node.op, OPERATORS):
+        _names(node.left, found)
+        _names(node.right, found)
+        return
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+        _names(node.operand, found)
+        return
+    if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+            and node.func.id in FUNCTIONS and len(node.args) == 1
+            and not node.keywords):
+        _names(node.args[0], found)
+        return
+    raise ValueError(f"An equation cannot contain: {ast.unparse(node)}")
+
+
+def evaluate(node, env):
+    """Compute (value in SI, dimensions). env maps a name to the same pair."""
+    if isinstance(node, ast.Constant):
+        return node.value, NO_DIMS
+    if isinstance(node, ast.Name):
+        return (math.pi, NO_DIMS) if node.id == "pi" else env[node.id]
+    if isinstance(node, ast.UnaryOp):
+        value, dims = evaluate(node.operand, env)
+        return -value, dims
+    if isinstance(node, ast.Call):
+        value, dims = evaluate(node.args[0], env)
+        if node.func.id == "sqrt":
+            return math.sqrt(value), tuple(Fraction(d) / 2 for d in dims)
+        if dims != NO_DIMS:
+            raise ValueError(f"{node.func.id}() needs a number with no unit")
+        return getattr(math, node.func.id)(value), NO_DIMS
+    a, da = evaluate(node.left, env)
+    b, db = evaluate(node.right, env)
+    if isinstance(node.op, (ast.Add, ast.Sub)):
+        if da != db:
+            raise ValueError(
+                f"Cannot add or subtract {dims_text(da)} and {dims_text(db)}")
+        return (a + b if isinstance(node.op, ast.Add) else a - b), da
+    if isinstance(node.op, ast.Mult):
+        return a * b, _combine(da, db, 1)
+    if isinstance(node.op, ast.Div):
+        return a / b, _combine(da, db, -1)
+    if db != NO_DIMS:
+        raise ValueError("A power must have no unit")
+    return a ** b, tuple(d * Fraction(b).limit_denominator(100) for d in da)
+
+
+# ---------------------------------------------------------------- LaTeX
+
+GREEK = {
+    "alpha": r"\alpha", "beta": r"\beta", "gamma": r"\gamma",
+    "delta": r"\delta", "Delta": r"\Delta", "eta": r"\eta",
+    "theta": r"\theta", "lam": r"\lambda", "mu": r"\mu", "pi": r"\pi",
+    "rho": r"\rho", "sigma": r"\sigma", "tau": r"\tau", "phi": r"\phi",
+    "mdot": r"\dot{m}", "dH": r"\Delta H",
+}
+
+
+def fmt(x):
+    """Four significant figures."""
+    if x == 0:
+        return "0"
+    power = math.floor(math.log10(abs(x)))
+    if -4 < power < 6:
+        text = f"{x:.{max(3 - power, 0)}f}"
+        return text.rstrip("0").rstrip(".") if "." in text else text
+    mantissa = f"{x / 10 ** power:.3f}".rstrip("0").rstrip(".")
+    return f"{mantissa}e{power}"
+
+
+def sci_tex(text):
+    """'3.4e6' gives 3.4 times ten to the 6."""
+    if "e" in text:
+        mantissa, power = text.split("e")
+        return rf"{mantissa}\times 10^{{{int(power)}}}"
+    return text
+
+
+def num_tex(x):
+    return sci_tex(fmt(x))
+
+
+def unit_tex(unit):
+    if unit == "-":
+        return ""
+    return r"\mathrm{" + unit.replace("*", r"{\cdot}") + "}"
+
+
+def name_tex(name):
+    """'R_s' gives R with subscript s. 'lam' gives the Greek letter."""
+    base, *subs = name.split("_")
+    out = GREEK.get(base) or (base if len(base) == 1 else rf"\mathrm{{{base}}}")
+    if subs:
+        parts = [GREEK.get(s) or r"\mathrm{%s}" % re.sub(
+            r"(?<=[A-Za-z])(\d+)", r"_{\1}", s) for s in subs]
+        out += "_{" + ",".join(parts) + "}"
+    return out
+
+
+def tree_tex(node, term):
+    """Draw an equation tree. term(name) gives (latex, strength).
+
+    Strength sets the brackets:
+    1 sum, 1.7 number with a unit, 2 product, 3 fraction or power, 4 one item.
+    """
+    def group(child, minimum):
+        text, strength = tree_tex(child, term)
+        return rf"\left({text}\right)" if strength < minimum else text
+
+    if isinstance(node, ast.Constant):
+        return num_tex(node.value), 4
+    if isinstance(node, ast.Name):
+        return (r"\pi", 4) if node.id == "pi" else term(node.id)
+    if isinstance(node, ast.UnaryOp):
+        return "-" + group(node.operand, 2), 2
+    if isinstance(node, ast.Call):
+        inner = tree_tex(node.args[0], term)[0]
+        if node.func.id == "sqrt":
+            return rf"\sqrt{{{inner}}}", 4
+        name = r"\exp" if node.func.id == "exp" else r"\ln"
+        return rf"{name}\left({inner}\right)", 3
+    if isinstance(node.op, ast.Add):
+        return f"{group(node.left, 1)} + {group(node.right, 1)}", 1
+    if isinstance(node.op, ast.Sub):
+        return f"{group(node.left, 1)} - {group(node.right, 1.5)}", 1
+    if isinstance(node.op, ast.Mult):
+        left, right = group(node.left, 2), group(node.right, 2)
+        joint = r" \cdot " if right[0].isdigit() else r"\,"
+        return left + joint + right, 2
+    if isinstance(node.op, ast.Div):
+        a = tree_tex(node.left, term)[0]
+        b = tree_tex(node.right, term)[0]
+        return rf"\frac{{{a}}}{{{b}}}", 3
+    return rf"{group(node.left, 4)}^{{{tree_tex(node.right, term)[0]}}}", 3
+
+
+# ---------------------------------------------------------------- objects
+
+class Source:
+    """A paper, a report, or a document."""
+
+    def __init__(self, short, citation, url="", original=""):
+        self.short = short
+        self.citation = citation
+        self.url = url
+        self.original = original  # the paper that this source quotes
+
+
+class Equation:
+    """One equation and the evidence for it.
+
+    quote: the exact words in the source. Leave empty if nobody read them.
+    """
+
+    def __init__(self, text, name, source, where="", quote="", assumes=(),
+                 note=""):
+        if text.count("=") != 1:
+            raise ValueError(f"Write an equation as 'x = ...': {text!r}")
+        left, right = (part.strip() for part in text.split("="))
+        self.text = text
+        self.left = left
+        self.tree = ast.parse(right, mode="eval").body
+        self.names = []
+        _names(self.tree, self.names)
+        self.name = name
+        self.source = source
+        self.where = where
+        self.quote = quote
+        self.assumes = list(assumes)
+        self.note = note
+
+    @property
+    def fingerprint(self):
+        """This code changes when the equation or its evidence changes."""
+        parts = ["".join(self.text.split()), self.source.citation,
+                 self.where, self.quote]
+        return hashlib.sha256("|".join(parts).encode()).hexdigest()[:8]
+
+    def latex(self):
+        body = tree_tex(self.tree, lambda n: (name_tex(n), 4))[0]
+        return f"{name_tex(self.left)} = {body}"
+
+
+class Check:
+    def __init__(self, label, ok, level, got="", expected="", diff=None,
+                 within=None, source=None, quote="", if_not="", equation=None):
+        self.label, self.ok, self.level = label, ok, level
+        self.got, self.expected = got, expected
+        self.diff, self.within = diff, within
+        self.source, self.quote = source, quote
+        self.if_not, self.equation = if_not, equation
+
+
+class Value:
+    """A number that knows where it came from."""
+
+    def __init__(self, sheet, key, symbol, si, unit, label, why):
+        self.sheet = sheet
+        self.key, self.symbol, self.si, self.unit = key, symbol, si, unit
+        self.label, self.why = label, why
+        self.source = None      # inputs only
+        self.quote = ""         # inputs only
+        self.given = None       # inputs only: the number in use
+        self.scripted = None    # inputs only: the number in the script
+        self.official = None    # inputs only: the team's number, in test mode
+        self.replaced = None    # inputs only: the version that changed it
+        self.trial = False      # inputs only: changed in test mode
+        self.link = None        # inputs only: the Value in another script
+        self.bounds = None      # inputs only: (low, high) as typed
+        self.equation = None    # steps only
+        self.uses = {}          # name in the equation -> Value
+        self.used_by = []
+        self.checks = []
+        self.number = ""        # "2.3" for a step
+        self.line = 0           # line of the script
+        self.note = ""
+        self.key_result = False
+
+    @property
+    def dims(self):
+        return parse_unit(self.unit)[1]
+
+    @property
+    def shown(self):
+        """The number in the unit that the script asked for."""
+        return self.si / parse_unit(self.unit)[0]
+
+    @property
+    def unit_text(self):
+        if self.unit == "-":
+            return ""
+        return self.unit.replace("*", "·").replace("^2", "²").replace("^3", "³")
+
+    @property
+    def number_text(self):
+        """An input shows as typed. A computed value shows four figures."""
+        return str(self.given) if self.given is not None else fmt(self.shown)
+
+    @property
+    def text(self):
+        return f"{self.number_text} {self.unit_text}".strip()
+
+    @property
+    def ref(self):
+        """A name for this value that is unique across scripts."""
+        return f"{self.sheet.id}:{self.symbol}"
+
+    @property
+    def fingerprint(self):
+        """This code changes when the number or its evidence changes.
+
+        A sign-off holds this code. So the sign-off expires on a change.
+        """
+        parts = [self.symbol, f"{self.shown:.6g}", self.unit]
+        if self.equation:
+            parts.append(self.equation.fingerprint)
+        elif self.link:
+            parts.append(self.link.sheet.id)
+        else:
+            parts += [self.source.citation if self.source else "", self.quote]
+        return hashlib.sha256("|".join(parts).encode()).hexdigest()[:8]
+
+    def history(self, across=False):
+        """Each value that this value depends on.
+
+        across=True also follows the links into other scripts.
+        """
+        seen, stack = {}, [self]
+        while stack:
+            v = stack.pop()
+            before = list(v.uses.values())
+            if across and v.link:
+                before.append(v.link)
+            for u in before:
+                if u not in seen:
+                    seen[u] = None
+                    stack.append(u)
+        return list(seen)
+
+    @property
+    def status(self):
+        """Result of the checks on this value: 'fail', 'warn', 'pass', or ''."""
+        bad = [c for c in self.checks if not c.ok]
+        if any(c.level == "fail" for c in bad):
+            return "fail"
+        if bad:
+            return "warn"
+        return "pass" if self.checks else ""
+
+    @property
+    def failed_upstream(self):
+        """Earlier values that failed a check and feed this value."""
+        return [v for v in self.history() if v.status == "fail"]
+
+    @property
+    def in_test(self):
+        """True if a test value changes this value."""
+        return any(v.trial for v in self.history(across=True) + [self])
+
+    def _no_math(self, *_):
+        raise TypeError(
+            "Do this math in an Equation. Then the page can show it.")
+
+    __add__ = __radd__ = __sub__ = __rsub__ = _no_math
+    __mul__ = __rmul__ = __truediv__ = __rtruediv__ = _no_math
+    __pow__ = __neg__ = _no_math
+
+
+class Section:
+    def __init__(self, title, question):
+        self.title, self.question, self.steps = title, question, []
+
+
+# ---------------------------------------------------------------- a run
+
+_loading = None  # [run, script id, sheet] while a script runs
+
+
+def read_records(folder):
+    """The sign-offs, comments, and versions that people saved."""
+    found = []
+    for path in Path(folder).rglob("*.json"):
+        try:
+            r = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if (isinstance(r, dict)
+                and r.get("type") in ("signoff", "comment", "version")
+                and isinstance(r.get("script"), str)
+                and isinstance(r.get("id"), str)):
+            found.append(r)
+    return sorted(found, key=lambda r: r["id"])  # an id starts with the time
+
+
+class Run:
+    """One run of the scripts in a folder, with the team's records.
+
+    trial: test values, as {script id: {symbol: number}}. They are never saved.
+    A script id is its path below scripts/, without ".py".
+    """
+
+    def __init__(self, root, trial=None):
+        self.root = Path(root)
+        self.trial = trial or {}
+        self.records = read_records(self.root / "records")
+        self.sheets = {}
+        self.stack = []
+
+    def scripts(self):
+        folder = self.root / "scripts"
+        return sorted(p.relative_to(folder).with_suffix("").as_posix()
+                      for p in folder.rglob("*.py")
+                      if not p.name.startswith("_"))
+
+    def load(self, script_id):
+        """Run one script and give back its Sheet."""
+        global _loading
+        if script_id in self.sheets:
+            return self.sheets[script_id]
+        if script_id in self.stack:
+            loop = " → ".join(self.stack + [script_id])
+            raise ValueError(f"These scripts use each other in a loop: {loop}")
+        path = self.root / "scripts" / f"{script_id}.py"
+        if not path.is_file():
+            raise ValueError(f"There is no file scripts/{script_id}.py")
+        self.stack.append(script_id)
+        before, _loading = _loading, [self, script_id, None]
+        try:
+            runpy.run_path(str(path), run_name="__main__")
+            sheet = _loading[2]
+        finally:
+            _loading = before
+            self.stack.pop()
+        if sheet is None:
+            raise ValueError(f"scripts/{script_id}.py makes no Sheet")
+        self.sheets[script_id] = sheet
+        return sheet
+
+
+class Sheet:
+    def __init__(self, title, subtitle=""):
+        self.title, self.subtitle = title, subtitle
+        self.inputs, self.sections, self.answers = [], [], []
+        self.run, self.id, self.records = None, "", []
+        if _loading:
+            self.run, self.id = _loading[0], _loading[1]
+            _loading[2] = self
+            self.records = [r for r in self.run.records
+                            if r["script"] == self.id]
+        # Each version record replaced some official values.
+        self.versions = [r for r in self.records if r["type"] == "version"]
+
+    @property
+    def steps(self):
+        return [v for s in self.sections for v in s.steps]
+
+    @property
+    def values(self):
+        return self.inputs + self.steps
+
+    @property
+    def version_id(self):
+        return self.versions[-1]["id"] if self.versions else ""
+
+    @property
+    def version_number(self):
+        return len(self.versions) + 1
+
+    def value(self, symbol):
+        for v in self.values:
+            if v.symbol == symbol:
+                return v
+        have = ", ".join(v.symbol for v in self.values)
+        raise ValueError(
+            f"'{self.title}' has no value '{symbol}'. It has: {have}")
+
+    def signoffs(self, v):
+        """(record, still true) for each sign-off in the current version."""
+        return [(r, r.get("fingerprint") == v.fingerprint)
+                for r in self.records
+                if r["type"] == "signoff" and r.get("item") == v.symbol
+                and r.get("version", "") == self.version_id]
+
+    def comments(self, item):
+        """item: a symbol, 'section:TITLE', or '' for the whole script."""
+        return [r for r in self.records
+                if r["type"] == "comment" and r.get("item", "") == item]
+
+    def _new_value(self, key, symbol, unit, label, why):
+        if any(v.symbol == symbol for v in self.values):
+            raise ValueError(f"Two values use the symbol '{symbol}'. "
+                             "Give each value its own symbol.")
+        return Value(self, key, symbol, 0.0, unit, label, why)
+
+    def input(self, symbol, number, unit, label, why, source=None, quote="",
+              bounds=None):
+        """A starting value. Give no source if your team chose it.
+
+        bounds: (low, high) if you do not know the number well.
+                The page then shows a range for each answer.
+        """
+        scale, _ = parse_unit(unit)
+        v = self._new_value(f"in{len(self.inputs)}", symbol, unit, label, why)
+        v.source, v.quote, v.scripted = source, quote, number
+
+        # A newer version of the official values wins over the script. It stops
+        # when a person changes this number in the script itself.
+        if self.versions:
+            saved = self.versions[-1].get("values", {}).get(symbol)
+            if saved and saved.get("was") == v.scripted:
+                number, v.replaced = float(saved["value"]), self.versions[-1]
+                number = int(number) if number.is_integer() else number
+
+        trial = self.run.trial.get(self.id, {}).get(symbol) if self.run else None
+        if trial is not None and trial != number:
+            v.official, v.trial, number = number, True, trial
+
+        # A range does not apply to a new number outside it.
+        if (bounds and number != v.scripted
+                and not bounds[0] <= number <= bounds[1]):
+            bounds = None
+        v.si, v.given, v.bounds = number * scale, number, bounds
+        v.line = sys._getframe(1).f_lineno
+        self.inputs.append(v)
+        return v
+
+    def use(self, script, symbol, why, label=None):
+        """A starting value that another script computes.
+
+        script: the file name without ".py", from the folder of this script.
+        """
+        if not self.run:
+            raise ValueError("use() needs the runner. Run: python3 run.py")
+        folder = posixpath.dirname(self.id)
+        other = self.run.load(
+            posixpath.normpath(posixpath.join(folder, script)))
+        theirs = other.value(symbol)
+        v = self._new_value(f"in{len(self.inputs)}", symbol, theirs.unit,
+                            label or theirs.label, why)
+        v.si, v.link = theirs.si, theirs
+        v.line = sys._getframe(1).f_lineno
+        chain = theirs.history() + [theirs]
+        if theirs.status == "fail" or theirs.failed_upstream:
+            v.checks.append(Check(
+                f"{v.label} comes from a failed check", False, "fail",
+                if_not=f"“{other.title}” failed a check that changes this "
+                       "number."))
+        elif any(x.status == "warn" for x in chain):
+            v.checks.append(Check(
+                f"{v.label} rests on a warning", False, "warn",
+                if_not=f"“{other.title}” has a warning about this number."))
+        self.inputs.append(v)
+        return v
+
+    def section(self, title, question=""):
+        self.sections.append(Section(title, question))
+
+    @staticmethod
+    def _compute(equation, values):
+        missing = [n for n in equation.names if n not in values]
+        extra = [n for n in values if n not in equation.names]
+        if missing or extra:
+            raise ValueError(
+                f"'{equation.text}': missing {missing}, not used {extra}")
+        for name, v in values.items():
+            if not isinstance(v, Value):
+                raise TypeError(
+                    f"'{name}' must come from sheet.input() or sheet.step(). "
+                    "A bare number has no source.")
+        env = {n: (v.si, v.dims) for n, v in values.items()}
+        try:
+            return evaluate(equation.tree, env)
+        except ValueError as error:
+            raise ValueError(f"'{equation.text}': {error}") from None
+
+    def step(self, equation, symbol, unit, label, why, note="", key=False,
+             **values):
+        """Apply an equation. Each keyword in **values feeds one variable."""
+        if not self.sections:
+            self.section("Steps")
+        si, dims = self._compute(equation, values)
+        section = self.sections[-1]
+        v = self._new_value(f"s{len(self.steps)}", symbol, unit, label, why)
+        v.si, v.equation, v.note, v.key_result = si, equation, note, key
+        v.uses = {n: values[n] for n in equation.names}
+        v.number = f"{len(self.sections)}.{len(section.steps) + 1}"
+        v.line = sys._getframe(1).f_lineno
+        for used in dict.fromkeys(values.values()):
+            used.used_by.append(v)
+        if dims != v.dims:
+            v.checks.append(Check(
+                "Units do not match", False, "fail",
+                if_not=f"The equation gives {dims_text(dims)}. "
+                       f"The script asked for {unit}."))
+        section.steps.append(v)
+        return v
+
+    def check(self, value, label, expect, within, unit=None, source=None,
+              quote="", if_not="", level="fail", **values):
+        """Compare a value with a second opinion.
+
+        expect: a number (also give unit, source, quote)
+                or an Equation (also give its values).
+        within: 0.10 means that 10% difference is acceptable.
+        level:  'fail' or 'warn'.
+        """
+        equation = None
+        if isinstance(expect, Equation):
+            equation, source, quote = expect, expect.source, expect.quote
+            reference, dims = self._compute(expect, values)
+        else:
+            scale, dims = parse_unit(unit)
+            reference = expect * scale
+        if dims != value.dims:
+            raise ValueError(f"Check '{label}': the units do not match")
+        diff = (value.si - reference) / abs(reference)
+        scale = parse_unit(value.unit)[0]
+        value.checks.append(Check(
+            label, abs(diff) <= within, level, got=value.text,
+            expected=f"{fmt(reference / scale)} {value.unit_text}".strip(),
+            diff=diff, within=within, source=source, quote=quote,
+            if_not=if_not, equation=equation))
+
+    def results(self, *values):
+        """The answers. The page shows them first, in this order."""
+        self.answers = list(values)
+
+    @staticmethod
+    def recompute(changes):
+        """Give a function: value -> its number (SI) with some values changed.
+
+        changes: {Value: new number in SI units}
+        """
+        known = dict(changes)
+
+        def now(v):
+            if v not in known:
+                if v.link:
+                    known[v] = now(v.link)
+                elif v.equation:
+                    env = {n: (now(u), u.dims) for n, u in v.uses.items()}
+                    known[v] = evaluate(v.equation.tree, env)[0]
+                else:
+                    known[v] = v.si
+            return known[v]
+        return now
+
+    @staticmethod
+    def starting_values(value):
+        """The typed numbers behind a value, in this script and earlier ones."""
+        found = [v for v in value.history(across=True) + [value]
+                 if not v.equation and not v.link]
+        return sorted(found, key=lambda v: (v.sheet.id, int(v.key[2:])))
+
+    def all_inputs(self):
+        """Each number that a person can change to move this sheet."""
+        found = dict.fromkeys(v for v in self.inputs if not v.link)
+        for v in self.inputs:
+            if v.link:
+                found.update(dict.fromkeys(self.starting_values(v)))
+        return list(found)
+
+    def uncertain(self, value):
+        """The starting values with bounds that feed this value."""
+        return [v for v in self.starting_values(value) if v.bounds]
+
+    def spread(self, value):
+        """(low, high) of a value, in its unit. None if no input has bounds.
+
+        It tries each uncertain input at its low end and at its high end.
+        """
+        unknown = self.uncertain(value)
+        if not unknown:
+            return None
+        ends = [[b * parse_unit(v.unit)[0] for b in v.bounds] for v in unknown]
+        found = [self.recompute(dict(zip(unknown, combo)))(value)
+                 for combo in itertools.product(*ends)]
+        scale = parse_unit(value.unit)[0]
+        return min(found) / scale, max(found) / scale
+
+    def equations(self):
+        """Each equation one time, with each step that uses it."""
+        found = {}
+        for v in self.steps:
+            found.setdefault(id(v.equation), (v.equation, []))[1].append(v)
+        return list(found.values())
+
+    def summary(self):
+        lines = [self.title, ""]
+        width = max((len(v.label) for v in self.answers), default=0)
+        for v in self.answers:
+            flag = ("   <- DO NOT USE: failed check"
+                    if v.status == "fail" or v.failed_upstream else "")
+            around = self.spread(v)
+            likely = (f"   (range {around[0]:.3g} to {around[1]:.3g})"
+                      if around else "")
+            lines.append(f"  {v.label:<{width}}  {v.text}{likely}{flag}")
+        lines.append("")
+        for v in self.values:
+            for c in v.checks:
+                if c.ok:
+                    continue
+                where = f"step {v.number}" if v.number else "input"
+                detail = (f": {c.got}, expected {c.expected} ({c.diff:+.0%})"
+                          if c.diff is not None else f": {c.if_not}")
+                lines.append(
+                    f"  {c.level.upper()}  {where}  {c.label}{detail}")
+        return "\n".join(lines)
+
+    def show(self, path=None):
+        """Write the page, print a summary, and open the page.
+
+        Under run.py or the website, this does nothing. They draw the page.
+        To not open the page, add --no-open to the command.
+        """
+        if self.run:
+            return None
+        import showwork_page
+
+        script = Path(sys.argv[0]).resolve()
+        path = Path(path).resolve() if path else script.with_suffix(".html")
+        path.write_text(showwork_page.render(self, script.name),
+                        encoding="utf-8")
+        print(self.summary())
+        print(f"\nPage: {path}")
+        if "--no-open" not in sys.argv and not os.environ.get("SHOWWORK_NO_OPEN"):
+            webbrowser.open(path.as_uri())
+        return path

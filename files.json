@@ -1,0 +1,4 @@
+---
+layout: null
+---
+[{% assign sep = "" %}{% for file in site.static_files %}{% if file.path contains "/scripts/" or file.path contains "/records/" %}{{ sep }}{{ file.path | jsonify }}{% assign sep = "," %}{% endif %}{% endfor %}]
