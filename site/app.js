@@ -6,6 +6,7 @@ const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v0.28.3/full/';
 const view = document.getElementById('view');
 const dialog = document.getElementById('dialog');
 let site;          // the Python module showwork_site
+let marks;         // the callout types and flag levels
 let config;        // which GitHub repository holds the scripts
 let current = '';  // the script on screen
 let trial = {};    // test values: {script id: {symbol: number}}. Never saved.
@@ -40,7 +41,8 @@ async function boot() {
   const listed = JSON.parse(await get('files.json'))
     .map(p => p.replace(/^\//, ''))
     .filter(p => /^(scripts\/.*\.py|records\/.*\.json)$/.test(p));
-  const files = ['showwork.py', 'showwork_page.py', 'showwork_site.py', ...listed];
+  const files = ['showwork.py', 'showwork_marks.py', 'showwork_quests.py',
+    'showwork_page.py', 'showwork_site.py', ...listed];
   const [texts] = await Promise.all(
     [Promise.all(files.map(get)), addScript(PYODIDE + 'pyodide.js')]);
   const python = await loadPyodide({indexURL: PYODIDE});
@@ -51,6 +53,7 @@ async function boot() {
   });
   python.runPython("import sys; sys.path.insert(0, '/app')");
   site = python.pyimport('showwork_site');
+  marks = JSON.parse(site.marks());
   addEventListener('hashchange', route);
   route();
 }
@@ -71,6 +74,7 @@ function route() {
     if (page === 'script') showScript(path.slice(3));
     else if (page === 'map') view.innerHTML = site.chain_map();
     else if (page === 'add') showAdd();
+    else if (page === 'quests') view.innerHTML = site.quests();
     else view.innerHTML = site.home();
   } catch (e) {
     showError(e);
@@ -142,10 +146,19 @@ view.addEventListener('change', e => {
 view.addEventListener('click', e => {
   const button = e.target.closest('button');
   if (!button) return;
-  const about = button.closest('.team')?.dataset;
+  const about = button.closest('[data-item]')?.dataset;
   const has = name => button.hasAttribute(name);
   if (has('data-sign')) signDialog(about);
   else if (has('data-comment')) commentDialog(about);
+  else if (has('data-flag')) flagDialog(about);
+  else if (has('data-accept')) acceptDialog(about, button.dataset.accept);
+  else if (has('data-resolve'))
+    closeDialog(button.dataset.resolve, button.dataset.what, button.dataset.script ?? current);
+  else if (has('data-need')) questDialog({script: current, item: about.item, title: about.label});
+  else if (has('data-new-quest')) questDialog({});
+  else if (has('data-claim')) claimDialog(button.closest('[data-quest]').dataset);
+  else if (has('data-found')) foundDialog(button.closest('[data-quest]').dataset);
+  else if (has('data-try')) tryIt(button.dataset);
   else if (has('data-reset')) { trial = {}; redraw(); }
   else if (has('data-replace')) replaceDialog();
   else if (has('data-add-range')) addRange();
@@ -208,17 +221,141 @@ function signDialog(about) {
       JSON.stringify({...f, item: about.item}))));
 }
 
+// A row of round buttons. Exactly one is on.
+function picks(name, options, chosen) {
+  const on = options.some(o => o.key === chosen) ? chosen : options[0].key;
+  return '<div class="picks">' + options.map(o =>
+    `<label><input type="radio" name="${name}" value="${esc(o.key)}"${o.key === on ? ' checked' : ''}>` +
+    `<span>${o.icon}${esc(o.name)}</span></label>`).join('') + '</div>';
+}
+
+const nameBox = () => `<label>Your name<input name="name" value="${esc(remembered())}"></label>`;
+
 function commentDialog(about) {
+  const isValue = about.value !== undefined;  // only a value can have a prediction
+  const kinds = marks.kinds.filter(k => isValue || k.key !== 'expect');
   ask('Add a comment',
-    `<p><b>${esc(about.label)}</b></p>` +
-    `<label>Your name<input name="name" value="${esc(remembered())}"></label>` +
-    '<label>Comment<textarea name="text" rows="4"></textarea></label>',
-    'Save comment',
+    `<p><b>${esc(about.label)}</b>${isValue ? ` = ${esc(about.value)}` : ''}</p>` +
+    picks('kind', kinds) +
+    '<div class="predict"><label>I expect (number)<input name="low" type="number" step="any"></label>' +
+    '<label>up to (optional)<input name="high" type="number" step="any"></label></div>' +
+    nameBox() + '<label><span class="hint"></span><textarea name="text" rows="3"></textarea></label>',
+    'Post it',
     f => {
       remember(f.name);
-      send(site.new_record('comment', current,
-        JSON.stringify({...f, item: about.item})));
+      send(site.new_record('comment', current, JSON.stringify({...f, item: about.item})));
     });
+  const update = () => {
+    const key = dialog.querySelector('[name=kind]:checked').value;
+    dialog.querySelector('.predict').hidden = key !== 'expect';
+    dialog.querySelector('.hint').textContent = kinds.find(k => k.key === key).hint;
+  };
+  for (const radio of dialog.querySelectorAll('[name=kind]')) radio.onchange = update;
+  update();
+}
+
+function flagDialog(about) {
+  ask('Raise a flag',
+    `<p><b>${esc(about.label)} = ${esc(about.value)}</b></p>` +
+    picks('level', marks.flags.map(f => ({key: f.key, icon: f.icon, name: f.quote}))) +
+    `<p class="cite">${marks.flags.map(f => `“${esc(f.quote)}” = ${esc(f.meaning)}`).join('<br>')}</p>` +
+    nameBox() + '<label>What is wrong?<textarea name="text" rows="3"></textarea></label>',
+    'Raise the flag',
+    f => {
+      remember(f.name);
+      send(site.new_record('flag', current, JSON.stringify({...f, item: about.item})));
+    });
+}
+
+function acceptDialog(about, check) {
+  // Like a sign-off, this must be a choice. The name box starts empty.
+  ask('Accept anyway',
+    `<p>You pass this check on your own judgment:</p><p><b>${esc(check)}</b></p>` +
+    '<p class="cite">The result stays on the page, with your name and reason. ' +
+    'The check counts again if a number changes.</p>' +
+    '<label>Your name<input name="name" autocomplete="off"></label>' +
+    '<label>Why is it OK?<textarea name="reason" rows="3"></textarea></label>',
+    'Accept it',
+    f => send(site.new_record('accept', current,
+      JSON.stringify({...f, item: about.item, check}))));
+}
+
+const CLOSE = {
+  flag: ['Clear this flag', 'Clear it'],
+  accept: ['Undo the accept', 'Undo it'],
+  callout: ['Mark as done', 'Done'],
+  quest: ['Remove this quest', 'Remove it'],
+  claim: ['Drop this claim', 'Drop it'],
+  found: ['Reopen this quest', 'Reopen it and take the trophy back'],
+};
+
+function closeDialog(target, what, script) {
+  const [title, yes] = CLOSE[what];
+  ask(title, nameBox() + '<label>Note (optional)<input name="text"></label>', yes,
+    f => {
+      remember(f.name);
+      send(site.new_record('close', script, JSON.stringify({...f, target})));
+    });
+}
+
+// ---------------------------------------------------------------- quests
+
+function questDialog(about) {
+  // From a script page, the script is known. From the quest page, pick one.
+  const where = about.script !== undefined ? '' :
+    '<label>Which script?<select name="script"><option value="">No script yet</option>' +
+    JSON.parse(site.script_list()).map(([id, title]) =>
+      `<option value="${esc(id)}">${esc(title)}</option>`).join('') + '</select></label>';
+  ask('Add a quest',
+    `<label>Which value do we need?<input name="title" value="${esc(about.title || '')}"></label>` +
+    where + '<p>How can we get it?</p>' + picks('how', marks.how) +
+    '<label>Why do we need it? (optional)<input name="text"></label>' + nameBox(),
+    'Post the quest',
+    f => {
+      remember(f.name);
+      send(site.new_record('quest', about.script ?? f.script,
+        JSON.stringify({...f, item: about.item || ''})));
+    });
+}
+
+function claimDialog(q) {
+  ask('Claim this quest',
+    `<p><b>${esc(q.title)}</b></p><p class="cite">Your team sees that you work on it.</p>` + nameBox(),
+    'I will get it',
+    f => {
+      remember(f.name);
+      send(site.new_record('claim', q.script, JSON.stringify({...f, quest: q.quest})));
+    });
+}
+
+function foundDialog(q) {
+  // This is a sign-off. The name box starts empty.
+  const label = q.number !== '1' ? 'What you got, with units'
+    : `The number you got${q.unit ? ` (in ${q.unit})` : ''}`;
+  ask('Turn in the quest',
+    `<p><b>${esc(q.title)}</b></p>` +
+    `<label>${esc(label)}<input name="got" autocomplete="off"></label>` +
+    '<p>How did you get it?</p>' + picks('how', marks.how, q.how) +
+    '<label>Proof: the test, the file, or a link<textarea name="text" rows="3"></textarea></label>' +
+    '<label>Your name<input name="name" autocomplete="off"></label>' +
+    '<p class="cite">Your name is your sign-off. Sign only what you checked.</p>',
+    'Sign off and get my trophy',
+    f => send(site.new_record('found', q.script, JSON.stringify({...f, quest: q.quest}))));
+}
+
+// Put the number from a quest into test mode.
+function tryIt(d) {
+  const before = JSON.stringify(trial);
+  trial[d.script] = {...trial[d.script], [d.item]: Number(d.try)};
+  try {
+    site.script(d.script, JSON.stringify(trial));
+  } catch (err) {
+    trial = JSON.parse(before);
+    tell('That value breaks the math', why(err));
+    return;
+  }
+  if (location.hash === `#/s/${d.script}`) redraw();
+  else location.hash = `#/s/${d.script}`;
 }
 
 function replaceDialog() {

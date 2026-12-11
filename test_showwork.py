@@ -223,7 +223,7 @@ class SignOffs(Folder):
         self.save("signoff", {"item": "T_0", "name": "Ana"})
         page = showwork_site.script(
             CHAMBER, json.dumps({CHAMBER: {"T_0": 350}}))
-        self.assertIn("No sign-off in test mode", page)
+        self.assertIn("No sign-off or flag in test mode", page)
         self.assertNotIn('class="tag signed">✓ Ana</em></span>\n    '
                          '<span class="mid from-where ours">', page)
 
@@ -330,6 +330,186 @@ class Website(Folder):
                "ranges": [{"ref": f"{BURN}:t_burn", "low": 3, "high": 1}]}
         with self.assertRaisesRegex(ValueError, "below"):
             showwork_site.sweep(BURN, "{}", json.dumps(ask))
+
+
+CHECK = "Wave speed vs. NASA CEA"
+
+
+class FlagsAndAccepts(Folder):
+    def accept(self):
+        return self.save("accept", {"item": "D_CJ", "check": CHECK,
+                                    "name": "Ana", "reason": "Rough sizing only"})
+
+    def test_accept_passes_the_check_and_keeps_it_visible(self):
+        self.assertTrue(self.load().value("mdot").failed_upstream)
+        self.accept()
+        sheet = self.load()
+        self.assertEqual(sheet.value("D_CJ").status, "accepted")
+        self.assertFalse(sheet.value("mdot").failed_upstream)
+        self.assertTrue(sheet.value("mdot").leans_on_accept)
+        page = showwork_site.script(CHAMBER)
+        self.assertIn("accepted this on", page)
+        self.assertIn("Rough sizing only", page)
+        self.assertIn("30% higher", page)  # the real result stays
+        self.assertIn("rests on an accepted check", page)
+        # The other warning stays, but nothing says "failed" now.
+        self.assertNotIn("check failed", showwork_site.home())
+
+    def test_accept_follows_the_chain(self):
+        self.accept()
+        burn = self.load(BURN)
+        self.assertFalse(burn.value("m_burn").failed_upstream)
+        self.assertTrue(burn.value("m_burn").leans_on_accept)
+
+    def test_accept_needs_a_name_and_a_reason(self):
+        for fields, word in (({"reason": "x"}, "name"), ({"name": "Ana"}, "why")):
+            with self.assertRaisesRegex(ValueError, word):
+                self.save("accept", {"item": "D_CJ", "check": CHECK, **fields})
+
+    def test_accept_stays_when_an_unrelated_number_changes(self):
+        self.accept()
+        self.edit('"T_0", 298.15', '"T_0", 310')  # wave speed does not use it
+        self.assertEqual(self.load().value("D_CJ").status, "accepted")
+
+    def test_accept_expires_when_a_number_changes(self):
+        self.accept()
+        self.edit('"gamma", 1.4', '"gamma", 1.35')
+        sheet = self.load()
+        self.assertEqual(sheet.value("D_CJ").status, "fail")
+        self.assertIn("accepted this before", showwork_site.script(CHAMBER))
+
+    def test_a_new_version_clears_accepts_and_archives_them(self):
+        self.accept()
+        record = self.save("version", {}, {CHAMBER: {"lam": 9}})
+        self.assertEqual(self.load().value("D_CJ").status, "fail")
+        self.assertEqual(record["archive"]["accepted"][0][0], "Ana")
+        self.assertIn("Checks accepted by hand", showwork_site.script(CHAMBER))
+
+    def test_undo_an_accept(self):
+        record = self.accept()
+        self.save("close", {"target": record["id"], "name": "Ben"})
+        self.assertEqual(self.load().value("D_CJ").status, "fail")
+
+    def test_a_flag_marks_a_good_value_and_what_comes_after(self):
+        self.assertFalse(self.load().value("a_0").failed_upstream)
+        flag = self.save("flag", {"item": "T_0", "level": "fail",
+                                  "name": "Ben", "text": "Wrong room"})
+        sheet = self.load()
+        self.assertEqual(sheet.value("T_0").status, "fail")
+        self.assertTrue(sheet.value("a_0").failed_upstream)
+        self.assertTrue(self.load(BURN).value("m_burn").failed_upstream)
+        self.assertIn("Houston, we have a problem", showwork_site.script(CHAMBER))
+        self.save("close", {"target": flag["id"], "name": "Ben"})
+        self.assertFalse(self.load().value("a_0").failed_upstream)
+
+    def test_a_flag_needs_a_level_a_name_and_words(self):
+        good = {"item": "T_0", "level": "warn", "name": "Ben", "text": "Hmm"}
+        for key in ("level", "name", "text"):
+            with self.assertRaises(ValueError):
+                self.save("flag", {**good, key: ""})
+
+
+class Callouts(Folder):
+    def test_a_callout_shows_at_the_top_until_done(self):
+        record = self.save("comment", {"item": "T_0", "kind": "sus",
+                                       "name": "Ana", "text": ""})
+        self.assertIn('class="chip"', showwork_site.script(CHAMBER))
+        self.save("close", {"target": record["id"], "name": "Ben"})
+        page = showwork_site.script(CHAMBER)
+        self.assertNotIn('class="chip"', page)
+        self.assertIn("done by Ben", page)
+
+    def test_a_plain_comment_needs_words(self):
+        with self.assertRaisesRegex(ValueError, "Write"):
+            self.save("comment", {"item": "T_0", "name": "Ana", "text": " "})
+
+    def test_a_prediction_says_if_it_was_right(self):
+        speed = self.load().value("a_0").shown
+        for low, high in ((speed - 1, speed + 1), (speed * 2, "")):
+            self.save("comment", {"item": "a_0", "kind": "expect",
+                                  "name": "Ana", "low": low, "high": high})
+        page = showwork_site.script(CHAMBER)
+        self.assertIn("Called it.", page)
+        self.assertIn("Plot twist", page)
+
+    def test_a_prediction_needs_a_number(self):
+        for low, high, word in (("", "", "expect"), ("5", "2", "larger"),
+                                ("many", "", "not a number")):
+            with self.assertRaisesRegex(ValueError, word):
+                self.save("comment", {"item": "a_0", "kind": "expect",
+                                      "name": "Ana", "low": low, "high": high})
+
+
+class Quests(Folder):
+    QUEST = {"quest": "range:lam", "name": "Ana"}
+
+    def turn_in(self, **changes):
+        fields = {**self.QUEST, "got": "8.5", "how": "test",
+                  "text": "Soot foil, run 3", **changes}
+        return self.save("found", fields)
+
+    def test_an_unsure_input_is_a_quest(self):
+        page = showwork_site.quests()
+        self.assertIn("Detonation cell size", page)
+        self.assertIn("Wave spacing ratio", page)
+        self.assertIn("2 open", page)
+
+    def test_claim_then_sign_off_earns_a_trophy(self):
+        self.save("claim", self.QUEST)
+        self.assertIn("<b>Ana</b> claimed this", showwork_site.quests())
+        record = self.turn_in()
+        self.assertEqual(record["got"], "8.5 mm")
+        page = showwork_site.quests()
+        self.assertIn("1 open", page)
+        self.assertIn("MythBuster trophy", page)
+        self.assertIn("Padawan", page)
+        self.assertIn('data-try="8.5"', page)
+        self.assertIn("MythBuster trophy", showwork_site.script(CHAMBER))
+        # A quest result does not change the official value.
+        self.assertEqual(self.load().value("lam").given, 10)
+
+    def test_no_trophy_without_a_claim(self):
+        with self.assertRaisesRegex(ValueError, "Claim it first"):
+            self.turn_in()
+
+    def test_a_trophy_needs_a_value_proof_and_a_name(self):
+        self.save("claim", self.QUEST)
+        for key in ("got", "text", "name"):
+            with self.assertRaises(ValueError):
+                self.turn_in(**{key: ""})
+        with self.assertRaisesRegex(ValueError, "not a number"):
+            self.turn_in(got="about nine")
+
+    def test_reopen_takes_the_trophy_back(self):
+        self.save("claim", self.QUEST)
+        record = self.turn_in()
+        self.save("close", {"target": record["id"], "name": "Ben"})
+        page = showwork_site.quests()
+        self.assertIn("2 open", page)
+        self.assertNotIn("MythBuster trophy", page)
+
+    def test_the_same_person_cannot_claim_twice(self):
+        self.save("claim", self.QUEST)
+        with self.assertRaisesRegex(ValueError, "already"):
+            self.save("claim", {**self.QUEST, "name": "ana"})
+
+    def test_a_quest_with_no_script(self):
+        quest = self.save("quest", {"title": "Injector flow <b>", "how": "sim",
+                                    "name": "Ben"}, script="")
+        self.assertTrue(
+            any((self.root / "records/general").glob("*-quest.json")))
+        page = showwork_site.quests()
+        self.assertIn("Injector flow &lt;b&gt;", page)
+        self.save("claim", {"quest": quest["id"], "name": "Ana"}, script="")
+        self.save("found", {"quest": quest["id"], "name": "Ana", "how": "sim",
+                            "got": "0.7", "text": "CFD run"}, script="")
+        self.assertIn("Neo trophy", showwork_site.quests())
+
+    def test_a_quest_on_a_computed_value(self):
+        self.save("quest", {"title": "Wave speed from CEA", "item": "D_CJ",
+                            "how": "sim", "name": "Ben"})
+        self.assertIn("3 open", showwork_site.quests())
+        self.assertIn("wanted", showwork_site.script(CHAMBER))
 
 
 if __name__ == "__main__":

@@ -14,6 +14,8 @@ from datetime import datetime
 from pathlib import Path
 
 from showwork import fmt, name_tex, sci_tex, tree_tex, unit_tex
+import showwork_quests as quest_list
+from showwork_marks import CALLOUTS, FLAGS, KINDS, icon
 
 SITE = Path(__file__).resolve().parent / "site"
 KATEX = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min"
@@ -85,24 +87,65 @@ def signed_list(sheet, v):
     return "".join(lines)
 
 
-def comment_list(sheet, item):
-    return "".join(
-        f'<div class="comment"><b>{esc(r.get("name") or "No name")}</b> '
-        f'<span>{esc(r.get("date", ""))}</span>'
-        f'<p>{esc(r.get("text", ""))}</p></div>'
-        for r in sheet.comments(item))
+def prediction(v, r):
+    """How the number compares with what a person predicted."""
+    low, high = r.get("low"), r.get("high")
+    if v is None or not isinstance(low, (int, float)):
+        return ""
+    unit = f" {v.unit_text}" if v.unit_text else ""
+    if isinstance(high, (int, float)):
+        words = f"{fmt(low)} to {fmt(high)}{unit}"
+        hit = low <= v.shown <= high
+        miss = f"this run is {'below' if v.shown < low else 'above'} that"
+    else:
+        words = f"about {fmt(low)}{unit}"
+        off = (v.shown - low) / abs(low) if low else float(v.shown != 0)
+        hit = abs(off) <= 0.10
+        miss = f"this run is {abs(off):.0%} {'higher' if off > 0 else 'lower'}"
+    verdict_words = "Called it." if hit else f"Plot twist: {miss}."
+    return (f'<p class="expect {"hit" if hit else "miss"}">Predicted '
+            f"<b>{esc(words)}</b>. {esc(verdict_words)}</p>")
+
+
+def kind_of(r):
+    return r.get("kind") if r.get("kind") in KINDS else "note"
+
+
+def comment_list(sheet, item, v=None, web=False):
+    closed = sheet.closed()
+    out = []
+    for r in sheet.comments(item):
+        kind, done = kind_of(r), closed.get(r["id"])
+        head = (f'{icon(kind)}<b>{esc(r.get("name") or "No name")}</b> '
+                f'<span>{KINDS[kind][0]} · {esc(r.get("date", ""))}</span>')
+        if done:
+            head += f'<span>✓ done by {esc(done.get("name", ""))}</span>'
+        guess = prediction(v, r) if kind == "expect" else ""
+        text = f'<p>{esc(r["text"])}</p>' if r.get("text") else ""
+        button = ""
+        if web and kind in CALLOUTS and not done:
+            button = (f'<div class="acts"><button data-resolve="{esc(r["id"])}" '
+                      'data-what="callout">✓ Done</button></div>')
+        out.append(f'<div class="comment k-{kind}{" closed" if done else ""}">'
+                   f"{head}{guess}{text}{button}</div>")
+    return "".join(out)
 
 
 def team(sheet, item, label, web, v=None):
     """Sign-offs and comments for one thing. item "" is the whole script."""
-    parts = (signed_list(sheet, v) if v else "") + comment_list(sheet, item)
+    parts = (signed_list(sheet, v) if v else "") + comment_list(sheet, item, v, web)
+    if v:
+        parts = quest_list.value_notes(sheet, v, web) + parts
     if web:
         buttons = ""
         if v and v.in_test:
-            buttons += '<span class="cite">No sign-off in test mode.</span>'
+            buttons += '<span class="cite">No sign-off or flag in test mode.</span>'
         elif v:
             buttons += "<button data-sign>Sign off…</button>"
-        buttons += "<button data-comment>Comment…</button>"
+            buttons += f"<button data-flag>{icon('fail')}Flag…</button>"
+        buttons += f"<button data-comment>{icon('note')}Comment…</button>"
+        if v:
+            buttons += f"<button data-need>{icon('quest')}Add quest…</button>"
         parts += f'<div class="acts">{buttons}</div>'
     if not parts:
         return ""
@@ -116,6 +159,11 @@ def badges(sheet, item, v=None):
     """The small marks on a closed row."""
     out = ""
     if v:
+        for c in v.checks:
+            if c.flag:
+                out += f'<em class="tag {c.level}">{icon(c.level)}flagged</em>'
+        if v.status == "accepted":
+            out += f'<em class="tag accepted">{icon("accept")}accepted</em>'
         signs = sheet.signoffs(v)
         good = [r for r, still_true in signs if still_true]
         if good and not v.in_test:
@@ -124,10 +172,36 @@ def badges(sheet, item, v=None):
             out += f'<em class="tag signed">✓ {esc(who)}</em>'
         elif signs and not good:
             out += '<em class="tag expired">sign-off expired</em>'
-    count = len(sheet.comments(item))
-    if count:
-        out += f'<em class="tag">{many(count, "comment")}</em>'
+        out += quest_list.badges(sheet, v.symbol)
+    closed = sheet.closed()
+    kinds = [kind_of(r) for r in sheet.comments(item) if r["id"] not in closed]
+    for kind in KINDS:
+        count = kinds.count(kind)
+        if count:
+            out += (f'<em class="tag" title="{KINDS[kind][0]}">{icon(kind)}'
+                    f'{count}</em>')
     return out
+
+
+def open_callouts(sheet):
+    """What a teammate asked to have looked at. Each one is a link."""
+    places = {v.symbol: (v.key, v.label) for v in sheet.values}
+    for i, section in enumerate(sheet.sections, 1):
+        places[f"section:{section.title}"] = (f"sec{i}", section.title)
+    places[""] = ("talk", "This script")
+    closed = sheet.closed()
+    chips = []
+    for r in sheet.records:
+        kind = r.get("kind")
+        if (r["type"] != "comment" or kind not in CALLOUTS or r["id"] in closed
+                or r.get("item", "") not in places):
+            continue
+        key, label = places[r.get("item", "")]
+        chips.append(
+            f'<button class="chip" data-go="{key}">{icon(kind)}'
+            f"<b>{KINDS[kind][0]}</b> {esc(label)} · {esc(r.get('name', ''))}"
+            "</button>")
+    return f'<div class="callouts">{"".join(chips)}</div>' if chips else ""
 
 
 # ---------------------------------------------------------------- evidence
@@ -163,12 +237,47 @@ def headline(c):
     return f"{c.label}: this run is {abs(c.diff):.0%} {way}"
 
 
-def check_card(c):
-    kind = "pass" if c.ok else c.level
+def check_card(c, v=None, web=False):
+    """One check. v and web add the buttons that accept or clear it."""
+    about, buttons = "", ""
+    if v is not None:
+        about = (f' data-item="{esc(v.symbol)}" data-label="{esc(v.label)}"'
+                 f' data-value="{esc(v.text)}"')
+    can_click = web and v is not None and not v.in_test
+
+    if c.flag:
+        quote, meaning = FLAGS[c.level]
+        if can_click:
+            buttons = (f'<div class="acts"><button data-resolve="{esc(c.flag["id"])}" '
+                       'data-what="flag">Clear this flag…</button></div>')
+        return (f'<div class="check {c.level}"{about}><b>{icon(c.level)}'
+                f'{esc(c.flag.get("name", ""))}: “{quote}”</b>'
+                f"<p>{esc(c.if_not)}</p>"
+                f'<p class="cite">{meaning} Flagged {esc(c.flag.get("date", ""))}.'
+                f"</p>{buttons}</div>")
+
+    kind = "pass" if c.ok else "accepted" if c.accepted else c.level
     parts = [f"<b>{esc(headline(c))}</b>"]
     if c.diff is not None:
         parts.append(f"<p>This run: {esc(c.got)} · Reference: "
                      f"{esc(c.expected)} · Limit: ±{c.within:.0%}</p>")
+    if c.accepted:
+        a = c.accepted
+        parts.append(
+            f'<p class="accept">{icon("accept")}<b>{esc(a.get("name", ""))}</b> '
+            f'accepted this on {esc(a.get("date", ""))}: '
+            f'{esc(a.get("reason", ""))}</p>')
+        if can_click:
+            buttons = (f'<div class="acts"><button data-resolve="{esc(a["id"])}" '
+                       'data-what="accept">Undo the accept…</button></div>')
+    elif not c.ok:
+        if c.expired_accept:
+            parts.append(
+                f'<p><i>{esc(c.expired_accept.get("name", ""))} accepted this '
+                "before. A number changed, so the check counts again.</i></p>")
+        if can_click and c.diff is not None:
+            buttons = (f'<div class="acts"><button data-accept="{esc(c.label)}">'
+                       f'{icon("accept")}Accept anyway…</button></div>')
     if c.if_not and not c.ok:
         parts.append(f"<p>{esc(c.if_not)}</p>")
     if c.source:
@@ -177,7 +286,7 @@ def check_card(c):
             '<details class="inner"><summary>Where the reference comes from'
             f"</summary>{math}<p>{source_line(c.source)}</p>"
             f"{quotation(c.quote)}{citation(c.source)}</details>")
-    return f'<div class="check {kind}">{"".join(parts)}</div>'
+    return f'<div class="check {kind}"{about}>{"".join(parts)}{buttons}</div>'
 
 
 # ---------------------------------------------------------------- one value
@@ -210,7 +319,7 @@ def step_row(v, sheet, script, web):
     reuse = (f'<em class="tag">used {len(twins) + 1}×</em>' if twins else "")
     status = "fail" if is_bad(v) else v.status
 
-    problems = "".join(check_card(c) for c in v.checks if not c.ok)
+    problems = "".join(check_card(c, v, web) for c in v.checks if not c.ok)
     passes = "".join(check_card(c) for c in v.checks if c.ok)
     inherited = "".join(
         f'<div class="check fail"><b>This value uses the {esc(u.label.lower())}, '
@@ -288,12 +397,12 @@ def input_row(v, sheet, script, web):
 
     bounds = (f"<p><b>Could be</b> {v.bounds[0]} to {v.bounds[1]} "
               f"{esc(unit)}.</p>" if v.bounds else "")
-    problems = "".join(check_card(c) for c in v.checks if not c.ok)
+    problems = "".join(check_card(c, v, web) for c in v.checks if not c.ok)
     used = ", ".join(link(u, f"step {u.number}") for u in unique(v.used_by))
     tag = "" if v.source or v.link else " ours"
     changed = ('<em class="tag test">test</em>' if v.trial else
                '<em class="tag">changed</em>' if v.replaced else "")
-    status = "fail" if v.status == "fail" else v.status
+    status = v.status
     return f"""
 <details class="step" id="{v.key}">
   <summary>
@@ -360,8 +469,9 @@ def test_bar(sheet):
 
 def verdict(sheet):
     found = [(v, c) for v in sheet.values for c in v.checks]
-    bad = sorted(((v, c) for v, c in found if not c.ok),
+    bad = sorted(((v, c) for v, c in found if not c.ok and not c.accepted),
                  key=lambda pair: pair[1].level != "fail")
+    accepted = [(v, c) for v, c in found if c.accepted]
     fails = sum(c.level == "fail" for _, c in bad)
     warns = len(bad) - fails
     advice = ""
@@ -376,13 +486,19 @@ def verdict(sheet):
                        f"{esc(', '.join(go_on))}.</p>")
     elif warns:
         kind, words = "warn", f"No check failed. Read the {many(warns, 'warning')}."
+    elif accepted:
+        kind, words = "accepted", (f"No open problems. A person accepted "
+                                   f"{many(len(accepted), 'check')}.")
     elif found:
         kind, words = "pass", f"All {many(len(found), 'check')} passed."
     else:
         kind, words = "warn", "This script has no checks."
     items = "".join(
-        f'<li data-go="{v.key}">{dot(c.level)}{esc(headline(c))} →</li>'
-        for v, c in bad)
+        f'<li data-go="{v.key}">{icon(c.level) if c.flag else dot(c.level)}'
+        f"{esc(headline(c))} →</li>" for v, c in bad)
+    items += "".join(
+        f'<li data-go="{v.key}">{icon("accept")}{esc(c.label)}: accepted by '
+        f'{esc(c.accepted.get("name", ""))} →</li>' for v, c in accepted)
     signed = sum(any(ok for _, ok in sheet.signoffs(v)) and not v.in_test
                  for v in sheet.values)
     broken = sum(c.label == "Units do not match" for _, c in found)
@@ -391,7 +507,7 @@ def verdict(sheet):
              f"{len(sheet.steps)} steps. Signed off: {signed} of "
              f"{len(sheet.values)} values (optional).")
     return (f'<section class="verdict {kind}"><b>{words}</b><ul>{items}</ul>'
-            f'{advice}</section><p class="trust">{trust}</p>')
+            f'{advice}</section>{open_callouts(sheet)}<p class="trust">{trust}</p>')
 
 
 def result_card(v, sheet, first, official):
@@ -404,6 +520,9 @@ def result_card(v, sheet, first, official):
         x.status == "warn" for x in v.history() + [v])
     flag = (f'<span class="flag">{dot("warn")}rests on a warning</span>'
             if warned else "")
+    if not is_bad(v) and v.leans_on_accept:
+        flag += (f'<span class="flag accepted">{icon("accept")}rests on an '
+                 "accepted check</span>")
     was = ""
     if official and v.in_test:
         before = official.value(v.symbol)
@@ -633,10 +752,15 @@ def past_versions(sheet):
         inputs = "".join(
             f'<tr><td>{esc(label)}</td><td class="n">{esc(value)}</td></tr>'
             for label, value in old.get("inputs", []))
+        passed = "".join(
+            f"<li><b>{esc(name)}</b> accepted “{esc(check)}” on {esc(label)}: "
+            f"{esc(why)} · {esc(date)}</li>"
+            for name, label, check, why, date in old.get("accepted", []))
         inside = (
             "<h4>What was signed off</h4>"
             + (f"<ul>{signed_items}</ul>" if signed_items
                else "<p>Nothing was signed off.</p>")
+            + (f"<h4>Checks accepted by hand</h4><ul>{passed}</ul>" if passed else "")
             + f"<h4>What changed after it</h4><table>{changes}</table>"
             + f"<h4>Answers in this version</h4><table>{answers}</table>"
             + '<details class="inner"><summary>All starting values in this '
@@ -701,7 +825,7 @@ def body(sheet, script, web=False, official=None):
 
     talk = team(sheet, "", sheet.title, web)
     if talk:
-        talk = f"<h2>Comments on this script</h2>{talk}"
+        talk = f'<div id="talk"><h2>Comments on this script</h2>{talk}</div>'
 
     return (header(sheet, script)
             + (test_bar(sheet) if web else "")

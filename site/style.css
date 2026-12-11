@@ -34,6 +34,19 @@ h2 button{border:0;background:none;color:#8a8a8a;padding:0}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 7px 1px 0}
 .val .dot,.side .dot{margin:0 0 1px 7px}
 .dot.fail{background:#d2382a}.dot.warn{background:#e29b0c}.dot.pass{background:#2f8f4a}
+.dot.accepted{background:#4a76c9}
+.verdict.accepted,.check.accepted{background:#f2f5fc;border-color:#c6d4f0}
+.ico{width:17px;height:17px;vertical-align:-3px;margin-right:6px;flex:none}
+.tag .ico{width:14px;height:14px;margin-right:3px;vertical-align:-2px}
+.tag.fail{color:#b4271a;border-color:#f0bab4;background:#fdf4f3}
+.tag.warn{color:#8a5a00;border-color:#f0dba8;background:#fff8e9}
+.tag.accepted{color:#33558f;border-color:#c6d4f0;background:#f2f5fc}
+.flag.accepted{color:#33558f}
+.callouts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{border:1px solid #e4e4e4;background:#fff;border-radius:20px;padding:4px 13px;
+  font-size:13.5px}
+.chip:hover{border-color:#888}
+.accept{color:#161616}
 
 .results{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .result{display:flex;flex-direction:column;text-align:left;background:#fff;
@@ -139,6 +152,38 @@ blockquote{margin:8px 0;padding:2px 0 2px 13px;border-left:3px solid #d8d8d8}
 .sig.ok{color:#22703a}
 .sig.stale{color:#8a5a00}
 .comment{border-left:3px solid #cfe0f5;padding:2px 0 2px 12px;margin:10px 0}
+.comment.k-sus{border-color:#e0201c}.comment.k-check{border-color:#f2740d}
+.comment.k-expect{border-color:#171717}.comment.k-question{border-color:#f5b320}
+.comment.k-idea{border-color:#2fae3e}
+.comment.closed{opacity:.5}
+.expect.hit{color:#22703a}.expect.miss{color:#8a5a00}
+.picks{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+dialog .picks label{margin:0;position:relative}
+dialog .picks input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.picks span{display:inline-flex;align-items:center;border:1px solid #ddd;
+  border-radius:20px;padding:5px 12px;cursor:pointer;font-size:13.5px}
+.picks input:checked+span{border-color:#161616;box-shadow:inset 0 0 0 1px #161616}
+.picks input:focus-visible+span{outline:2px solid #1a5fb4}
+.quests{display:grid;gap:10px;margin-top:12px}
+.quest{border:1px solid #e4e4e4;border-radius:10px;padding:14px 16px}
+.quest>b{display:block;font-size:16px}
+.quest .cite{display:block}
+.quest p{margin:8px 0 0}
+.quest>b .ico,.found>.ico{width:22px;height:22px;vertical-align:-5px;margin-right:8px}
+.found{border:1px solid #efdca6;background:#fffaee;border-radius:10px;padding:10px 14px;
+  margin:10px 0}
+.found p{margin:6px 0 0}
+.wanted .ico{width:17px;height:17px}
+button.small{border:1px solid #d6d6d6;background:#fff;border-radius:6px;font-size:12.5px;
+  padding:1px 8px;margin-left:6px}
+.person{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 0;
+  border-bottom:1px solid #eee}
+.person em{font-style:normal;font-size:12.5px;border:1px solid #efdca6;background:#fffaee;
+  color:#7a5600;border-radius:20px;padding:1px 10px}
+.cups .ico{width:26px;height:26px;vertical-align:middle}
+.predict{display:flex;gap:10px}
+.predict label{flex:1}
+.predict[hidden]{display:none}
 .comment span{color:#999;font-size:12.5px;margin-left:6px}
 .comment p{margin:2px 0;white-space:pre-wrap}
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
@@ -212,6 +257,7 @@ nav .brand{color:#161616;font-weight:700;letter-spacing:-.01em;margin-right:auto
 .mapbox:hover{border-color:#161616;text-decoration:none}
 .mapbox.fail{border-color:#d2382a;background:#fdf4f3}
 .mapbox.warn{border-color:#e29b0c;background:#fffaf0}
+.mapbox.accepted{border-color:#4a76c9;background:#f6f8fd}
 .passed{position:absolute;transform:translate(-50%,-50%);background:#fff;
   font-size:12px;color:#555;text-align:center;padding:1px 6px;line-height:1.5}
 .steps-list li{margin:14px 0}

@@ -1,0 +1,191 @@
+"""Quests: values that the team still needs to get.
+
+A quest comes from two places:
+1. A script input that has bounds=. The team does not know the number well.
+2. A teammate who clicks "Add a quest".
+
+A person claims a quest, gets the value, and signs off. That earns a trophy.
+This file has no math.
+"""
+from html import escape
+
+from showwork_marks import HOW, icon
+
+
+def esc(text):
+    return escape(str(text), quote=True)
+
+
+def live(records):
+    """The records that nobody closed."""
+    closed = {r.get("target") for r in records if r["type"] == "close"}
+    return [r for r in records if r["id"] not in closed]
+
+
+def how_of(r):
+    return r.get("how") if r.get("how") in HOW else "other"
+
+
+def quests(records, sheet=None):
+    """The quests of one script, or the quests with no script (sheet None).
+
+    records: the records of that script only.
+    """
+    now = live(records)
+    values = {v.symbol: v for v in sheet.values} if sheet else {}
+    found = []
+    for v in sheet.inputs if sheet else []:
+        if not v.bounds or v.link:
+            continue
+        about = (f"We use {v.text} now. It could be {v.bounds[0]} to "
+                 f"{v.bounds[1]} {v.unit_text}".strip() + ".")
+        moves = [a.label.lower() for a in sheet.answers
+                 if v in sheet.starting_values(a)]
+        if moves:
+            about += f" It changes: {', '.join(moves)}."
+        found.append({"key": f"range:{v.symbol}", "item": v.symbol,
+                      "title": v.label, "how": "", "why": about,
+                      "by": "", "record": ""})
+    for r in now:
+        if r["type"] == "quest":
+            found.append({"key": r["id"], "item": r.get("item", ""),
+                          "title": r.get("title", ""), "how": how_of(r),
+                          "why": r.get("text", ""), "by": r.get("name", ""),
+                          "record": r["id"]})
+    for q in found:
+        v = values.get(q["item"])
+        q["script"] = sheet.id if sheet else ""
+        q["number"] = v is not None  # the answer is a number in a known unit
+        q["unit"] = v.unit_text if v else ""
+        q["claims"] = [r for r in now
+                       if r["type"] == "claim" and r.get("quest") == q["key"]]
+        q["results"] = [r for r in now
+                        if r["type"] == "found" and r.get("quest") == q["key"]]
+    return found
+
+
+def rank(trophies):
+    if trophies >= 5:
+        return "Jedi Master"
+    return "Jedi Knight" if trophies >= 3 else "Padawan"
+
+
+def result(r, sheet, web):
+    """One value that a person got: who, how, and the proof."""
+    how, script = how_of(r), r.get("script", "")
+    buttons = ""
+    if web:
+        can_try = (sheet and isinstance(r.get("number"), (int, float))
+                   and any(v.symbol == r.get("item") and not v.link
+                           for v in sheet.inputs))
+        if can_try:
+            buttons += (f'<button data-try="{r["number"]}" data-script="{esc(script)}" '
+                        f'data-item="{esc(r["item"])}">Try it in the script</button>')
+        buttons += (f'<button data-resolve="{esc(r["id"])}" data-what="found" '
+                    f'data-script="{esc(script)}">Reopen…</button>')
+        buttons = f'<div class="acts">{buttons}</div>'
+    return (f'<div class="found">{icon(how)}<b>{esc(r.get("name", ""))}</b> got '
+            f'<b>{esc(r.get("got", ""))}</b> for {esc(r.get("label", ""))} '
+            f'<span class="cite">{HOW[how][1]} trophy · {HOW[how][0].lower()} · '
+            f'{esc(r.get("date", ""))}</span>'
+            f'<p>{esc(r.get("text", ""))}</p>{buttons}</div>')
+
+
+def value_notes(sheet, v, web):
+    """What the quest list says about one value, for its row on a script page."""
+    out = "".join(result(r, sheet, web) for r in live(sheet.records)
+                  if r["type"] == "found" and r.get("item") == v.symbol)
+    wanted = [q for q in quests(sheet.records, sheet)
+              if q["item"] == v.symbol and not q["results"]]
+    for q in wanted if web else []:
+        who = ", ".join(c.get("name", "") for c in q["claims"])
+        who = f"Claimed by {who}." if who else "Nobody claimed it yet."
+        out += (f'<p class="wanted">{icon("claimed" if q["claims"] else "quest")}'
+                f'<b>Wanted.</b> {esc(who)} <a href="#/quests">Open the quests</a></p>')
+    return out
+
+
+def badges(sheet, symbol):
+    """The small marks on a closed row."""
+    mine = [q for q in quests(sheet.records, sheet) if q["item"] == symbol]
+    out = ""
+    if any(not q["results"] for q in mine):
+        out += f'<em class="tag">{icon("quest")}wanted</em>'
+    for r in live(sheet.records):
+        if r["type"] == "found" and r.get("item") == symbol:
+            out += f'<em class="tag">{icon(how_of(r))}{esc(r.get("name", ""))}</em>'
+    return out
+
+
+def card(q, sheet, web):
+    """One quest that is still open."""
+    where = (f'<a href="#/s/{esc(sheet.id)}">{esc(sheet.title)}</a>'
+             if sheet else "No script yet")
+    who = ""
+    for c in q["claims"]:
+        drop = (f' <button class="small" data-resolve="{esc(c["id"])}" data-what="claim" '
+                f'data-script="{esc(q["script"])}">Drop</button>' if web else "")
+        who += (f'<p class="claim"><b>{esc(c.get("name", ""))}</b> claimed this '
+                f'on {esc(c.get("date", ""))}.{drop}</p>')
+    buttons = ""
+    if web:
+        if q["claims"]:
+            buttons = ('<button class="primary" data-found>I got it…</button>'
+                       "<button data-claim>Claim it too…</button>")
+        else:
+            buttons = '<button class="primary" data-claim>Claim it…</button>'
+        if q["record"]:
+            buttons += (f'<button data-resolve="{esc(q["record"])}" data-what="quest" '
+                        f'data-script="{esc(q["script"])}">Remove…</button>')
+    facts = [where]
+    if q["how"]:
+        facts.append(f"get it by {HOW[q['how']][0].lower()}")
+    if q["by"]:
+        facts.append(f"asked by {esc(q['by'])}")
+    why = f'<p>{esc(q["why"])}</p>' if q["why"] else ""
+    return (f'<div class="quest" data-quest="{esc(q["key"])}" '
+            f'data-script="{esc(q["script"])}" data-title="{esc(q["title"])}" '
+            f'data-unit="{esc(q["unit"])}" data-number="{1 if q["number"] else 0}" '
+            f'data-how="{esc(q["how"])}">'
+            f'<b>{icon("claimed" if q["claims"] else "quest")}{esc(q["title"])}</b>'
+            f'<span class="cite">{" · ".join(facts)}</span>'
+            f'{why}{who}<div class="acts">{buttons}</div></div>')
+
+
+def page(groups, records, web=True):
+    """The quest page.
+
+    groups: (sheet or None, its records) for each script that runs.
+    records: every record, so a trophy stays when its script breaks.
+    """
+    sheets = {sheet.id: sheet for sheet, _ in groups if sheet}
+    wanted = [(q, sheet) for sheet, mine in groups
+              for q in quests(mine, sheet) if not q["results"]]
+    wanted.sort(key=lambda pair: bool(pair[0]["claims"]))  # free ones first
+    done = [r for r in live(records) if r["type"] == "found"][::-1]
+
+    people = {}
+    for r in done:
+        name = str(r.get("name", "")).strip()
+        people.setdefault(name.lower(), (name, []))[1].append(r)
+    case = ""
+    for name, won in sorted(people.values(), key=lambda p: -len(p[1])):
+        cups = "".join(
+            f'<span title="{HOW[how_of(r)][1]}: {esc(r.get("label", ""))}">'
+            f"{icon(how_of(r))}</span>" for r in won)
+        case += (f'<div class="person"><b>{esc(name)}</b><em>{rank(len(won))}</em>'
+                 f'<span class="cups">{cups}</span></div>')
+    if not case:
+        case = '<p class="cite">The case is empty. The first trophy is free to take.</p>'
+
+    add = ('<div class="acts"><button data-new-quest>Add a quest…</button></div>'
+           if web else "")
+    cards = "".join(card(q, sheet, web) for q, sheet in wanted)
+    finished = "".join(result(r, sheets.get(r.get("script")), web) for r in done)
+    return (
+        "<header><h1>Quests</h1><p class=\"sub\">Values that we still need. "
+        "Claim one, get it, and sign off to earn a trophy.</p></header>"
+        f"<h2>Trophy case</h2>{case}"
+        f"<h2>Wanted <span>{len(wanted)} open</span></h2>{add}"
+        f'<div class="quests">{cards or "<p>No open quests. Nice work.</p>"}</div>'
+        + (f"<h2>Done</h2>{finished}" if finished else ""))

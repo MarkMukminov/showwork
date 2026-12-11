@@ -34,7 +34,7 @@ function go(id) {
   if (!target) return;
   for (let el = target; el; el = el.parentElement)
     if (el.tagName === 'DETAILS') el.open = true;
-  const head = target.querySelector('summary');
+  const head = target.querySelector('summary') || target;
   head.scrollIntoView({behavior: 'smooth', block: 'start'});
   head.classList.remove('flash'); void head.offsetWidth; head.classList.add('flash');
 }

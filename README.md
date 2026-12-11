@@ -13,7 +13,10 @@ A team website that shows the math of each calculation script: each step, each e
 | See a trend | Open **Sweep**. Pick an answer, one or more inputs, and the ranges. |
 | Replace official values | In test mode, click **Make these official**. The old version goes to the archive with its list of sign-offs. |
 | Sign off | Open a value and click **Sign off**. This is optional. Nothing needs it. |
-| Comment | Click **Comment** on a value, a section, or a script. |
+| Comment | Click **Comment** on a value, a section, or a script. Pick a type, such as **Sus**. |
+| Flag a problem | Open a value and click **Flag**. The value and everything after it show your warning or failure. |
+| Pass a failed check | Open the check and click **Accept anyway**. Your name and reason stay on the page. |
+| Get a missing value | Click **Quests**. Claim one, get the value, and sign off to earn a trophy. |
 | See how scripts connect | Click **Map**. |
 
 ## How saves work
@@ -26,7 +29,32 @@ The website has no server. To save a sign-off, a comment, or new official values
 
 Only people that you invite to the repository can commit to it. Anyone can read the website.
 
-A sign-off expires if the number or its source changes. New official values clear all sign-offs.
+A sign-off expires if the number or its source changes. An accepted check expires if its numbers change. New official values clear all sign-offs and accepted checks.
+
+## Callouts
+
+| Type | Icon | Meaning |
+|---|---|---|
+| Sus | Among Us crewmate | This looks suspicious. |
+| Look at this | Eye of Sauron | Someone must check this. |
+| I predict | Magic 8-Ball | The number or range that you expect. The page says if you called it. |
+| Question | Mario ? block | You want to know something. |
+| Idea | 1-Up mushroom | You have a suggestion. |
+| Flag: warning | Banana peel | "I have a bad feeling about this" |
+| Flag: failed | Red shell | "Houston, we have a problem" |
+| Accepted check | Sunglasses | A person passed it. |
+
+**Sus**, **Look at this**, and **Question** stay at the top of the page until someone clicks **Done**.
+
+## Quests
+
+A quest is a value that the team still needs. Each input with `bounds` is a quest. Anyone can also add one.
+
+1. Click **Claim it**.
+2. Get the value by test, simulation, or research.
+3. Click **I got it**. Type the value, the proof, and your name.
+
+You get a trophy for the method: MythBuster (test), Neo (simulation), Indiana Jones (research), or Golden Snitch (other). A quest result does not change the official value. To use it, click **Try it in the script**, then **Make these official**.
 
 ## Add or change a script
 
@@ -85,9 +113,11 @@ For the right column, use checks (`sheet.check`) and sign-offs by people.
 | File | Contents |
 |---|---|
 | `scripts/` | Your calculations, in folders. |
-| `records/` | Sign-offs, comments, and old versions. One file for each. |
+| `records/` | What people saved: sign-offs, comments, flags, quests, old versions. One file for each. |
 | `showwork.py` | The math: units, equations, checks, chains. |
 | `showwork_page.py` | The layout of a script page. |
+| `showwork_quests.py` | The quests page and the trophies. |
+| `showwork_marks.py` | The callout types and all the icons. |
 | `showwork_site.py` | Home page, map, sweeps, and saves. |
 | `index.html`, `site/`, `files.json` | The website. |
 | `run.py` | Runs it on your computer. |

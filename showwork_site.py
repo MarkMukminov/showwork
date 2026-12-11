@@ -10,7 +10,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import showwork
+import showwork_marks as callout
 import showwork_page as page
+import showwork_quests as quest_list
 from showwork import fmt, parse_unit
 
 ROOT = Path(__file__).resolve().parent
@@ -33,16 +35,32 @@ def load_all():
 
 
 def state(sheet):
-    """('fail' | 'warn' | 'pass', a few words)."""
-    bad = [c for v in sheet.values for c in v.checks if not c.ok]
+    """('fail' | 'warn' | 'accepted' | 'pass', a few words)."""
+    checks = [c for v in sheet.values for c in v.checks]
+    bad = [c for c in checks if not c.ok and not c.accepted]
     fails = sum(c.level == "fail" for c in bad)
     if fails:
         return "fail", f"{page.many(fails, 'check')} failed"
     if bad:
         return "warn", page.many(len(bad), "warning")
-    if any(v.checks for v in sheet.values):
+    accepted = sum(bool(c.accepted) for c in checks)
+    if accepted:
+        return "accepted", f"{page.many(accepted, 'check')} accepted by hand"
+    if checks:
         return "pass", "All checks passed"
     return "warn", "No checks"
+
+
+def callout_counts(sheet):
+    """Icons for the open flags and callouts of a script."""
+    closed = sheet.closed()
+    found = [c.level for v in sheet.values for c in v.checks if c.flag]
+    found += [r.get("kind") for r in sheet.records
+              if r["type"] == "comment" and r.get("kind") in callout.CALLOUTS
+              and r["id"] not in closed]
+    return "".join(
+        f'<span class="tag">{callout.icon(k)}{found.count(k)}</span>'
+        for k in ("fail", "warn", *callout.CALLOUTS) if k in found)
 
 
 def used_scripts(sheet):
@@ -70,7 +88,8 @@ def card(script_id, sheet, error):
     return (f'<a class="card" href="#/s/{esc(script_id)}">'
             f"<b>{esc(sheet.title)}</b>"
             f'<span class="q">{esc(sheet.subtitle)}</span>'
-            f'<span class="state">{page.dot(kind)}{esc(words)}</span>'
+            f'<span class="state">{page.dot(kind)}{esc(words)} '
+            f'{callout_counts(sheet)}</span>'
             f'<span class="cite">{esc(" · ".join(facts))}</span>{uses}</a>')
 
 
@@ -157,6 +176,20 @@ def script(script_id, trial="{}"):
     official = load(script_id) if trial else None
     return page.body(sheet, f"scripts/{script_id}.py", web=True,
                      official=official)
+
+
+def quests():
+    """The page of values that the team still needs."""
+    found = load_all()
+    records = showwork.Run(ROOT).records
+    groups = [(sheet, sheet.records) for _, sheet, _ in found if sheet]
+    groups.append((None, [r for r in records if r["script"] == ""]))
+    return quest_list.page(groups, records)
+
+
+def script_list():
+    """JSON list of [id, title], for the form that adds a quest."""
+    return json.dumps([[i, sheet.title] for i, sheet, _ in load_all() if sheet])
 
 
 def folders():
@@ -250,9 +283,13 @@ def new_version(sheet, trial, reason):
         raise ValueError("You did not change a value of this script.")
     signed = [[r.get("name", ""), v.label, r.get("value", ""), r.get("date", "")]
               for v in sheet.values for r, ok in sheet.signoffs(v) if ok]
+    accepted = [[c.accepted.get("name", ""), v.label, c.label,
+                 c.accepted.get("reason", ""), c.accepted.get("date", "")]
+                for v in sheet.values for c in v.checks if c.accepted]
     archive = {
         "version": sheet.version_number,
         "signoffs": signed,
+        "accepted": accepted,
         "inputs": [[v.label, v.text] for v in sheet.inputs],
         "answers": [[v.label, v.text, not page.is_bad(v)] for v in sheet.answers],
     }
@@ -260,41 +297,157 @@ def new_version(sheet, trial, reason):
             "archive": archive}
 
 
-def new_record(kind, script_id, fields, trial="{}"):
-    """The file that saves a sign-off, a comment, or a new version.
+def marks():
+    """The callout types and flag levels, for the forms in the browser."""
+    return json.dumps({
+        "kinds": [{"key": key, "name": name, "hint": hint,
+                   "icon": callout.icon(key)}
+                  for key, (name, hint, _) in callout.KINDS.items()],
+        "flags": [{"key": key, "quote": quote, "meaning": meaning,
+                   "icon": callout.icon(key)}
+                  for key, (quote, meaning) in callout.FLAGS.items()],
+        "how": [{"key": key, "name": name, "icon": callout.icon(key)}
+                for key, (name, _) in callout.HOW.items()],
+    })
 
+
+def as_number(text):
+    """A number from a form box. None if the box is empty."""
+    text = str(text or "").strip()
+    if not text:
+        return None
+    try:
+        number = float(text)
+    except ValueError:
+        raise ValueError(f"'{text}' is not a number.") from None
+    if not math.isfinite(number):
+        raise ValueError(f"'{text}' is not a number.")
+    return number
+
+
+def new_record(kind, script_id, fields, trial="{}"):
+    """The file that saves something a person did.
+
+    kind: signoff, comment, flag, accept, close, version, quest, claim, or
+    found. script_id "" is for a quest that has no script yet.
     Returns JSON: {"path": ..., "content": ..., "record": ...}.
     The browser sends the content to GitHub, and a person commits it.
     """
     fields = json.loads(fields)
-    name = fields.get("name", "").strip()
+
+    def need(key, message):
+        text = str(fields.get(key) or "").strip()
+        if not text:
+            raise ValueError(message)
+        return text
+
+    name = str(fields.get("name") or "").strip()
     now = datetime.now(timezone.utc)
     record_id = now.strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(2)
     record = {"type": kind, "id": record_id, "script": script_id,
               "date": datetime.now().strftime("%Y-%m-%d"), "name": name}
-    sheet = load(script_id)  # official values only, never test values
+    if script_id:
+        sheet = load(script_id)  # official values only, never test values
+        records = sheet.records
+    elif kind in ("quest", "claim", "found", "close"):
+        sheet = None
+        records = [r for r in showwork.Run(ROOT).records if r["script"] == ""]
+    else:
+        raise ValueError("Pick a script first.")
 
     if kind == "signoff":
-        if not name:
-            raise ValueError("Type your name to sign off.")
+        need("name", "Type your name to sign off.")
         v = sheet.value(fields["item"])
         record.update(item=v.symbol, label=v.label, value=v.text,
                       fingerprint=v.fingerprint, version=sheet.version_id,
-                      note=fields.get("note", "").strip())
+                      note=str(fields.get("note") or "").strip())
     elif kind == "comment":
-        text = fields.get("text", "").strip()
-        if not text:
+        style = fields.get("kind") or "note"
+        if style not in callout.KINDS:
+            raise ValueError(f"Unknown kind of comment: {style}")
+        text = str(fields.get("text") or "").strip()
+        if callout.KINDS[style][2] and not text:
             raise ValueError("Write the comment first.")
-        if not name:
-            raise ValueError("Type your name.")
-        record.update(item=fields.get("item", ""), text=text)
+        need("name", "Type your name.")
+        record.update(item=fields.get("item", ""), kind=style, text=text)
+        if style == "expect":
+            sheet.value(record["item"])  # only a value can have a prediction
+            low, high = as_number(fields.get("low")), as_number(fields.get("high"))
+            if low is None:
+                raise ValueError("Type the number that you expect.")
+            if high is not None and high < low:
+                raise ValueError("The second number must be the larger one.")
+            record.update(low=low, high=high)
+    elif kind == "flag":
+        v = sheet.value(fields["item"])
+        if fields.get("level") not in callout.FLAGS:
+            raise ValueError("Pick a flag.")
+        need("name", "Type your name.")
+        record.update(item=v.symbol, level=fields["level"], value=v.text,
+                      text=need("text", "Say what is wrong."))
+    elif kind == "accept":
+        v = sheet.value(fields["item"])
+        check = next((c for c in v.checks
+                      if c.label == fields.get("check") and c.diff is not None
+                      and not c.ok and not c.accepted), None)
+        if not check:
+            raise ValueError("There is no failed check to accept here.")
+        need("name", "Type your name.")
+        record.update(item=v.symbol, check=check.label, value=v.text,
+                      reason=need("reason", "Say why it is OK."),
+                      fingerprint=v.check_mark(check), version=sheet.version_id)
+    elif kind == "close":
+        closable = ("flag", "accept", "comment", "quest", "claim", "found")
+        target = next((r for r in records if r["id"] == fields.get("target")
+                       and r["type"] in closable), None)
+        if not target:
+            raise ValueError("That item is not there now. Reload the page.")
+        need("name", "Type your name.")
+        record.update(target=target["id"],
+                      text=str(fields.get("text") or "").strip())
+    elif kind == "quest":
+        title = need("title", "Say which value you need.")
+        if fields.get("how") not in callout.HOW:
+            raise ValueError("Pick how to get it.")
+        item = fields.get("item") or ""
+        if item:
+            if not sheet:
+                raise ValueError("Pick a script first.")
+            sheet.value(item)
+        need("name", "Type your name.")
+        record.update(item=item, title=title, how=fields["how"],
+                      text=str(fields.get("text") or "").strip())
+    elif kind in ("claim", "found"):
+        q = next((q for q in quest_list.quests(records, sheet)
+                  if q["key"] == fields.get("quest")), None)
+        if not q or q["results"]:
+            raise ValueError("That quest is not open now. Reload the page.")
+        if kind == "claim":
+            need("name", "Type your name.")
+            if any(c.get("name", "").lower() == name.lower() for c in q["claims"]):
+                raise ValueError("You already claimed this one.")
+            record.update(quest=q["key"], title=q["title"])
+        else:
+            if not q["claims"]:
+                raise ValueError("Claim it first.")
+            got = need("got", "Type what you got.")
+            number = None
+            if q["number"]:
+                number = as_number(got)
+                got = f"{got} {q['unit']}".strip()
+            if fields.get("how") not in callout.HOW:
+                raise ValueError("Pick how you got it.")
+            proof = need("text", "Say how you got it.")
+            need("name", "Type your name to sign off.")
+            record.update(quest=q["key"], item=q["item"], label=q["title"],
+                          got=got, number=number, how=fields["how"], text=proof)
     elif kind == "version":
         record.update(new_version(sheet, json.loads(trial),
-                                  fields.get("reason", "").strip()))
+                                  str(fields.get("reason") or "").strip()))
     else:
         raise ValueError(f"Unknown kind of record: {kind}")
 
     return json.dumps({
-        "path": f"records/{script_id}/{record_id}-{kind}.json",
+        "path": f"records/{script_id or 'general'}/{record_id}-{kind}.json",
         "content": json.dumps(record, indent=1, ensure_ascii=False) + "\n",
         "record": record})

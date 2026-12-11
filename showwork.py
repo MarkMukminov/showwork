@@ -288,6 +288,9 @@ class Check:
         self.diff, self.within = diff, within
         self.source, self.quote = source, quote
         self.if_not, self.equation = if_not, equation
+        self.flag = None            # the record, if a person raised this
+        self.accepted = None        # the record, if a person passed this
+        self.expired_accept = None  # the record, if the numbers changed since
 
 
 class Value:
@@ -314,6 +317,7 @@ class Value:
         self.line = 0           # line of the script
         self.note = ""
         self.key_result = False
+        self.from_accepted = False  # linked inputs: rests on an accepted check
 
     @property
     def dims(self):
@@ -378,13 +382,33 @@ class Value:
 
     @property
     def status(self):
-        """Result of the checks on this value: 'fail', 'warn', 'pass', or ''."""
-        bad = [c for c in self.checks if not c.ok]
+        """'fail', 'warn', 'accepted', 'pass', or '' (no check).
+
+        'accepted' means that a person passed a check that did not pass.
+        """
+        bad = [c for c in self.checks if not c.ok and not c.accepted]
         if any(c.level == "fail" for c in bad):
             return "fail"
         if bad:
             return "warn"
+        if any(c.accepted for c in self.checks):
+            return "accepted"
         return "pass" if self.checks else ""
+
+    @property
+    def leans_on_accept(self):
+        """True if a person passed a check on this value or an earlier one."""
+        return any(v.status == "accepted" or v.from_accepted
+                   for v in self.history() + [self])
+
+    def check_mark(self, check):
+        """This code changes when the numbers of a check change.
+
+        An accepted check holds this code. So the accept expires on a change.
+        """
+        parts = [self.fingerprint, check.label, check.expected,
+                 str(check.within), check.level]
+        return hashlib.sha256("|".join(parts).encode()).hexdigest()[:8]
 
     @property
     def failed_upstream(self):
@@ -414,9 +438,13 @@ class Section:
 
 _loading = None  # [run, script id, sheet] while a script runs
 
+# "close" ends a flag, an accept, a callout, a quest, a claim, or a result.
+RECORD_TYPES = ("signoff", "comment", "version", "flag", "accept", "close",
+                "quest", "claim", "found")
+
 
 def read_records(folder):
-    """The sign-offs, comments, and versions that people saved."""
+    """Everything that people saved: sign-offs, comments, flags, and so on."""
     found = []
     for path in Path(folder).rglob("*.json"):
         try:
@@ -424,7 +452,7 @@ def read_records(folder):
         except (OSError, ValueError):
             continue
         if (isinstance(r, dict)
-                and r.get("type") in ("signoff", "comment", "version")
+                and r.get("type") in RECORD_TYPES
                 and isinstance(r.get("script"), str)
                 and isinstance(r.get("id"), str)):
             found.append(r)
@@ -472,6 +500,7 @@ class Run:
             self.stack.pop()
         if sheet is None:
             raise ValueError(f"scripts/{script_id}.py makes no Sheet")
+        sheet.apply_team_marks()
         self.sheets[script_id] = sheet
         return sheet
 
@@ -524,6 +553,39 @@ class Sheet:
         """item: a symbol, 'section:TITLE', or '' for the whole script."""
         return [r for r in self.records
                 if r["type"] == "comment" and r.get("item", "") == item]
+
+    def closed(self):
+        """{id of a record: the record that closed it}."""
+        return {r.get("target"): r for r in self.records if r["type"] == "close"}
+
+    def apply_team_marks(self):
+        """Put the team's flags and accepted checks on the values."""
+        closed = self.closed()
+        live = [r for r in self.records if r["id"] not in closed]
+        values = {v.symbol: v for v in self.values}
+        # A flag acts like a check that a person wrote. It stays until closed.
+        for r in live:
+            v = values.get(r.get("item"))
+            if r["type"] != "flag" or v is None:
+                continue
+            flag = Check(f"{v.label} flagged by {r.get('name', '')}", False,
+                         "fail" if r.get("level") == "fail" else "warn",
+                         if_not=str(r.get("text", "")))
+            flag.flag = r
+            v.checks.append(flag)
+        # An accept counts only for the same numbers, in the same version.
+        for r in live:
+            v = values.get(r.get("item"))
+            if (r["type"] != "accept" or v is None
+                    or r.get("version", "") != self.version_id):
+                continue
+            for c in v.checks:
+                if c.ok or c.diff is None or c.label != r.get("check"):
+                    continue
+                if r.get("fingerprint") == v.check_mark(c):
+                    c.accepted = r
+                else:
+                    c.expired_accept = r
 
     def _new_value(self, key, symbol, unit, label, why):
         if any(v.symbol == symbol for v in self.values):
@@ -588,6 +650,7 @@ class Sheet:
             v.checks.append(Check(
                 f"{v.label} rests on a warning", False, "warn",
                 if_not=f"“{other.title}” has a warning about this number."))
+        v.from_accepted = theirs.leans_on_accept
         self.inputs.append(v)
         return v
 
@@ -742,8 +805,12 @@ class Sheet:
                 where = f"step {v.number}" if v.number else "input"
                 detail = (f": {c.got}, expected {c.expected} ({c.diff:+.0%})"
                           if c.diff is not None else f": {c.if_not}")
-                lines.append(
-                    f"  {c.level.upper()}  {where}  {c.label}{detail}")
+                kind = c.level.upper()
+                if c.accepted:
+                    kind = "ACCEPTED"
+                    detail += (f"   by {c.accepted.get('name', '')}: "
+                               f"{c.accepted.get('reason', '')}")
+                lines.append(f"  {kind}  {where}  {c.label}{detail}")
         return "\n".join(lines)
 
     def show(self, path=None):

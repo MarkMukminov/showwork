@@ -5,7 +5,7 @@ RULES
 2. Write each equation one time, as text, in an Equation(). Allowed: + - * / **, sqrt, exp, log, pi.
 3. Each starting number is a sheet.input() with a unit and a reason.
 4. Give a source for each equation and number. Copy the exact words into quote=. If you did not read the source, leave quote empty. Never write a quote from memory.
-5. If a number is not well known, give bounds=(low, high).
+5. If a number is not well known, give bounds=(low, high). The website then lists it as a value that the team still needs.
 6. Compare each important result with a second opinion with sheet.check().
 7. Give each value its own symbol.
 8. showwork cannot trace loops or solvers. If my code needs one, tell me. Do not hide it.
