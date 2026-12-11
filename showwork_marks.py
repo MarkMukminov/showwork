@@ -1,8 +1,9 @@
 """The callouts that people put on a value, and their icons.
 
-To add a callout type, draw an icon and add one line to KINDS.
+To add a callout type, draw an icon, then add a line to TIPS and to KINDS.
 The icons are small drawings of our own, as a nod to the originals.
 """
+from html import escape
 
 # Each drawing uses a 24 x 24 grid.
 ICONS = {
@@ -136,6 +137,28 @@ FLAGS = {
 }
 
 
-def icon(name):
-    return (f'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'
-            f"{ICONS[name]}</svg>")
+# The words that show when a person points at an icon.
+TIPS = {
+    "sus": "Sus (Among Us crewmate): this looks suspicious.",
+    "check": "Look at this (Eye of Sauron): someone wants the team to check this.",
+    "expect": "I predict (Magic 8-Ball): the number that someone expects.",
+    "question": "Question (Mario ? block): someone wants to know something.",
+    "idea": "Idea (1-Up mushroom): a suggestion.",
+    "note": "Comment: a plain note.",
+    "warn": "Warning flag (Mario Kart banana peel): a person says to use this with care.",
+    "fail": "Failed flag (Mario Kart red shell): a person says to not use this.",
+    "accept": "Accepted (deal-with-it sunglasses): a person passed a check that did not pass.",
+    "quest": "Open quest (World of Warcraft !): we need this value, and nobody has it.",
+    "claimed": "Claimed quest (World of Warcraft ?): someone works on this value.",
+    "test": "MythBuster trophy: got a value by test.",
+    "sim": "Neo trophy (The Matrix pills): got a value by simulation.",
+    "paper": "Indiana Jones trophy: got a value from research.",
+    "other": "Golden Snitch trophy: got a value some other way.",
+}
+
+
+def icon(name, tip=None):
+    """The drawing of one icon. tip replaces the usual words."""
+    words = escape(tip or TIPS[name], quote=True)
+    return (f'<svg class="ico" viewBox="0 0 24 24" role="img" aria-label="{words}" '
+            f'data-tip="{words}">{ICONS[name]}</svg>')

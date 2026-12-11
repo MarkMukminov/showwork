@@ -12,7 +12,7 @@ RULES
 9. Do not create files in records/. Only people sign off.
 
 UNITS
-kg g m cm mm s ms Hz kHz K mol N kN J kJ MJ W kW Pa kPa MPa bar
+kg g m cm mm km s ms h Hz kHz K mol N kN J kJ MJ Wh W kW Pa kPa MPa bar
 You can combine them: "J/(kg*K)", "kg/m^3", "m/s". Use "-" for a number with no unit.
 
 EXAMPLE

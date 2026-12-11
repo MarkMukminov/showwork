@@ -4,6 +4,8 @@ A team website that shows the math of each calculation script: each step, each e
 
 **Website:** https://markmukminov.github.io/showwork/
 
+**New here?** Take the [tutorial](https://markmukminov.github.io/showwork/#/tutorial). It uses a practice calculation about an electric bike, so you can click everything. Nothing there gets saved.
+
 ## On the website
 
 | You want to | Do this |
@@ -18,6 +20,8 @@ A team website that shows the math of each calculation script: each step, each e
 | Pass a failed check | Open the check and click **Accept anyway**. Your name and reason stay on the page. |
 | Get a missing value | Click **Quests**. Claim one, get the value, and sign off to earn a trophy. |
 | See how scripts connect | Click **Map**. |
+| Know what an icon means | Point at it, or tap it. |
+| Claim a character | Click **Sign in**. Pick a Mario character, type your name, and click **Claim**. Then click **Save it for my team**, so nobody else takes it. There is no password. |
 
 ## How saves work
 
@@ -118,6 +122,10 @@ For the right column, use checks (`sheet.check`) and sign-offs by people.
 | `showwork_page.py` | The layout of a script page. |
 | `showwork_quests.py` | The quests page and the trophies. |
 | `showwork_marks.py` | The callout types and all the icons. |
+| `showwork_avatar.py` | Who claimed which character. |
+| `showwork_characters.py` | The 30 character drawings. They are fan art. The characters belong to Nintendo. |
+| `archive/` | Old code that the website does not use. |
+| `scripts/tutorial/`, `site/tutorial.js` | The practice calculation and its guide. |
 | `showwork_site.py` | Home page, map, sweeps, and saves. |
 | `index.html`, `site/`, `files.json` | The website. |
 | `run.py` | Runs it on your computer. |

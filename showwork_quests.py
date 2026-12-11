@@ -9,6 +9,7 @@ This file has no math.
 """
 from html import escape
 
+import showwork_avatar as avatar
 from showwork_marks import HOW, icon
 
 
@@ -84,7 +85,7 @@ def result(r, sheet, web):
         buttons += (f'<button data-resolve="{esc(r["id"])}" data-what="found" '
                     f'data-script="{esc(script)}">Reopen…</button>')
         buttons = f'<div class="acts">{buttons}</div>'
-    return (f'<div class="found">{icon(how)}<b>{esc(r.get("name", ""))}</b> got '
+    return (f'<div class="found">{icon(how)}{avatar.who(r.get("name", ""))} got '
             f'<b>{esc(r.get("got", ""))}</b> for {esc(r.get("label", ""))} '
             f'<span class="cite">{HOW[how][1]} trophy · {HOW[how][0].lower()} · '
             f'{esc(r.get("date", ""))}</span>'
@@ -97,11 +98,13 @@ def value_notes(sheet, v, web):
                   if r["type"] == "found" and r.get("item") == v.symbol)
     wanted = [q for q in quests(sheet.records, sheet)
               if q["item"] == v.symbol and not q["results"]]
+    where = ('data-go="practice-quests"' if sheet.id.startswith("tutorial/")
+             else 'href="#/quests"')
     for q in wanted if web else []:
         who = ", ".join(c.get("name", "") for c in q["claims"])
         who = f"Claimed by {who}." if who else "Nobody claimed it yet."
         out += (f'<p class="wanted">{icon("claimed" if q["claims"] else "quest")}'
-                f'<b>Wanted.</b> {esc(who)} <a href="#/quests">Open the quests</a></p>')
+                f'<b>Wanted.</b> {esc(who)} <a {where}>Open the quests</a></p>')
     return out
 
 
@@ -125,7 +128,7 @@ def card(q, sheet, web):
     for c in q["claims"]:
         drop = (f' <button class="small" data-resolve="{esc(c["id"])}" data-what="claim" '
                 f'data-script="{esc(q["script"])}">Drop</button>' if web else "")
-        who += (f'<p class="claim"><b>{esc(c.get("name", ""))}</b> claimed this '
+        who += (f'<p class="claim">{avatar.who(c.get("name", ""))} claimed this '
                 f'on {esc(c.get("date", ""))}.{drop}</p>')
     buttons = ""
     if web:
@@ -152,11 +155,12 @@ def card(q, sheet, web):
             f'{why}{who}<div class="acts">{buttons}</div></div>')
 
 
-def page(groups, records, web=True):
+def page(groups, records, web=True, practice=False):
     """The quest page.
 
     groups: (sheet or None, its records) for each script that runs.
     records: every record, so a trophy stays when its script breaks.
+    practice: True for the part of the Tutorial page.
     """
     sheets = {sheet.id: sheet for sheet, _ in groups if sheet}
     wanted = [(q, sheet) for sheet, mine in groups
@@ -171,21 +175,23 @@ def page(groups, records, web=True):
     case = ""
     for name, won in sorted(people.values(), key=lambda p: -len(p[1])):
         cups = "".join(
-            f'<span title="{HOW[how_of(r)][1]}: {esc(r.get("label", ""))}">'
-            f"{icon(how_of(r))}</span>" for r in won)
-        case += (f'<div class="person"><b>{esc(name)}</b><em>{rank(len(won))}</em>'
+            icon(how_of(r), f"{HOW[how_of(r)][1]} trophy: {r.get('label', '')}")
+            for r in won)
+        case += (f'<div class="person">{avatar.who(name)}<em>{rank(len(won))}</em>'
                  f'<span class="cups">{cups}</span></div>')
     if not case:
         case = '<p class="cite">The case is empty. The first trophy is free to take.</p>'
 
     add = ('<div class="acts"><button data-new-quest>Add a quest…</button></div>'
-           if web else "")
+           if web and not practice else "")
     cards = "".join(card(q, sheet, web) for q, sheet in wanted)
     finished = "".join(result(r, sheets.get(r.get("script")), web) for r in done)
+    title = ("<h2>Practice quests <span>values that we still need</span></h2>"
+             if practice else
+             '<header><h1>Quests</h1><p class="sub">Values that we still need. '
+             "Claim one, get it, and sign off to earn a trophy.</p></header>")
     return (
-        "<header><h1>Quests</h1><p class=\"sub\">Values that we still need. "
-        "Claim one, get it, and sign off to earn a trophy.</p></header>"
-        f"<h2>Trophy case</h2>{case}"
+        f"{title}<h2>Trophy case</h2>{case}"
         f"<h2>Wanted <span>{len(wanted)} open</span></h2>{add}"
         f'<div class="quests">{cards or "<p>No open quests. Nice work.</p>"}</div>'
         + (f"<h2>Done</h2>{finished}" if finished else ""))

@@ -14,6 +14,7 @@ from datetime import datetime
 from pathlib import Path
 
 from showwork import fmt, name_tex, sci_tex, tree_tex, unit_tex
+import showwork_avatar as avatar
 import showwork_quests as quest_list
 from showwork_marks import CALLOUTS, FLAGS, KINDS, icon
 
@@ -34,8 +35,18 @@ def sym(v):
     return tex(name_tex(v.symbol))
 
 
+DOTS = {
+    "fail": "Red dot: a check failed.",
+    "warn": "Orange dot: there is a warning.",
+    "pass": "Green dot: the checks passed.",
+    "accepted": "Blue dot: a person accepted a check that did not pass.",
+}
+
+
 def dot(status):
-    return f'<i class="dot {status}"></i>' if status else ""
+    if not status:
+        return ""
+    return f'<i class="dot {status}" data-tip="{DOTS[status]}"></i>'
 
 
 def many(count, word):
@@ -73,7 +84,7 @@ def origin(v):
 def signed_list(sheet, v):
     lines = []
     for r, still_true in sheet.signoffs(v):
-        who = f"<b>{esc(r.get('name', ''))}</b>"
+        who = avatar.who(r.get("name", ""))
         note = f" · {esc(r['note'])}" if r.get("note") else ""
         if still_true:
             lines.append(
@@ -116,7 +127,7 @@ def comment_list(sheet, item, v=None, web=False):
     out = []
     for r in sheet.comments(item):
         kind, done = kind_of(r), closed.get(r["id"])
-        head = (f'{icon(kind)}<b>{esc(r.get("name") or "No name")}</b> '
+        head = (f'{icon(kind)}{avatar.who(r.get("name") or "No name")} '
                 f'<span>{KINDS[kind][0]} · {esc(r.get("date", ""))}</span>')
         if done:
             head += f'<span>✓ done by {esc(done.get("name", ""))}</span>'
@@ -142,10 +153,13 @@ def team(sheet, item, label, web, v=None):
             buttons += '<span class="cite">No sign-off or flag in test mode.</span>'
         elif v:
             buttons += "<button data-sign>Sign off…</button>"
-            buttons += f"<button data-flag>{icon('fail')}Flag…</button>"
-        buttons += f"<button data-comment>{icon('note')}Comment…</button>"
+            flag_tip = "Flag: say that this value is wrong or risky."
+            buttons += f"<button data-flag>{icon('fail', flag_tip)}Flag…</button>"
+        note_tip = "Comment: leave a note or a callout."
+        buttons += f"<button data-comment>{icon('note', note_tip)}Comment…</button>"
         if v:
-            buttons += f"<button data-need>{icon('quest')}Add quest…</button>"
+            quest_tip = "Add a quest: ask the team to get this value."
+            buttons += f"<button data-need>{icon('quest', quest_tip)}Add quest…</button>"
         parts += f'<div class="acts">{buttons}</div>'
     if not parts:
         return ""
@@ -171,15 +185,15 @@ def badges(sheet, item, v=None):
                    else f"{len(good)} people")
             out += f'<em class="tag signed">✓ {esc(who)}</em>'
         elif signs and not good:
-            out += '<em class="tag expired">sign-off expired</em>'
+            out += ('<em class="tag expired" data-tip="Someone signed this, '
+                    'but the value changed after that.">sign-off expired</em>')
         out += quest_list.badges(sheet, v.symbol)
     closed = sheet.closed()
     kinds = [kind_of(r) for r in sheet.comments(item) if r["id"] not in closed]
     for kind in KINDS:
         count = kinds.count(kind)
         if count:
-            out += (f'<em class="tag" title="{KINDS[kind][0]}">{icon(kind)}'
-                    f'{count}</em>')
+            out += f'<em class="tag">{icon(kind)}{count}</em>'
     return out
 
 
@@ -250,8 +264,9 @@ def check_card(c, v=None, web=False):
         if can_click:
             buttons = (f'<div class="acts"><button data-resolve="{esc(c.flag["id"])}" '
                        'data-what="flag">Clear this flag…</button></div>')
+        name = c.flag.get("name", "")
         return (f'<div class="check {c.level}"{about}><b>{icon(c.level)}'
-                f'{esc(c.flag.get("name", ""))}: “{quote}”</b>'
+                f'{avatar.face(name)}{esc(name)}: “{quote}”</b>'
                 f"<p>{esc(c.if_not)}</p>"
                 f'<p class="cite">{meaning} Flagged {esc(c.flag.get("date", ""))}.'
                 f"</p>{buttons}</div>")
@@ -264,7 +279,7 @@ def check_card(c, v=None, web=False):
     if c.accepted:
         a = c.accepted
         parts.append(
-            f'<p class="accept">{icon("accept")}<b>{esc(a.get("name", ""))}</b> '
+            f'<p class="accept">{icon("accept")}{avatar.who(a.get("name", ""))} '
             f'accepted this on {esc(a.get("date", ""))}: '
             f'{esc(a.get("reason", ""))}</p>')
         if can_click:
@@ -276,8 +291,9 @@ def check_card(c, v=None, web=False):
                 f'<p><i>{esc(c.expired_accept.get("name", ""))} accepted this '
                 "before. A number changed, so the check counts again.</i></p>")
         if can_click and c.diff is not None:
+            tip = "Accept anyway: pass this check on your own judgment."
             buttons = (f'<div class="acts"><button data-accept="{esc(c.label)}">'
-                       f'{icon("accept")}Accept anyway…</button></div>')
+                       f'{icon("accept", tip)}Accept anyway…</button></div>')
     if c.if_not and not c.ok:
         parts.append(f"<p>{esc(c.if_not)}</p>")
     if c.source:
@@ -626,7 +642,7 @@ def trace(answer):
         history = " ".join([v.key] + [u.key for u in v.history()])
         boxes.append(
             f'<div class="node {kind}" data-id="{v.key}" data-chain="{history}" '
-            f'data-go="{v.key}" title="{esc(v.label)} ({esc(origin(v))})" '
+            f'data-go="{v.key}" data-tip="{esc(v.label)} ({esc(origin(v))})" '
             f'style="left:{x:.0f}px;top:{y:.0f}px;width:{wide}px;'
             f'height:{tall}px">{words}</div>')
     width = len(columns) * (wide + gap_x) - gap_x
@@ -740,7 +756,7 @@ def past_versions(sheet):
         who = r.get("name") or "a teammate"
         reason = f" Reason: {r['reason']}" if r.get("reason") else ""
         signed_items = "".join(
-            f"<li><b>{esc(name)}</b> signed off on {esc(label)} = {esc(value)} "
+            f"<li>{avatar.who(name)} signed off on {esc(label)} = {esc(value)} "
             f"· {esc(date)}</li>" for name, label, value, date in signed)
         changes = "".join(
             f"<tr><td>{esc(label)}</td><td>{esc(was)}</td><td>→ {esc(now)}</td></tr>"
@@ -753,7 +769,7 @@ def past_versions(sheet):
             f'<tr><td>{esc(label)}</td><td class="n">{esc(value)}</td></tr>'
             for label, value in old.get("inputs", []))
         passed = "".join(
-            f"<li><b>{esc(name)}</b> accepted “{esc(check)}” on {esc(label)}: "
+            f"<li>{avatar.who(name)} accepted “{esc(check)}” on {esc(label)}: "
             f"{esc(why)} · {esc(date)}</li>"
             for name, label, check, why, date in old.get("accepted", []))
         inside = (
@@ -837,6 +853,7 @@ def body(sheet, script, web=False, official=None):
 
 def render(sheet, script):
     """One page in one file, for a run on your own computer."""
+    avatar.use(sheet.run.records if sheet.run else [])
     css = (SITE / "style.css").read_text(encoding="utf-8")
     js = (SITE / "report.js").read_text(encoding="utf-8")
     when = datetime.now().strftime("%d %b %Y, %H:%M")

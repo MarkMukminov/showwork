@@ -1,19 +1,24 @@
 """Run:  python3 test_showwork.py"""
 import json
 import math
+import re
 import shutil
 import sys
 import tempfile
 import unittest
+from xml.etree import ElementTree
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
 
+import showwork_avatar  # noqa: E402
+import showwork_marks  # noqa: E402
 import showwork_page  # noqa: E402
 import showwork_site  # noqa: E402
 from showwork import Equation, Run, Sheet, Source, parse_unit  # noqa: E402
+from showwork_characters import CHARACTERS  # noqa: E402
 
 BOOK = Source("Book", "A book.")
 FALL = Equation("v = sqrt(2 * g * h)", "Fall speed", BOOK)
@@ -510,6 +515,119 @@ class Quests(Folder):
                             "how": "sim", "name": "Ben"})
         self.assertIn("3 open", showwork_site.quests())
         self.assertIn("wanted", showwork_site.script(CHAMBER))
+
+
+class Tooltips(unittest.TestCase):
+    def test_every_icon_says_what_it_is(self):
+        self.assertEqual(set(showwork_marks.ICONS), set(showwork_marks.TIPS))
+        for name in showwork_marks.ICONS:
+            self.assertIn('data-tip="', showwork_marks.icon(name))
+
+    def test_every_icon_on_a_page_has_a_tooltip(self):
+        for html in (showwork_site.tutorial(), showwork_site.quests(),
+                     showwork_site.script(CHAMBER), showwork_site.home()):
+            for tag in re.findall(r'<svg class="ico"[^>]*>|<i class="dot[^>]*>', html):
+                self.assertIn("data-tip=", tag)
+
+
+class Characters(Folder):
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(showwork_site.set_me, "{}")
+
+    def claim(self, name, character):
+        return self.save("person", {"name": name, "character": character}, script="")
+
+    def test_there_are_thirty_and_each_one_draws(self):
+        self.assertEqual(len(CHARACTERS), 30)
+        drawings = set()
+        for character in CHARACTERS:
+            svg = showwork_avatar.draw(character)
+            self.assertNotIn("{", svg, character)
+            ElementTree.fromstring(svg)  # fails if the drawing is not well formed
+            drawings.add(svg)
+        self.assertEqual(len(drawings), 30)
+
+    def test_a_claimed_character_shows_next_to_the_name(self):
+        record = self.claim("Ana", "peach")
+        self.assertEqual(record["character"], "peach")
+        self.assertTrue(any((self.root / "records/people").glob("*-person.json")))
+        self.save("comment", {"name": "Ana", "item": "T_0", "text": "Hi"})
+        self.assertIn(showwork_avatar.draw("peach", "Ana (Princess Peach)"),
+                      showwork_site.script(CHAMBER))
+        page = showwork_site.me_page()
+        self.assertIn('data-signin="Ana"', page)
+        self.assertIn("29 of 30 are free", page)
+        self.assertIn("Princess Peach: Ana claimed it", page)
+
+    def test_nobody_can_take_a_claimed_character(self):
+        self.claim("Ana", "peach")
+        with self.assertRaisesRegex(ValueError, "Ana already claimed Princess Peach"):
+            self.claim("Bo", "peach")
+
+    def test_a_new_claim_gives_up_the_old_one(self):
+        self.claim("Ana", "peach")
+        self.claim("ana", "mario")
+        self.claim("Bo", "peach")  # free again
+
+    def test_the_first_of_two_saved_claims_wins(self):
+        # Two people can commit the same character before either one reloads.
+        showwork_avatar.use([
+            {"type": "person", "id": "2", "script": "", "name": "Bo", "character": "boo"},
+            {"type": "person", "id": "1", "script": "", "name": "Ana", "character": "boo"},
+        ])
+        self.assertEqual(showwork_avatar.owner("boo"), "Ana")
+        self.assertEqual(showwork_avatar.of("Bo"), "")
+
+    def test_a_claim_needs_a_name_and_a_real_character(self):
+        with self.assertRaisesRegex(ValueError, "name"):
+            self.claim("", "mario")
+        with self.assertRaisesRegex(ValueError, "character"):
+            self.claim("Ana", "sonic")
+
+    def test_a_bad_name_cannot_inject(self):
+        self.claim('"><img src=x>', "toad")
+        self.assertNotIn("<img src=x", showwork_site.me_page())
+
+    def test_your_claim_shows_on_your_computer_before_you_share_it(self):
+        self.save("comment", {"name": "Zed", "item": "T_0", "text": "Hi"})
+        showwork_site.set_me(json.dumps({"name": "Zed", "character": "luigi"}))
+        page = showwork_site.me_page()
+        self.assertIn("You play as <b>Luigi</b>", page)
+        self.assertIn("Your team cannot see your claim yet", page)
+        self.assertIn('data-tip="Zed (Luigi)"', showwork_site.script(CHAMBER))
+        self.claim("Zed", "luigi")
+        self.assertNotIn("cannot see your claim", showwork_site.me_page())
+
+    def test_it_says_when_somebody_else_was_first(self):
+        self.claim("Ana", "wario")
+        showwork_site.set_me(json.dumps({"name": "Zed", "character": "wario"}))
+        self.assertIn("Ana claimed Wario first", showwork_site.me_page())
+
+
+class Tutorial(unittest.TestCase):
+    def test_practice_stays_off_the_real_pages(self):
+        for html in (showwork_site.home(), showwork_site.chain_map(),
+                     showwork_site.quests()):
+            self.assertNotIn("#/s/tutorial", html)
+            self.assertNotIn("Demo Bot", html)
+        self.assertNotIn("tutorial", showwork_site.folders())
+        self.assertNotIn("tutorial", showwork_site.script_list())
+        self.assertNotIn("Demo Bot", showwork_site.me_page())
+
+    def test_the_tutorial_page_has_every_feature(self):
+        html = showwork_site.tutorial()
+        for part in ("Practice mode", 'id="trial"', 'id="sweep"', "data-accept=",
+                     "data-sign", "data-flag", "data-comment", "Practice quests",
+                     "data-claim", 'id="practice-map"', "What each icon means",
+                     "Demo Bot", "Plot twist"):
+            self.assertIn(part, html)
+
+    def test_a_practice_save_goes_to_the_practice_folder(self):
+        file = json.loads(showwork_site.new_record(
+            "claim", "tutorial/ebike",
+            json.dumps({"name": "Ana", "quest": "range:CdA"})))
+        self.assertTrue(file["path"].startswith("records/tutorial/"))
 
 
 if __name__ == "__main__":

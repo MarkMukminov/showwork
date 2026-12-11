@@ -10,23 +10,42 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import showwork
+import showwork_avatar as avatar
 import showwork_marks as callout
 import showwork_page as page
 import showwork_quests as quest_list
 from showwork import fmt, parse_unit
+from showwork_characters import CHARACTERS
 
 ROOT = Path(__file__).resolve().parent
 
+# Scripts in this folder belong to the Tutorial page. The other pages leave
+# them out, and the browser never sends their saves to GitHub.
+PRACTICE = "tutorial/"
+MAIN_PRACTICE = PRACTICE + "ebike"
+
+
+def new_run(trial=None):
+    """Read the folder, and learn who has which character."""
+    run = showwork.Run(ROOT, trial)
+    avatar.use(run.records)
+    return run
+
 
 def load(script_id, trial=None):
-    return showwork.Run(ROOT, trial).load(script_id)
+    return new_run(trial).load(script_id)
 
 
-def load_all():
-    """(id, sheet, error) for each script. A broken script stops only itself."""
-    run = showwork.Run(ROOT)
+def load_all(practice=False):
+    """(id, sheet, error) for each script. A broken script stops only itself.
+
+    practice: True gives the tutorial scripts, False gives the real ones.
+    """
+    run = new_run()
     found = []
     for script_id in run.scripts():
+        if script_id.startswith(PRACTICE) != practice:
+            continue
         try:
             found.append((script_id, run.load(script_id), ""))
         except Exception as error:  # show it on the page, for any bug
@@ -105,12 +124,13 @@ def home():
         for name, cards in sorted(folders.items()))
     return ("<header><h1>Team calculations</h1>"
             '<p class="sub">Open a script to check its math and its sources.</p>'
+            '<p><a class="button" href="#/tutorial">New here? Take the tutorial →</a></p>'
             f"</header>{blocks or '<p>No scripts yet.</p>'}")
 
 
-def chain_map():
+def chain_map(practice=False):
     """Each script as a box. An arrow shows numbers that move between two."""
-    found = load_all()
+    found = load_all(practice)
     sheets = {script_id: s for script_id, s, _ in found if s}
     passed = {}  # (from id, to id) -> symbols
     for script_id, sheet in sheets.items():
@@ -160,13 +180,20 @@ def chain_map():
     broken = "".join(f"<li>{page.esc(sid)}: {page.esc(error)}</li>"
                      for sid, sheet, error in found if not sheet)
     broken = f"<h2>Did not run</h2><ul>{broken}</ul>" if broken else ""
+    drawing = (f'<div class="scroll chain"><div class="map" style="width:{width}px;'
+               f'height:{height}px"><svg width="{width}" height="{height}">'
+               f'{"".join(lines + heads)}</svg>{"".join(labels)}{"".join(boxes)}</div></div>')
+    if practice:
+        return drawing + broken
     return ("<header><h1>Map</h1>"
             '<p class="sub">An arrow means that one script takes numbers from '
-            "another. A red box has a failed check.</p></header>"
-            f'<div class="scroll chain"><div class="map" style="width:{width}px;'
-            f'height:{height}px"><svg width="{width}" height="{height}">'
-            f'{"".join(lines + heads)}</svg>{"".join(labels)}{"".join(boxes)}</div></div>'
-            f"{broken}")
+            f"another. A red box has a failed check.</p></header>{drawing}{broken}")
+
+
+PRACTICE_BAR = (
+    '<div class="practice"><b>Practice mode.</b> Click anything. Nothing here '
+    "goes to GitHub, and a reload erases it.<button data-restart>Start over"
+    "</button></div>")
 
 
 def script(script_id, trial="{}"):
@@ -174,14 +201,37 @@ def script(script_id, trial="{}"):
     trial = json.loads(trial)
     sheet = load(script_id, trial)
     official = load(script_id) if trial else None
-    return page.body(sheet, f"scripts/{script_id}.py", web=True,
-                     official=official)
+    bar = PRACTICE_BAR if script_id.startswith(PRACTICE) else ""
+    return bar + page.body(sheet, f"scripts/{script_id}.py", web=True,
+                           official=official)
+
+
+def tutorial(trial="{}"):
+    """One page with every feature, on a calculation that does not matter."""
+    main = script(MAIN_PRACTICE, trial)
+    sheets = [sheet for _, sheet, _ in load_all(practice=True) if sheet]
+    records = [r for r in new_run().records if r["script"].startswith(PRACTICE)]
+    quests = quest_list.page([(s, s.records) for s in sheets], records,
+                             practice=True)
+    legend = "".join(
+        f"<li>{callout.icon(key)}<span>{page.esc(words)}</span></li>"
+        for key, words in callout.TIPS.items())
+    legend += "".join(
+        f"<li>{page.dot(key)}<span>{words}</span></li>"
+        for key, words in page.DOTS.items())
+    return (
+        f'{main}<div id="practice-quests">{quests}</div>'
+        '<div id="practice-map"><h2>Chain <span>one script feeds the next'
+        f"</span></h2>{chain_map(practice=True)}</div>"
+        '<div id="icons"><h2>What each icon means</h2>'
+        f'<ul class="legend-list">{legend}</ul></div>')
 
 
 def quests():
     """The page of values that the team still needs."""
     found = load_all()
-    records = showwork.Run(ROOT).records
+    records = [r for r in new_run().records
+               if not r["script"].startswith(PRACTICE)]
     groups = [(sheet, sheet.records) for _, sheet, _ in found if sheet]
     groups.append((None, [r for r in records if r["script"] == ""]))
     return quest_list.page(groups, records)
@@ -194,8 +244,69 @@ def script_list():
 
 def folders():
     """JSON list of the folders that hold scripts."""
-    ids = showwork.Run(ROOT).scripts()
+    ids = [i for i in showwork.Run(ROOT).scripts() if not i.startswith(PRACTICE)]
     return json.dumps(sorted({posixpath.dirname(i) for i in ids} - {""}))
+
+
+# ---------------------------------------------------------------- sign in
+
+def set_me(profile):
+    """profile: JSON {"name": ..., "character": ...}, or {} to sign out."""
+    avatar.ME.clear()
+    avatar.ME.update(json.loads(profile))
+
+
+def face_of(name):
+    """The small picture of one person."""
+    new_run()
+    return avatar.face(name)
+
+
+def character_of(name):
+    """The character that a person saved for the team."""
+    new_run()
+    return avatar.saved(name)
+
+
+def me_page():
+    """Sign in, and claim a character."""
+    esc = page.esc
+    new_run()
+    name = avatar.ME.get("name", "")
+    mine = avatar.of(name)
+    wanted = str(avatar.ME.get("character", ""))
+    if name:
+        playing = f" You play as <b>{esc(avatar.title(mine))}</b>." if mine else ""
+        top = (f'<div class="signed-in">{avatar.face(name)}<span>You are signed '
+               f"in as <b>{esc(name)}</b>.{playing}</span>"
+               "<button data-signout>Sign out</button></div>")
+        if wanted in CHARACTERS and not mine == wanted:
+            top += (f'<p class="notice">{esc(avatar.owner(wanted))} claimed '
+                    f"{esc(avatar.title(wanted))} first. Pick another character.</p>")
+        elif mine and avatar.saved(name) != mine:
+            top += ('<p class="notice">Your team cannot see your claim yet.'
+                    '<button data-share-me>Save it for my team…</button></p>')
+    else:
+        buttons = "".join(
+            f'<button data-signin="{esc(p["name"])}">{avatar.draw(p["character"])}'
+            f'<span>{esc(p["name"])}</span></button>' for p in avatar.people())
+        top = (f'<h2>Been here before? <span>click your name</span></h2>'
+               f'<div class="people">{buttons}</div>' if buttons else "")
+    free = len(CHARACTERS) - len(avatar.people())
+    return (
+        f"<header><h1>{'Your character' if mine else 'Pick your character'}</h1>"
+        '<p class="sub">Claim a Mario character. It shows next to everything '
+        "that you save.</p>"
+        '<p class="cite">There is no password. This only picks your name on '
+        "this computer. GitHub records which account saves each file.</p></header>"
+        f"{top}<h2>Characters <span>{free} of {len(CHARACTERS)} are free</span></h2>"
+        '<div class="claim-bar">'
+        f'<input class="field" id="myname" value="{esc(name)}" placeholder="Your name" '
+        'aria-label="Your name" autocomplete="off">'
+        '<button class="primary" data-take>Claim</button>'
+        '<span class="err" id="me-err" role="status">Click a character.</span></div>'
+        f"{avatar.roster()}"
+        '<p class="cite">Fan drawings. The characters belong to Nintendo.</p>')
 
 
 # ---------------------------------------------------------------- sweeps
@@ -328,8 +439,8 @@ def as_number(text):
 def new_record(kind, script_id, fields, trial="{}"):
     """The file that saves something a person did.
 
-    kind: signoff, comment, flag, accept, close, version, quest, claim, or
-    found. script_id "" is for a quest that has no script yet.
+    kind: signoff, comment, flag, accept, close, version, quest, claim,
+    found, or person. script_id "" is for a person, or a quest with no script.
     Returns JSON: {"path": ..., "content": ..., "record": ...}.
     The browser sends the content to GitHub, and a person commits it.
     """
@@ -349,7 +460,7 @@ def new_record(kind, script_id, fields, trial="{}"):
     if script_id:
         sheet = load(script_id)  # official values only, never test values
         records = sheet.records
-    elif kind in ("quest", "claim", "found", "close"):
+    elif kind in ("quest", "claim", "found", "close", "person"):
         sheet = None
         records = [r for r in showwork.Run(ROOT).records if r["script"] == ""]
     else:
@@ -441,13 +552,26 @@ def new_record(kind, script_id, fields, trial="{}"):
             need("name", "Type your name to sign off.")
             record.update(quest=q["key"], item=q["item"], label=q["title"],
                           got=got, number=number, how=fields["how"], text=proof)
+    elif kind == "person":
+        need("name", "Type your name.")
+        character = str(fields.get("character"))
+        if character not in CHARACTERS:
+            raise ValueError("Pick a character.")
+        avatar.use(records)
+        holder = avatar.owner(character)
+        if holder and holder.lower() != name.lower():
+            raise ValueError(f"{holder} already claimed {avatar.title(character)}. "
+                             "Pick another one.")
+        # The order of claims matters, and two can fall in the same second.
+        record.update(character=character, at=now.strftime("%f"))
     elif kind == "version":
         record.update(new_version(sheet, json.loads(trial),
                                   str(fields.get("reason") or "").strip()))
     else:
         raise ValueError(f"Unknown kind of record: {kind}")
 
+    folder = "people" if kind == "person" else script_id or "general"
     return json.dumps({
-        "path": f"records/{script_id or 'general'}/{record_id}-{kind}.json",
+        "path": f"records/{folder}/{record_id}-{kind}.json",
         "content": json.dumps(record, indent=1, ensure_ascii=False) + "\n",
         "record": record})

@@ -46,6 +46,33 @@ function showTrace(id) {
     r.classList.toggle('selected', r.dataset.trace === id);
 }
 
+// A small label that says what an icon or symbol is.
+// It shows on hover, on keyboard focus, and on a tap.
+const bubble = document.createElement('div');
+bubble.className = 'bubble';  // the charts use the name 'tip'
+bubble.setAttribute('role', 'tooltip');
+bubble.hidden = true;
+
+function showTip(target) {
+  const el = target.closest?.('[data-tip]');
+  if (!el) { bubble.hidden = true; return; }
+  (el.closest('dialog') || document.body).append(bubble);  // above a dialog too
+  bubble.textContent = el.getAttribute('data-tip');
+  bubble.hidden = false;
+  const at = el.getBoundingClientRect();
+  const size = bubble.getBoundingClientRect();
+  const left = at.left + at.width / 2 - size.width / 2;
+  bubble.style.left = `${Math.max(8, Math.min(left, innerWidth - size.width - 8))}px`;
+  const above = at.top - size.height - 8;
+  bubble.style.top = `${above < 8 ? at.bottom + 8 : above}px`;
+  document.dispatchEvent(new Event('tip-shown'));
+}
+
+document.addEventListener('pointerover', e => showTip(e.target));
+document.addEventListener('focusin', e => showTip(e.target));
+addEventListener('scroll', () => { bubble.hidden = true; }, true);
+addEventListener('hashchange', () => { bubble.hidden = true; });
+
 document.addEventListener('click', e => {
   const card = e.target.closest('[data-trace]');
   if (card) { showTrace(card.dataset.trace); return; }

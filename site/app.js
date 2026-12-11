@@ -5,7 +5,10 @@
 const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v0.28.3/full/';
 const view = document.getElementById('view');
 const dialog = document.getElementById('dialog');
+let python;        // Python, running in this browser
 let site;          // the Python module showwork_site
+let me = null;     // who is signed in on this computer: {name, face}
+let pick = '';  // the character that is clicked, but not yet claimed
 let marks;         // the callout types and flag levels
 let config;        // which GitHub repository holds the scripts
 let current = '';  // the script on screen
@@ -41,11 +44,11 @@ async function boot() {
   const listed = JSON.parse(await get('files.json'))
     .map(p => p.replace(/^\//, ''))
     .filter(p => /^(scripts\/.*\.py|records\/.*\.json)$/.test(p));
-  const files = ['showwork.py', 'showwork_marks.py', 'showwork_quests.py',
-    'showwork_page.py', 'showwork_site.py', ...listed];
+  const files = ['showwork.py', 'showwork_marks.py', 'showwork_characters.py',
+    'showwork_avatar.py', 'showwork_quests.py', 'showwork_page.py', 'showwork_site.py', ...listed];
   const [texts] = await Promise.all(
     [Promise.all(files.map(get)), addScript(PYODIDE + 'pyodide.js')]);
-  const python = await loadPyodide({indexURL: PYODIDE});
+  python = await loadPyodide({indexURL: PYODIDE});
   files.forEach((path, i) => {
     const full = '/app/' + path;
     python.FS.mkdirTree(full.slice(0, full.lastIndexOf('/')));
@@ -54,6 +57,7 @@ async function boot() {
   python.runPython("import sys; sys.path.insert(0, '/app')");
   site = python.pyimport('showwork_site');
   marks = JSON.parse(site.marks());
+  setProfile(storedProfile());
   addEventListener('hashchange', route);
   route();
 }
@@ -75,29 +79,41 @@ function route() {
     else if (page === 'map') view.innerHTML = site.chain_map();
     else if (page === 'add') showAdd();
     else if (page === 'quests') view.innerHTML = site.quests();
+    else if (page === 'me') showMe();
+    else if (page === 'tutorial') showTutorial();
     else view.innerHTML = site.home();
   } catch (e) {
     showError(e);
   }
+  tour.place(page);
   scrollTo(0, 0);
   document.body.dataset.ready = page;
 }
 
 // ---------------------------------------------------------------- one script
 
+const onTutorial = () => location.hash === '#/tutorial';
+
 function showScript(id) {
   const html = site.script(id, JSON.stringify(trial));  // may raise
   current = id;
   const file = `scripts/${id}.py`;
-  view.innerHTML =
-    '<div class="crumbs"><a href="#/">← All scripts</a>' +
+  const crumbs = id.startsWith('tutorial/') ? '<a href="#/tutorial">← Tutorial</a>' :
+    '<a href="#/">← All scripts</a>' +
     `<a href="${esc(`${repoUrl()}/edit/${config.branch}/${file}`)}" target="_blank" rel="noopener">Edit on GitHub</a>` +
-    `<a href="${esc(`${repoUrl()}/commits/${config.branch}/${file}`)}" target="_blank" rel="noopener">Change history</a></div>` +
-    html;
+    `<a href="${esc(`${repoUrl()}/commits/${config.branch}/${file}`)}" target="_blank" rel="noopener">Change history</a>`;
+  view.innerHTML = `<div class="crumbs">${crumbs}</div>${html}`;
   drawReport(view);
   const choices = sweepChoices();
   const first = choices.find(c => c.uncertain) || choices[0];
   if (first) addRange(first.ref);
+}
+
+function showTutorial() {
+  view.innerHTML = site.tutorial(JSON.stringify(trial));
+  current = PRACTICE_SCRIPT;
+  drawReport(view);
+  addRange(`${PRACTICE_SCRIPT}:v`, 10, 35);  // speed makes the best chart
 }
 
 // Draw the page again and keep what the reader had open.
@@ -106,7 +122,8 @@ function redraw() {
   const trace = view.querySelector('.result.selected')?.dataset.trace;
   const sweep = view.querySelector('.sweep') && readSweep();
   const y = scrollY;
-  showScript(current);
+  if (onTutorial()) showTutorial();
+  else showScript(current);
   for (const id of open) {
     const d = document.getElementById(id);
     if (d) d.open = true;
@@ -132,6 +149,7 @@ view.addEventListener('change', e => {
     const focus = document.activeElement?.dataset?.ref;
     try {
       redraw();
+      if (trial[PRACTICE_SCRIPT]) tour.did('trial');
     } catch (err) {
       trial = JSON.parse(before);
       redraw();
@@ -142,6 +160,11 @@ view.addEventListener('change', e => {
     if (focus) view.querySelector(`input[data-ref="${focus}"]`)?.focus({preventScroll: true});
   }, 0);
 });
+
+// A reader opened a step.
+view.addEventListener('toggle', e => {
+  if (e.target.classList.contains('step') && e.target.open) tour.did('math');
+}, true);
 
 view.addEventListener('click', e => {
   const button = e.target.closest('button');
@@ -159,6 +182,12 @@ view.addEventListener('click', e => {
   else if (has('data-claim')) claimDialog(button.closest('[data-quest]').dataset);
   else if (has('data-found')) foundDialog(button.closest('[data-quest]').dataset);
   else if (has('data-try')) tryIt(button.dataset);
+  else if (has('data-pick')) choose(button);
+  else if (has('data-take')) claimCharacter();
+  else if (has('data-share-me')) send(site.new_record('person', '', JSON.stringify(me)));
+  else if (has('data-signin')) signIn(button.dataset.signin);
+  else if (has('data-signout')) { setProfile(null); pick = ''; showMe(); }
+  else if (has('data-restart')) location.reload();
   else if (has('data-reset')) { trial = {}; redraw(); }
   else if (has('data-replace')) replaceDialog();
   else if (has('data-add-range')) addRange();
@@ -354,8 +383,12 @@ function tryIt(d) {
     tell('That value breaks the math', why(err));
     return;
   }
-  if (location.hash === `#/s/${d.script}`) redraw();
-  else location.hash = `#/s/${d.script}`;
+  const here = location.hash === `#/s/${d.script}` ||
+    (onTutorial() && d.script === PRACTICE_SCRIPT);
+  if (here) {
+    redraw();
+    go('trial');
+  } else location.hash = `#/s/${d.script}`;
 }
 
 function replaceDialog() {
@@ -381,9 +414,24 @@ function replaceDialog() {
     f => send(site.new_record('version', current, JSON.stringify(f), JSON.stringify(trial))));
 }
 
+// Practice saves stay in this browser, and show at once.
+function practiceSave(path, content, record) {
+  const full = '/app/' + path;
+  python.FS.mkdirTree(full.slice(0, full.lastIndexOf('/')));
+  python.FS.writeFile(full, content);
+  if (record.type === 'version') delete trial[record.script];
+  dialog.close();
+  redraw();
+  tour.did(record.type);
+}
+
 // GitHub saves the file. The person commits it with their own account.
 function send(result) {
-  const {path, content} = JSON.parse(result);
+  const {path, content, record} = JSON.parse(result);
+  if (path.startsWith('records/tutorial/')) {
+    practiceSave(path, content, record);
+    return;
+  }
   const empty = `${repoUrl()}/new/${config.branch}?filename=${encodeURIComponent(path)}`;
   let url = `${empty}&value=${encodeURIComponent(content)}`;
   const long = url.length > 7000;  // GitHub refuses a longer address
@@ -392,6 +440,7 @@ function send(result) {
     navigator.clipboard?.writeText(content).catch(() => {});
   }
   window.open(url, '_blank', 'noopener');
+  if (!dialog.open) dialog.showModal();
   dialog.innerHTML = '<h3>One more step on GitHub</h3><ol>' +
     (long ? '<li>Paste the text below into the empty box.</li>' : '') +
     '<li>Click <b>Commit changes</b>.</li>' +
@@ -400,6 +449,77 @@ function send(result) {
     (long ? `<textarea rows="6" readonly>${esc(content)}</textarea>` : '') +
     '<div class="acts"><button class="primary" data-close>Done</button></div>';
   dialog.querySelector('[data-close]').onclick = () => dialog.close();
+}
+
+// ---------------------------------------------------------------- sign in
+
+function storedProfile() {
+  try { return JSON.parse(localStorage.getItem('showwork-me')); } catch { return null; }
+}
+
+// Sign in (a profile) or out (null).
+function setProfile(profile) {
+  me = profile?.name ? profile : null;
+  try {
+    if (me) {
+      localStorage.setItem('showwork-me', JSON.stringify(me));
+      remember(me.name);
+    } else {
+      localStorage.removeItem('showwork-me');
+      localStorage.removeItem('showwork-name');
+    }
+  } catch { /* private window: it lasts until the reload */ }
+  site.set_me(JSON.stringify(me || {}));
+  const link = document.getElementById('me');
+  link.innerHTML = me ? `${site.face_of(me.name)}<span>${esc(me.name)}</span>` : 'Sign in';
+}
+
+function showMe() {
+  view.innerHTML = site.me_page();
+  const card = pick && view.querySelector(`[data-pick="${pick}"]`);
+  if (card) choose(card);
+}
+
+function meSays(text) {
+  document.getElementById('me-err').textContent = text;
+}
+
+// A click on a character.
+function choose(card) {
+  const typed = document.getElementById('myname').value.trim();
+  const holder = card.dataset.holder;
+  if (holder && holder.toLowerCase() !== typed.toLowerCase()) {
+    meSays(`${holder} has ${card.dataset.name}. Pick another one.`);
+    return;
+  }
+  pick = card.dataset.pick;
+  view.querySelectorAll('.pick').forEach(c => c.classList.toggle('on', c === card));
+  view.querySelector('[data-take]').textContent = `Claim ${card.dataset.name}`;
+  meSays('');
+}
+
+function claimCharacter() {
+  const box = document.getElementById('myname');
+  const name = box.value.trim();
+  if (!pick) return meSays('Click a character first.');
+  if (!name) { box.focus(); return meSays('Type your name.'); }
+  const claim = {name, character: pick};
+  try {
+    site.new_record('person', '', JSON.stringify(claim));  // is it still free?
+  } catch (err) {
+    return meSays(why(err));
+  }
+  setProfile(claim);
+  pick = '';
+  showMe();
+  meSays('It is yours.');
+  tour.did('avatar');
+}
+
+function signIn(name) {
+  setProfile({name, character: site.character_of(name)});
+  showMe();
+  tour.did('avatar');
 }
 
 // ---------------------------------------------------------------- sweeps
@@ -485,6 +605,7 @@ function runSweep() {
     if (answer.bad)
       charts.innerHTML = '<div class="check fail"><b>This answer uses a value that failed a check. Do not design with these numbers.</b></div>';
     for (const chart of answer.charts) drawChart(charts, chart);
+    tour.did('sweep');
   } catch (e) {
     err.textContent = why(e);
   }

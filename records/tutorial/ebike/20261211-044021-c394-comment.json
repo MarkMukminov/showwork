@@ -1,0 +1,12 @@
+{
+ "type": "comment",
+ "id": "20261211-044021-c394",
+ "script": "tutorial/ebike",
+ "date": "2026-12-10",
+ "name": "Demo Bot",
+ "item": "d",
+ "kind": "expect",
+ "text": "My phone app says my rides end around 50 km.",
+ "low": 40.0,
+ "high": 60.0
+}

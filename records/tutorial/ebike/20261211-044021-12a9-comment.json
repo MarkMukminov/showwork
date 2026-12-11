@@ -1,0 +1,10 @@
+{
+ "type": "comment",
+ "id": "20261211-044021-12a9",
+ "script": "tutorial/ebike",
+ "date": "2026-12-10",
+ "name": "Demo Bot",
+ "item": "CdA",
+ "kind": "check",
+ "text": "Is this right for a rider with a big backpack?"
+}

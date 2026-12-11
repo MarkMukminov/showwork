@@ -36,12 +36,13 @@ def _unit(scale, kg=0, m=0, s=0, K=0, mol=0):
 UNITS = {
     "kg": _unit(1, kg=1), "g": _unit(1e-3, kg=1),
     "m": _unit(1, m=1), "cm": _unit(1e-2, m=1), "mm": _unit(1e-3, m=1),
-    "s": _unit(1, s=1), "ms": _unit(1e-3, s=1),
+    "km": _unit(1e3, m=1),
+    "s": _unit(1, s=1), "ms": _unit(1e-3, s=1), "h": _unit(3600, s=1),
     "Hz": _unit(1, s=-1), "kHz": _unit(1e3, s=-1),
     "K": _unit(1, K=1), "mol": _unit(1, mol=1),
     "N": _unit(1, kg=1, m=1, s=-2), "kN": _unit(1e3, kg=1, m=1, s=-2),
     "J": _unit(1, kg=1, m=2, s=-2), "kJ": _unit(1e3, kg=1, m=2, s=-2),
-    "MJ": _unit(1e6, kg=1, m=2, s=-2),
+    "MJ": _unit(1e6, kg=1, m=2, s=-2), "Wh": _unit(3600, kg=1, m=2, s=-2),
     "W": _unit(1, kg=1, m=2, s=-3), "kW": _unit(1e3, kg=1, m=2, s=-3),
     "Pa": _unit(1, kg=1, m=-1, s=-2), "kPa": _unit(1e3, kg=1, m=-1, s=-2),
     "MPa": _unit(1e6, kg=1, m=-1, s=-2), "bar": _unit(1e5, kg=1, m=-1, s=-2),
@@ -440,7 +441,7 @@ _loading = None  # [run, script id, sheet] while a script runs
 
 # "close" ends a flag, an accept, a callout, a quest, a claim, or a result.
 RECORD_TYPES = ("signoff", "comment", "version", "flag", "accept", "close",
-                "quest", "claim", "found")
+                "quest", "claim", "found", "person")
 
 
 def read_records(folder):
