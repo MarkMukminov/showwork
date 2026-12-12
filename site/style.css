@@ -235,7 +235,22 @@ nav #me .face{width:26px;height:26px;vertical-align:middle}
 .coach p{margin:5px 0}
 .coach .hint{background:#fff8d6;border-radius:8px;padding:6px 9px}
 .coach .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.coach .acts .primary{margin-left:auto}
+.coach .acts .primary,.coach .acts .skip{margin-left:auto}
+.coach .acts .skip{border:0;background:none;color:#8a8a8a;padding:4px 6px;text-decoration:underline}
+.coach .todo{list-style:none;margin:8px 0 2px;padding:0;display:grid;gap:5px}
+.coach .todo li{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.35;color:#444}
+.coach .todo i{flex:none;width:16px;height:16px;margin-top:1px;box-sizing:border-box;
+  border:1.5px solid #bdbdbd;border-radius:5px;display:inline-flex;align-items:center;
+  justify-content:center}
+.coach .todo li.yes{color:#22703a}
+.coach .todo em{font-style:normal;color:#8a8a8a}
+.coach .todo li.yes i{background:#22703a;border-color:#22703a}
+.coach .todo li.yes i::before{content:"✓";color:#fff;font-size:11px;line-height:1;font-style:normal}
+.coach .going{margin:8px 0 2px;color:#22703a}
+.coach .auto{height:3px;background:#dcebe1;border-radius:2px;overflow:hidden}
+.coach .auto i{display:block;height:100%;width:0;background:#22703a;animation:autogo linear forwards}
+@keyframes autogo{from{width:0}to{width:100%}}
+@media(prefers-reduced-motion:reduce){.coach .auto i{animation:none;width:100%}}
 .coach .tour-all{display:block;margin:8px 0 0;border:0;background:none;padding:0;
   color:#8a8a8a;font-size:12.5px;text-decoration:underline}
 .coach .sam-msg{display:flex;gap:10px;align-items:flex-start}
@@ -533,10 +548,10 @@ body.touring .pad{max-height:calc(100vh - 390px)}
 /* the map on the left: the parts of the page, and where you are */
 /* Wide screen: the full list. Middle: numbers, and the list opens when you point.
    Narrow: a tab at the left edge opens the list. */
-#rail{position:fixed;top:84px;left:max(12px,calc(50% - 410px - 226px));width:200px;z-index:30;
-  font-size:13px}
+#rail{position:fixed;top:50%;transform:translateY(-50%);left:max(12px,calc(50% - 410px - 226px));
+  width:200px;z-index:30;font-size:13px}
 #rail[hidden]{display:none}
-#rail .rail-body{max-height:calc(100vh - 110px);overflow-y:auto}
+#rail .rail-body{max-height:calc(100vh - 140px);overflow-y:auto}
 .rail-tab{display:none}
 #rail b{display:block;font-size:11.5px;color:#8a8a8a;text-transform:uppercase;
   letter-spacing:.05em;margin:0 0 6px 8px}
@@ -567,7 +582,7 @@ body.touring .pad{max-height:calc(100vh - 390px)}
   #rail:hover a,#rail:focus-within a,#rail.open a{justify-content:flex-start;padding:4px 8px}
 }
 @media(max-width:919px){
-  #rail{left:0;top:92px;width:auto}
+  #rail{left:0;width:auto}
   .rail-tab{display:block;writing-mode:vertical-rl;border:1px solid #d6d6d6;border-left:0;
     border-radius:0 10px 10px 0;background:#fff;padding:12px 7px;font-size:13.5px;
     box-shadow:2px 2px 10px rgba(0,0,0,.06)}

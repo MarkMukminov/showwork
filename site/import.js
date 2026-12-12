@@ -166,7 +166,7 @@ async function importFiles(files) {
     return;
   }
   for (const [path, text] of added) keep(path, text);
-  if (id === PRACTICE_SCRIPT) store.write(IMPORTED, true);
+  if (id === PRACTICE_SCRIPT) { store.write(IMPORTED, true); tour.did('import:drop'); }
   showScan(id, into);
 }
 
@@ -251,10 +251,10 @@ function showScan(id, into) {
     open.onclick = e => {
       if (id === PRACTICE_SCRIPT && tour.step().key === 'import') {
         e.preventDefault();
+        tour.did('import:open');
         tour.move(1);
       } else if (location.hash === open.getAttribute('href')) route();
     };
-    if (id === PRACTICE_SCRIPT) tour.did('import');
   };
 
   // The clock sets the pace, so a slow or hidden tab still ends on time.

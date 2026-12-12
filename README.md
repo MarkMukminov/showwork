@@ -4,7 +4,7 @@ A team website that shows the math of each calculation script: each step, each e
 
 **Website:** https://markmukminov.github.io/showwork/
 
-**New here?** Take the [tutorial](https://markmukminov.github.io/showwork/#/tutorial). It is a short story in four chapters. You import a practice script about your electric bike and read its answer. Two days later a friend, Sam, says the range looks wrong, and you find out why. Each step dims the page except the part to look at, and its words sit beside that part. The parts of the page open one by one. Your team never sees what you do there.
+**New here?** Take the [tutorial](https://markmukminov.github.io/showwork/#/tutorial). It is a short story in four chapters. You import a practice script about your electric bike and read its answer. Two days later a friend, Sam, says the range looks wrong, and you find out why. Each step dims the page except the part to look at, and its words sit beside that part. Each step has a short checklist. An item checks itself off when you do it, for example when you download the script. When the last item is done, the guide goes to the next step after a short pause. **Stay here** stops it. The parts of the page open one by one. Your team never sees what you do there.
 
 ## On the website
 

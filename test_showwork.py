@@ -741,6 +741,45 @@ class MapOnTheLeft(unittest.TestCase):
         self.assertIn("max-width:919px", css)  # a tab at the left edge
 
 
+class TutorialChecklist(unittest.TestCase):
+    """Each thing to do in the tutorial checks itself off, and the guide moves on."""
+
+    def setUp(self):
+        self.tutorial = (HERE / "site" / "tutorial.js").read_text()
+        steps = self.tutorial.split("const STEPS = [")[1].split("\n];")[0]
+        lists = re.findall(r"todo: (\[.*?\]),\s*chapter", steps, re.S)
+        self.keys = [k for one in lists for k in re.findall(r"\[\'([a-z]+(?::[a-z]+)?)\', \'", one)]
+        self.everything = "".join(f.read_text() for f in (HERE / "site").glob("*.js"))
+
+    def test_every_item_has_a_source(self):
+        # A save of this type reports itself to the guide (store.js: tour.did(record.type)).
+        saved = {"claim", "found", "version", "signoff", "report"}
+        # A save of another type counts as a step (SAVES in tutorial.js).
+        saved |= set(re.findall(r": \'([a-z]+)\'", re.search(r"const SAVES = \{(.*?)\}", self.tutorial).group(1)))
+        self.assertGreater(len(self.keys), 14)
+        for key in self.keys:
+            with self.subTest(key=key):
+                self.assertTrue(key in saved or f"did('{key}')" in self.everything,
+                                f"nothing marks {key} as done")
+
+    def test_the_guide_moves_on_by_itself(self):
+        self.assertIn("auto()", self.tutorial)
+        self.assertIn("Stay here", self.tutorial)
+        self.assertIn("Next step", self.tutorial)
+
+    def test_the_import_steps_are_checked_off(self):
+        code = (HERE / "site" / "import.js").read_text()
+        for key in ("import:drop", "import:open"):
+            self.assertIn(f"did('{key}')", code)
+        self.assertIn("import:download", self.tutorial)
+
+
+class MapIsCentered(unittest.TestCase):
+    def test_the_map_is_in_the_middle_of_the_screen(self):
+        css = (HERE / "site" / "style.css").read_text()
+        self.assertIn("#rail{position:fixed;top:50%;transform:translateY(-50%)", css)
+
+
 class Stations(Folder):
     def titles(self, html):
         return [re.sub(r"<[^>]+>", "", m).split("  ")[0].strip()
