@@ -186,8 +186,7 @@ def page(groups, records, web=True, practice=False):
            if web and not practice else "")
     cards = "".join(card(q, sheet, web) for q, sheet in wanted)
     finished = "".join(result(r, sheets.get(r.get("script")), web) for r in done)
-    title = ('<h2 class="station">Practice quests <span>values that we still need</span></h2>'
-             if practice else
+    title = ("" if practice else
              '<header><h1>Quests</h1><p class="sub">Values that we still need. '
              "Claim one, get it, and sign off to earn a trophy.</p></header>")
     return (

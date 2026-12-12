@@ -624,18 +624,47 @@ class Tutorial(unittest.TestCase):
         for html in (showwork_site.home(), showwork_site.chain_map(),
                      showwork_site.quests()):
             self.assertNotIn("#/s/tutorial", html)
-            self.assertNotIn("Demo Bot", html)
+            self.assertNotRegex(html, r"\bSam\b")
         self.assertNotIn("tutorial", showwork_site.folders())
         self.assertNotIn("tutorial", showwork_site.script_list())
-        self.assertNotIn("Demo Bot", showwork_site.me_page())
+        self.assertNotRegex(showwork_site.me_page(), r"\bSam\b")
 
     def test_the_tutorial_page_has_every_feature(self):
         html = showwork_site.tutorial()
         for part in ("Practice mode", 'id="trial"', 'id="sweep"', "data-accept=",
                      "data-sign", "data-flag", "data-comment", "Practice quests",
                      "data-claim", 'id="practice-map"', "What each icon means",
-                     "Demo Bot", "Plot twist"):
+                     "Sam", "Plot twist"):
             self.assertIn(part, html)
+
+    def test_the_friend_arrives_in_the_second_chapter(self):
+        before = showwork_site.tutorial(friend=False)
+        after = showwork_site.tutorial(friend=True)
+        self.assertNotIn("· Sam</button>", before)
+        self.assertNotIn("Plot twist", before)
+        self.assertIn("· Sam</button>", after)
+
+    def test_the_first_version_has_no_check_from_sam(self):
+        code = (HERE / "scripts" / "tutorial" / "ebike.py").read_text()
+        first = showwork_site.first_version(code)
+        compile(first, "ebike.py", "exec")
+        self.assertNotIn("Sam", first.split('"""', 2)[2])
+        self.assertLess(len(first), len(code))
+        added = showwork_site.sams_change(code)
+        self.assertIn("sheet.check(d", added)
+        self.assertTrue(added.startswith("# ---- Added by Sam"))
+        self.assertEqual(showwork_site.first_version("x = 1\n"), "x = 1\n")
+
+    def test_each_station_is_a_section_for_the_left_map(self):
+        html = showwork_site.tutorial()
+        heads = html.count('<h2 class="station">')
+        sections = re.findall(r'<section class="stn" id="([\w-]+)" data-title="([^"]+)">'
+                              r'(<h2 class="station">)?', html)
+        self.assertEqual(sum(bool(h) for _, _, h in sections), heads)
+        ids = [i for i, _, _ in sections]
+        self.assertEqual(ids[:2], ["summary", "answers"])
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertIn("practice-quests", ids)
 
     def test_a_practice_save_goes_to_the_practice_folder(self):
         file = json.loads(showwork_site.new_record(

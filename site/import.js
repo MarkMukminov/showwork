@@ -29,6 +29,9 @@ const DROP =
 const practiceFile = name =>
   `<a class="button small" href="scripts/tutorial/${name}" download="${name}">Download ${name}</a>`;
 
+// The e-bike script as the reader first wrote it: before Sam's change.
+const firstEbike = () => site.first_version(fromTeam.get(`scripts/${PRACTICE_SCRIPT}.py`) || '');
+
 // Has this reader done the first practice import? (Or passed that step.)
 const practiceDone = () => store.read(IMPORTED, false) || tour.at > 0;
 
@@ -50,14 +53,16 @@ function showFirstImport() {
   view.innerHTML =
     '<header><h1>Import the e-bike script</h1><p class="sub">This is a new script. ' +
     'Bring it into showwork, as you do with your own code.</p></header>' +
-    '<ol class="steps-list"><li>Download the practice script. ' + practiceFile('ebike.py') + '</li>' +
+    '<ol class="steps-list"><li>Download the practice script. ' +
+    `<a class="button small" href="${URL.createObjectURL(new Blob([firstEbike()], {type: 'text/x-python'}))}" ` +
+    'download="ebike.py">Download ebike.py</a></li>' +
     '<li>Drop the file in the box, or click the box to pick it.</li></ol>' +
     DROP +
     '<p class="cite">This is practice. Your team never sees it. ' +
     '<button class="small" data-builtin>Cannot download? Use a built-in copy</button></p>';
   wireDrop();
   view.querySelector('[data-builtin]').onclick = () => importFiles(
-    [{name: 'ebike.py', text: fromTeam.get(`scripts/${PRACTICE_SCRIPT}.py`)}]);
+    [{name: 'ebike.py', text: firstEbike()}]);
 }
 
 // The id of a practice script, if these files are exact copies of one.
@@ -65,7 +70,9 @@ function practiceId(code, template) {
   const same = (a, b) => a !== undefined &&
     a.replace(/\r\n/g, '\n').trim() === b.replace(/\r\n/g, '\n').trim();
   for (const [path, text] of fromTeam) {
-    if (!path.startsWith('scripts/tutorial/') || !path.endsWith('.py') || !same(text, code.text))
+    // The e-bike script also comes as it was before Sam's change.
+    if (!path.startsWith('scripts/tutorial/') || !path.endsWith('.py') ||
+        !(same(text, code.text) || same(site.first_version(text), code.text)))
       continue;
     const id = path.slice('scripts/'.length, -'.py'.length);
     const old = fromTeam.get(`scripts/${id}.audit.json`);
@@ -240,7 +247,13 @@ function showScan(id, into) {
           'It would go to your team when you click <b>Share</b>.</p>' : '');
     // On the Tutorial page, the link goes where the reader already is.
     const open = done.querySelector('a.primary');
-    open.onclick = () => { if (location.hash === open.getAttribute('href')) route(); };
+    // In the tutorial, it is also the next step of the guide.
+    open.onclick = e => {
+      if (id === PRACTICE_SCRIPT && tour.step().key === 'import') {
+        e.preventDefault();
+        tour.move(1);
+      } else if (location.hash === open.getAttribute('href')) route();
+    };
     if (id === PRACTICE_SCRIPT) tour.did('import');
   };
 
