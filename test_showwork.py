@@ -728,6 +728,19 @@ class FiguresAndData(Folder):
         self.assertEqual(html.count('class="figure-data"'), len(sheet.figures))
 
 
+class MapOnTheLeft(unittest.TestCase):
+    def test_it_shows_parts_that_are_not_open_yet(self):
+        js = (HERE / "site" / "legend.js").read_text()
+        self.assertIn("this.parts.length < 2", js)  # a page with one part has no map
+        self.assertNotIn("filter(p => !p.hidden).length", js)
+
+    def test_it_never_vanishes_on_a_narrow_screen(self):
+        css = (HERE / "site" / "style.css").read_text()
+        self.assertNotIn("#rail{display:none}", css)
+        self.assertIn("max-width:1239px) and (min-width:920px", css)  # numbers only
+        self.assertIn("max-width:919px", css)  # a tab at the left edge
+
+
 class Stations(Folder):
     def titles(self, html):
         return [re.sub(r"<[^>]+>", "", m).split("  ")[0].strip()

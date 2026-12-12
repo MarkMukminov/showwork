@@ -7,21 +7,36 @@
 const rail = {
   box: null,
   parts: [],
+  opened: false,  // on a narrow screen: is the list open?
 
   build() {
     this.box = document.createElement('aside');
     this.box.id = 'rail';
     this.box.setAttribute('aria-label', 'Parts of this page');
     this.box.onclick = e => {
+      if (e.target.closest('.rail-tab')) return this.set(!this.opened);
       const a = e.target.closest('a[data-to]');
       if (!a) return;
       e.preventDefault();
       const part = document.getElementById(a.dataset.to);
-      if (part && !part.hidden) part.scrollIntoView({behavior: 'smooth', block: 'start'});
+      if (part && !part.hidden) {
+        part.scrollIntoView({behavior: 'smooth', block: 'start'});
+        this.set(false);
+      }
     };
     document.body.append(this.box);
+    // A click outside, or Escape, closes the list.
+    addEventListener('click', e => { if (this.opened && !this.box.contains(e.target)) this.set(false); });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && this.opened) this.set(false); });
     addEventListener('scroll', () => this.mark(), {passive: true});
     addEventListener('resize', () => this.mark());
+  },
+
+  // On a narrow screen the map is a tab at the left edge. It opens a list.
+  set(open) {
+    this.opened = open;
+    this.box.classList.toggle('open', open);
+    this.box.querySelector('.rail-tab')?.setAttribute('aria-expanded', open);
   },
 
   // Call after each page is drawn.
@@ -36,9 +51,12 @@ const rail = {
       return `<li${later ? ' class="later"' : ''}><a href="#${part.id}" data-to="${part.id}">` +
         `${mark}<span>${esc(part.dataset.title)}</span>${later ? '<em>later</em>' : ''}</a></li>`;
     });
-    const shown = this.parts.filter(p => !p.hidden).length;
-    this.box.hidden = shown < 2;
-    this.box.innerHTML = '<b>On this page</b><ol>' + rows.join('') + '</ol>';
+    // A page with parts that are not open yet still shows them, in gray.
+    this.box.hidden = this.parts.length < 2;
+    this.box.innerHTML = `<button class="rail-tab" aria-expanded="${this.opened}" ` +
+      'data-tip="The parts of this page">Parts</button>' +
+      '<div class="rail-body"><b>On this page</b><ol>' + rows.join('') + '</ol></div>';
+    this.box.classList.toggle('open', this.opened);
     this.mark();
   },
 

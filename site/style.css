@@ -531,9 +531,13 @@ body.touring .pad{max-height:calc(100vh - 390px)}
 }
 
 /* the map on the left: the parts of the page, and where you are */
+/* Wide screen: the full list. Middle: numbers, and the list opens when you point.
+   Narrow: a tab at the left edge opens the list. */
 #rail{position:fixed;top:84px;left:max(12px,calc(50% - 410px - 226px));width:200px;z-index:30;
-  font-size:13px;max-height:calc(100vh - 110px);overflow:auto}
+  font-size:13px}
 #rail[hidden]{display:none}
+#rail .rail-body{max-height:calc(100vh - 110px);overflow-y:auto}
+.rail-tab{display:none}
 #rail b{display:block;font-size:11.5px;color:#8a8a8a;text-transform:uppercase;
   letter-spacing:.05em;margin:0 0 6px 8px}
 #rail ol{list-style:none;margin:0;padding:0}
@@ -550,4 +554,27 @@ body.touring .pad{max-height:calc(100vh - 390px)}
 #rail .later a:hover{background:none;color:#b8b8b8}
 #rail .later i{background:#f1f1f1;color:#c4c4c4}
 #rail em{margin-left:auto;font-style:normal;font-size:11px}
-@media(max-width:1239px){#rail{display:none}}
+@media(max-width:1239px) and (min-width:920px){
+  #rail{left:8px;width:36px}
+  #rail b,#rail a span,#rail a em{display:none}
+  #rail a{padding:4px;justify-content:center}
+  #rail:hover .rail-body,#rail:focus-within .rail-body,#rail.open .rail-body{width:230px;
+    box-sizing:border-box;background:#fff;border:1px solid #e2e2e2;border-radius:12px;
+    padding:10px 6px;box-shadow:0 8px 28px rgba(0,0,0,.14);margin:-10px 0 0 -6px}
+  #rail:hover b,#rail:focus-within b,#rail.open b{display:block}
+  #rail:hover a span,#rail:focus-within a span,#rail.open a span,
+  #rail:hover a em,#rail:focus-within a em,#rail.open a em{display:inline}
+  #rail:hover a,#rail:focus-within a,#rail.open a{justify-content:flex-start;padding:4px 8px}
+}
+@media(max-width:919px){
+  #rail{left:0;top:92px;width:auto}
+  .rail-tab{display:block;writing-mode:vertical-rl;border:1px solid #d6d6d6;border-left:0;
+    border-radius:0 10px 10px 0;background:#fff;padding:12px 7px;font-size:13.5px;
+    box-shadow:2px 2px 10px rgba(0,0,0,.06)}
+  #rail .rail-body{display:none}
+  #rail.open .rail-tab{display:none}
+  #rail.open .rail-body{display:block;width:240px;box-sizing:border-box;background:#fff;
+    border:1px solid #d6d6d6;border-left:0;border-radius:0 12px 12px 0;padding:12px 8px;
+    box-shadow:6px 8px 28px rgba(0,0,0,.14)}
+  main{padding-left:32px}
+}
