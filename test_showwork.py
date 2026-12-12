@@ -774,6 +774,45 @@ class TutorialChecklist(unittest.TestCase):
         self.assertIn("import:download", self.tutorial)
 
 
+class TutorialHighlight(unittest.TestCase):
+    """The highlight sits in the page, stays dark out of sight, and points the way."""
+
+    def setUp(self):
+        self.js = (HERE / "site" / "tutorial.js").read_text()
+        self.css = (HERE / "site" / "style.css").read_text()
+
+    def test_it_scrolls_with_the_page_and_does_not_slide(self):
+        base = re.search(r"\.spot\{(.*?)\}", self.css, re.S).group(1)
+        self.assertIn("position:absolute", base)  # it scrolls with the page, with no lag
+        self.assertNotIn("transition", base)  # a slide on each move is a lag
+        self.assertIn(".spot.glide{transition", self.css)  # only for a new target
+
+    def test_the_page_stays_dark_out_of_sight(self):
+        self.assertNotIn("this.spot.hidden = !seen", self.js)
+        self.assertIn("The highlight is above", self.js)
+        self.assertIn("The highlight is below", self.js)
+        self.assertIn(".tour-arrow", self.css)
+
+    def test_it_measures_the_window_without_scrollbars(self):
+        frame = self.js[self.js.index("  frame() {"):]
+        self.assertIn("clientWidth", frame)
+        self.assertNotIn("innerWidth", frame)
+
+    def test_a_step_points_at_what_the_action_opened(self):
+        self.assertIn("after: ['#walk details.step[open]']", self.js)
+
+    def test_the_guide_never_moves_on_when_it_should_not(self):
+        self.assertIn("hold()", self.js)
+        self.assertIn("this.closed) return this.hold()", self.js)  # hidden guide or other page
+        self.assertIn("&& !this.closed) this.auto()", self.js)
+
+    def test_new_parts_say_so(self):
+        self.assertIn("data-new", self.js)
+        self.assertIn("New on the page", self.js)
+        self.assertIn('section.stn[data-new]::before{content:"New"', self.css)
+        self.assertIn("body.calm", self.css)
+
+
 class MapIsCentered(unittest.TestCase):
     def test_the_map_is_in_the_middle_of_the_screen(self):
         css = (HERE / "site" / "style.css").read_text()

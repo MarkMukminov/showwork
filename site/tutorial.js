@@ -20,6 +20,8 @@ const CHAPTERS = ['Your script', 'Two days later', 'Find out why', 'Wrap up'];
 // todo: the things to do, as [key, words, where, optional]. Each one checks itself off when the
 //   reader does it. When all of them are done, the guide moves on by itself after a short pause.
 //   An optional one shows, but the step does not wait for it.
+// after: where to point once the step is done (the thing that the action opened).
+// pause: how long to wait (milliseconds) before the guide moves on. The default is 2600.
 // free: there is nothing to do, so Next is the main button.
 // explore: no pointing until the reader asks for a hint.
 // official: leave test mode first. page: the step is on that page.
@@ -37,7 +39,7 @@ const STEPS = [
     target: ['#answers .results']},
   {key: 'math', todo: [['math', 'Click a box in the map']], chapter: 0, unlock: ['steps'], title: 'Where does 73 km come from?',
     text: 'The map shows what feeds the range. Click a box. Its step opens with the equation and its source.',
-    target: ['.trace:not([hidden]) .map']},
+    target: ['.trace:not([hidden]) .map'], after: ['#walk details.step[open]'], pause: 7000},
   {key: 'figures', todo: [['figures', 'Drag the 3D surface to turn it']], chapter: 0, unlock: ['figures'], title: 'Turn a 3D plot',
     text: 'Under <b>Figures</b>, drag the surface to turn it. Point at it to read a number. ' +
       'Each figure has a table of its numbers.',
@@ -52,16 +54,16 @@ const STEPS = [
     next: 'Send it to Sam'},
   // ---------------------------------------------------------------- 2
   {key: 'friend', chapter: 1, free: true, official: true, unlock: ['summary', 'talk'],
-    title: 'Two days later, Sam writes back', next: 'Open my page'},
+    title: 'Two days later, Sam writes back', next: 'Open my page', target: ['#summary']},
   {key: 'callout', todo: [['callout', 'Click <b>Sus</b>']], chapter: 1, title: 'Read what Sam left on your page',
     text: 'The page now says that a check failed. Under it are Sam’s callouts. ' +
       'Click <b>Sus</b> to jump to the range.',
-    target: ['#summary .callouts', '#summary']},
+    target: ['#summary .callouts', '#summary'], pause: 4500},
   // ---------------------------------------------------------------- 3
   {key: 'check', todo: [['check', 'Open the failed check']], chapter: 2, explore: true, title: 'What did Sam’s check find?',
     text: 'Sam’s check compares your range with a real ride. How far apart are they?',
     hint: 'The red line at the top names the check. Click it, and read the numbers.',
-    target: ['#summary .verdict']},
+    target: ['#summary .verdict'], pause: 6000},
   {key: 'assume', chapter: 2, explore: true, free: true, title: 'Is the math wrong, or the picture?',
     text: 'Each step computes what its equation says. So what does the script assume that a real ' +
       'ride to class does not do?',
@@ -71,7 +73,7 @@ const STEPS = [
     text: 'Sam got about 50 km. Which speed, mass, or tire factor would give that?',
     hint: 'Open <b>Sweep</b>, keep the range as the answer, and click <b>Run sweep</b>. ' +
       'For a 3D surface, add a second input.',
-    target: ['.sweep [data-run]', '#sweep']},
+    target: ['.sweep [data-run]', '#sweep'], after: ['.sweep .charts'], pause: 6000},
   {key: 'reply', todo: [['autosave', 'Type a comment, reload the page, and see your text come back', null, true],
       ['reply', 'Save the comment']], chapter: 2, explore: true, official: true, title: 'Answer Sam',
     text: 'Write Sam a reply on the range. Before you save it, reload the page. Your text is not lost.',
@@ -149,13 +151,22 @@ function visible(el) {
 }
 
 function findTarget(step) {
-  // The first thing on the list that is not done has its own target.
+  // A step that is done points at what the action opened. Before that, the first
+  // thing on the list that is not done has its own target.
   const next = (step.todo || []).find(([key]) => !tour.done.has(key));
-  for (const selector of [...(next?.[2] || []), ...(step.target || [])]) {
+  const after = tour.done.has(step.key) ? step.after || [] : [];
+  for (const selector of [...after, ...(next?.[2] || []), ...(step.target || [])]) {
     const el = [...document.querySelectorAll(selector)].find(visible);
     if (el) return el;
   }
   return null;
+}
+
+// A part inside a box that stays on the screen, like the notes pad.
+function onScreenBox(el) {
+  for (let d = el; d && d !== document.body; d = d.parentElement)
+    if (getComputedStyle(d).position === 'fixed') return true;
+  return false;
 }
 
 // Open everything around an element, and scroll to it.
@@ -175,11 +186,15 @@ const tour = {
   closed: false,
   all: false,        // the reader asked to see the whole page
   hinted: false,     // the reader asked for a hint on this step
+  lit: null,         // the part that the highlight is on
+  fixed: false,      // that part stays on the screen when the page scrolls
+  shown: '',         // where the highlight is now
+  entering: false,   // the next draw of the page opens new parts
   counting: -1,      // the step that is about to move on by itself
   stay: false,       // the reader asked to stay on that step
   timer: 0,
   page: '',
-  card: null, spot: null, bar: null,
+  card: null, spot: null, bar: null, arrow: null,
 
   load() {
     const saved = store.read(TOUR, {});
@@ -209,7 +224,11 @@ const tour = {
     this.bar = document.createElement('div');
     this.bar.className = 'tour-bar';
     this.bar.innerHTML = CHAPTERS.map(() => '<span><i></i></span>').join('');
-    document.body.append(this.spot, this.card, this.bar);
+    this.arrow = document.createElement('button');
+    this.arrow.className = 'tour-arrow';
+    this.arrow.hidden = true;
+    this.arrow.onclick = () => { if (this.lit) bringIntoView(this.lit); };
+    document.body.append(this.spot, this.arrow, this.card, this.bar);
     addEventListener('keydown', e => {
       if (e.key === 'Escape' && !dialog.open && this.here() && !this.closed) this.click('close');
     });
@@ -223,6 +242,7 @@ const tour = {
   // Call on each page change.
   place(page) {
     this.page = page;
+    if (this.card && !this.here()) this.hold();  // the reader went to another page
     if (!this.card) {
       if (page !== 'tutorial') return;
       this.build();
@@ -241,7 +261,15 @@ const tour = {
       const shut = !this.all && STAGED.has(part.id) && !open.has(part.id);
       part.hidden = shut;
       part.toggleAttribute('data-later', shut);
+      // The parts that this step opened show a "New" label, and slide in once.
+      const fresh = !shut && !this.all && (this.step().unlock || []).includes(part.id);
+      part.toggleAttribute('data-new', fresh);
+      if (fresh && this.entering) {
+        part.setAttribute('data-enter', '');
+        setTimeout(() => part.removeAttribute('data-enter'), 1100);
+      }
     }
+    this.entering = false;
     rail.draw();
   },
 
@@ -260,6 +288,7 @@ const tour = {
     else if (what === 'all') { this.all = !this.all; this.apply(); this.draw(); }
     else if (what === 'close' || what === 'open') {
       this.closed = what === 'close';
+      if (this.closed) this.hold();
       this.draw();
     }
   },
@@ -299,6 +328,7 @@ const tour = {
       again = true;
     }
     this.save();
+    this.entering = by > 0;
     if (away) location.hash = target;
     else if (again && onTutorial()) {
       redraw();
@@ -320,8 +350,15 @@ const tour = {
       if (s.todo && s.todo.every(([k, , , optional]) => optional || this.done.has(k))) this.done.add(s.key);
     this.save();
     // The last thing on the list is done: move on by itself, after a short pause.
-    if (!was && this.done.has(step.key) && !step.free && this.card && this.here()) this.auto();
+    if (!was && this.done.has(step.key) && !step.free && this.card && this.here() && !this.closed) this.auto();
     else if (this.card) this.draw();
+  },
+
+  // Stop the wait before the next step.
+  hold() {
+    clearTimeout(this.timer);
+    this.counting = -1;
+    if (this.card) this.draw();
   },
 
   // Show that the step is done, then go to the next one.
@@ -329,9 +366,10 @@ const tour = {
     clearTimeout(this.timer);
     this.stay = false;
     this.counting = this.at;
-    this.pause = this.step().key === 'import' ? 1300 : 2600;  // milliseconds
+    this.pause = this.step().pause || (this.step().key === 'import' ? 1300 : 2600);  // milliseconds
     const go = () => {
       if (this.counting !== this.at || this.stay) return;
+      if (!this.here() || this.closed) return this.hold();  // never pull the reader back
       if (dialog.open) { this.timer = setTimeout(go, 600); return; }  // wait until it closes
       this.move(1);
     };
@@ -359,6 +397,8 @@ const tour = {
     this.card.hidden = !here;
     this.bar.hidden = !here;
     document.body.classList.toggle('touring', here && !this.closed);
+    // While the guide leads, the page hides its small print. "Show the whole page" brings it back.
+    document.body.classList.toggle('calm', here && !this.closed && !this.all);
 
     // The bar at the top: one part for each chapter.
     const parts = this.bar.querySelectorAll('i');
@@ -376,8 +416,11 @@ const tour = {
     }
     const done = this.done.has(step.key);
     const ready = done || step.free;
-    const pointing = step.target && (!step.explore || this.hinted);
-    const words = step.key === 'friend' ? this.friendText() : `<p>${step.text}</p>`;
+    // The parts that this step opened: say so, so that nothing appears out of the blue.
+    const fresh = this.all || !onTutorial() ? [] : (step.unlock || [])
+      .map(id => view.querySelector(`section.stn#${id}`)?.dataset.title).filter(Boolean);
+    const news = fresh.length ? `<p class="newline">+ New on the page: ${fresh.map(esc).join(', ')}</p>` : '';
+    const words = (step.key === 'friend' ? this.friendText() : `<p>${step.text}</p>`) + news;
     const hint = step.hint && this.hinted ? `<p class="hint"><b>Hint:</b> ${step.hint}</p>` : '';
     const list = step.todo
       ? '<ul class="todo">' + step.todo.map(([k, t, , optional]) =>
@@ -400,7 +443,6 @@ const tour = {
       '<div class="acts">' +
       (this.at ? '<button data-tour="back">Back</button>' : '') +
       (step.hint && !this.hinted ? '<button data-tour="hint">Need a hint?</button>' : '') +
-      (pointing ? '<button data-tour="show">Show me</button>' : '') +
       (step.extra ? `<button data-tour="${step.extra.key}">${step.extra.label}</button>` : '') +
       (going ? '<button data-tour="stay">Stay here</button>' : '') +
       next + '</div>' +
@@ -409,36 +451,67 @@ const tour = {
   },
 
   // Each frame: dim the page around the target, and put the card beside it.
+  // The highlight sits in the page, so it scrolls with the page and never lags.
+  // If the target is out of sight, the page stays dark and an arrow points to it.
   frame() {
     requestAnimationFrame(() => this.frame());
     const card = this.card;
-    if (card.hidden || this.closed || dialog.open) {
-      this.spot.hidden = true;
-      card.classList.remove('beside');
-      card.style.left = card.style.top = '';
-      return;
-    }
     const step = this.step();
-    const el = (!step.explore || this.hinted) && findTarget(step);
-    const r = el && el.getBoundingClientRect();
-    const seen = r && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
-    this.spot.hidden = !seen;
-    if (!seen) {
+    const el = !(card.hidden || this.closed || dialog.open) && (!step.explore || this.hinted)
+      && findTarget(step);
+    const away = () => {
       card.classList.remove('beside');
       card.style.left = card.style.top = '';
+    };
+    if (!el) {
+      this.lit = null;
+      this.spot.hidden = true;
+      this.arrow.hidden = true;
+      away();
       return;
     }
+    if (el !== this.lit) {
+      // A new target: slide the highlight to it.
+      this.lit = el;
+      this.fixed = onScreenBox(el);
+      this.spot.classList.add('glide');
+      clearTimeout(this.glide);
+      this.glide = setTimeout(() => this.spot.classList.remove('glide'), 300);
+    }
+    const r = el.getBoundingClientRect();
     const pad = 6;
-    Object.assign(this.spot.style, {left: `${r.left - pad}px`, top: `${r.top - pad}px`,
-      width: `${r.width + 2 * pad}px`, height: `${r.height + 2 * pad}px`});
+    // The part of the window that the page can use: without the scrollbars.
+    const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    const dx = this.fixed ? 0 : scrollX, dy = this.fixed ? 0 : scrollY;
+    const box = [r.left - pad + dx, r.top - pad + dy, r.width + 2 * pad, r.height + 2 * pad]
+      .map(n => Math.round(n)).join(' ') + this.fixed;
+    if (box !== this.shown) {
+      this.shown = box;
+      const [x, y, w, h] = box.split(' ').map(parseFloat);
+      Object.assign(this.spot.style, {left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`});
+    }
+    this.spot.classList.toggle('fixed', this.fixed);
+    this.spot.hidden = false;
+
+    const above = r.bottom <= 0, below = r.top >= vh;
+    const seen = !above && !below && r.right > 0 && r.left < vw;
+    this.arrow.hidden = seen;
+    if (!seen) {
+      this.arrow.classList.toggle('up', above);
+      this.arrow.textContent = above ? '↑ The highlight is above' : '↓ The highlight is below';
+      this.arrow.style.top = above ? '66px' : 'auto';
+      this.arrow.style.bottom = above ? 'auto' : `${card.hidden || this.closed ? 20 : card.offsetHeight + 28}px`;
+      away();
+      return;
+    }
     // Right, left, below, above. If none fits, the card stays at the bottom.
     const w = card.offsetWidth, h = card.offsetHeight, m = 16, top = 12;
-    const clampX = x => Math.max(m, Math.min(x, innerWidth - w - m));
-    const clampY = y => Math.max(top + m, Math.min(y, innerHeight - h - m));
+    const clampX = x => Math.max(m, Math.min(x, vw - w - m));
+    const clampY = y => Math.max(top + m, Math.min(y, vh - h - m));
     const spots = [
-      [r.right + pad + m, clampY(r.top), r.right + pad + m + w <= innerWidth - m],
+      [r.right + pad + m, clampY(r.top), r.right + pad + m + w <= vw - m],
       [r.left - pad - m - w, clampY(r.top), r.left - pad - m - w >= m],
-      [clampX(r.left), r.bottom + pad + m, r.bottom + pad + m + h <= innerHeight - m],
+      [clampX(r.left), r.bottom + pad + m, r.bottom + pad + m + h <= vh - m],
       [clampX(r.left), r.top - pad - m - h, r.top - pad - m - h >= top + m],
     ];
     const fit = spots.find(s => s[2]);

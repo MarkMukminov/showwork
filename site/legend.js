@@ -48,8 +48,9 @@ const rail = {
       const later = part.hasAttribute('data-later');
       const numbered = !!part.querySelector(':scope > h2.station') && !part.hidden;
       const mark = later ? '<i class="lock">·</i>' : numbered ? `<i>${++n}</i>` : '<i class="dot"></i>';
-      return `<li${later ? ' class="later"' : ''}><a href="#${part.id}" data-to="${part.id}">` +
-        `${mark}<span>${esc(part.dataset.title)}</span>${later ? '<em>later</em>' : ''}</a></li>`;
+      const fresh = part.hasAttribute('data-new');
+      return `<li${later ? ' class="later"' : fresh ? ' class="fresh"' : ''}><a href="#${part.id}" data-to="${part.id}">` +
+        `${mark}<span>${esc(part.dataset.title)}</span>${later ? '<em>later</em>' : fresh ? '<em>new</em>' : ''}</a></li>`;
     });
     // A page with parts that are not open yet still shows them, in gray.
     this.box.hidden = this.parts.length < 2;
