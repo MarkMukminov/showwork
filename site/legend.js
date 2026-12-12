@@ -20,7 +20,8 @@ const rail = {
       e.preventDefault();
       const part = document.getElementById(a.dataset.to);
       if (part && !part.hidden) {
-        part.scrollIntoView({behavior: 'smooth', block: 'start'});
+        rampInto(part, {top: true});
+        flash(part.querySelector('h2'));
         this.set(false);
       }
     };

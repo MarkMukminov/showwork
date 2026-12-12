@@ -217,7 +217,10 @@ view.addEventListener('change', e => {
 // A reader turned a 3D plot.
 for (const kind of ['pointerdown', 'keydown'])
   view.addEventListener(kind, e => {
-    if (e.target.closest('.plot3d canvas')) tour.did('figures');
+    const plot = e.target.closest('.plot3d canvas');
+    if (!plot) return;
+    tour.did('figures');
+    if (plot.closest('#figures .figure:last-of-type')) tour.did('route');  // the last figure
   });
 
 // A reader opened a step.

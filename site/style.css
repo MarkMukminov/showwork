@@ -153,8 +153,9 @@ blockquote{margin:8px 0;padding:2px 0 2px 13px;border-left:3px solid #d8d8d8}
 .inner>summary{color:#1a5fb4;font-size:13px}
 .eq{padding:14px 0;border-top:1px solid #f2f2f2}
 .eq ul{margin:4px 0;padding-left:18px;font-size:14px}
-.flash{animation:flash 1.5s}
-@keyframes flash{0%,40%{background:#fff1a8}100%{background:transparent}}
+.flash{animation:flash 2.2s ease-out}
+@keyframes flash{0%,30%{background:#fff1a8;box-shadow:0 0 0 6px #fff1a8}
+  100%{background:transparent;box-shadow:0 0 0 6px transparent}}
 
 /* sign-offs and comments */
 .team{margin-top:18px}
@@ -218,14 +219,13 @@ nav #me .face{width:26px;height:26px;vertical-align:middle}
   padding:9px 14px;font-size:13.5px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .practice button{margin-left:auto;border:1px solid #c9bdea;background:#fff;border-radius:7px;
   padding:2px 10px}
-/* the tutorial guide: a card beside the part to look at, the rest dimmed */
-.coach{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:52;
-  width:min(380px,calc(100vw - 20px));box-sizing:border-box;background:#fff;
+/* the tutorial guide: a card in its own column on the right, the part to look at lit */
+.coach{position:fixed;right:max(36px,calc(50% - 676px));top:50%;transform:translateY(-50%);z-index:52;
+  width:300px;max-height:calc(100vh - 150px);overflow-y:auto;box-sizing:border-box;background:#fff;
   border:2px solid #161616;border-radius:14px;box-shadow:0 10px 34px rgba(0,0,0,.25);
   padding:10px 16px 12px;font-size:14.5px}
-.coach.beside{transform:none;bottom:auto;transition:left .2s,top .2s}
 .coach[hidden]{display:none}
-.coach.small{width:auto;padding:5px}
+.coach.small{width:auto;padding:5px;top:auto;bottom:62px;transform:none}
 .coach.small button{border:0;background:none;padding:3px 10px}
 .coach .count{display:flex;align-items:center;gap:10px;font-size:12px;color:#8a8a8a}
 .coach .count .n{margin-left:auto}
@@ -233,12 +233,16 @@ nav #me .face{width:26px;height:26px;vertical-align:middle}
 .coach .title{display:block;margin-top:4px;font-size:15.5px}
 .coach .yes{color:#22703a;font-size:13px}
 .coach p{margin:5px 0}
-.coach .hint{background:#fff8d6;border-radius:8px;padding:6px 9px}
-.coach .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.coach .hint{background:#fff8d6;border-radius:8px;margin:8px 0;padding:7px 10px 7px 28px}
+.coach .hint li{margin:3px 0}
+.coach .then{background:#eaf5ec;border-radius:8px;padding:6px 9px}
+.coach .do{margin:8px 0 0;font-size:11.5px;font-weight:700;text-transform:uppercase;color:#8a8a8a}
+.coach .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;padding:6px 0;
+  position:sticky;bottom:-12px;background:#fff}  /* Next shows, also on a low window */
 .coach .acts .primary,.coach .acts .skip{margin-left:auto}
 .coach .acts .skip{border:0;background:none;color:#8a8a8a;padding:4px 6px;text-decoration:underline}
 .coach .newline{margin:6px 0 0;font-size:13px;color:#2f8f4a;font-weight:600}
-.coach .todo{list-style:none;margin:8px 0 2px;padding:0;display:grid;gap:5px}
+.coach .todo{list-style:none;margin:5px 0 2px;padding:0;display:grid;gap:5px}
 .coach .todo li{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.35;color:#444}
 .coach .todo i{flex:none;width:16px;height:16px;margin-top:1px;box-sizing:border-box;
   border:1.5px solid #bdbdbd;border-radius:5px;display:inline-flex;align-items:center;
@@ -247,22 +251,21 @@ nav #me .face{width:26px;height:26px;vertical-align:middle}
 .coach .todo em{font-style:normal;color:#8a8a8a}
 .coach .todo li.yes i{background:#22703a;border-color:#22703a}
 .coach .todo li.yes i::before{content:"✓";color:#fff;font-size:11px;line-height:1;font-style:normal}
-.coach .going{margin:8px 0 2px;color:#22703a}
-.coach .auto{height:3px;background:#dcebe1;border-radius:2px;overflow:hidden}
-.coach .auto i{display:block;height:100%;width:0;background:#22703a;animation:autogo linear forwards}
-@keyframes autogo{from{width:0}to{width:100%}}
-@media(prefers-reduced-motion:reduce){.coach .auto i{animation:none;width:100%}}
 .coach .tour-all{display:block;margin:8px 0 0;border:0;background:none;padding:0;
   color:#8a8a8a;font-size:12.5px;text-decoration:underline}
 .coach .sam-msg{display:flex;gap:10px;align-items:flex-start}
 .coach .sam-msg .face{width:38px;height:38px;flex:none}
-.coach .sam-code{margin:4px 0;background:#f6f6f6;border-radius:8px;padding:8px;
+.coach .sam-code{white-space:pre-wrap;word-break:break-word;margin:4px 0;background:#f6f6f6;border-radius:8px;padding:8px;
   font-size:11.5px;white-space:pre-wrap;max-height:160px;overflow:auto}
 .spot{position:absolute;z-index:48;pointer-events:none;border-radius:10px;
   box-shadow:0 0 0 9999px rgba(20,20,20,.62);outline:2px solid #f2c200}
 .spot.fixed{position:fixed}
 .spot.glide{transition:left .25s,top .25s,width .25s,height .25s}
 .spot[hidden]{display:none}
+.spot.tap::after{content:"Click to open";position:absolute;left:8px;top:100%;margin-top:8px;
+  background:#f2c200;color:#161616;border-radius:20px;padding:3px 11px;font-size:12.5px;
+  font-weight:700;white-space:nowrap}
+.spot.fixed.tap::after{left:auto;right:6px}
 .tour-arrow{position:fixed;left:50%;transform:translateX(-50%);z-index:54;border:0;border-radius:20px;
   background:#161616;color:#fff;padding:7px 16px;font-size:13.5px;font-weight:600;cursor:pointer;
   box-shadow:0 4px 16px rgba(0,0,0,.35);animation:nudge 1.2s ease-in-out infinite}
@@ -275,9 +278,9 @@ section.stn[data-new]{position:relative}
 section.stn[data-new]::before{content:"New";position:absolute;top:-11px;left:0;background:#2f8f4a;
   color:#fff;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
   padding:2px 9px;border-radius:10px;z-index:2}
-section.stn[data-enter]{animation:enter .6s ease-out}
+section.stn[data-enter]{animation:enter .6s ease-out,flash 2.2s ease-out}
 @keyframes enter{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){section.stn[data-enter]{animation:none}}
+@media(prefers-reduced-motion:reduce){section.stn[data-enter]{animation:flash 2.2s ease-out}}
 .tour-bar{position:fixed;top:0;left:0;right:0;z-index:53;display:flex;gap:3px;height:5px;
   background:#fff}
 .tour-bar[hidden]{display:none}
@@ -287,6 +290,28 @@ section.stn[data-enter]{animation:enter .6s ease-out}
 section.stn[hidden]{display:none}
 body.touring main{padding-bottom:320px}
 body.calm .trust,body.calm .result .range,body.calm .figure .cite{display:none}
+/* Wide: the page makes room for the guide, so the card never covers a part. */
+@media(min-width:920px){
+  body.touring{padding-right:348px}
+  body.touring main{padding-bottom:140px}
+  .tour-arrow{left:calc(50% - 150px)}
+}
+@media(min-width:920px) and (max-width:1239px){body.touring{padding-left:48px}}
+@media(min-width:1240px){
+  body.touring{padding-left:232px}
+  .tour-arrow{left:calc(50% - 58px)}
+}
+/* The notes pad is at the top right: the card goes under it. */
+body.touring:has(.pad.open) .coach:not(.small){top:auto;bottom:60px;transform:none;
+  max-height:max(260px,calc(100vh - 510px))}
+/* Narrow: no room for a column. The card is at the bottom. */
+@media(max-width:919px){
+  .coach{left:50%;right:auto;top:auto;bottom:12px;transform:translateX(-50%);
+    width:min(380px,calc(100vw - 20px));max-height:46vh}
+  .coach.small{left:auto;right:12px;bottom:62px;width:auto;transform:none}
+  body.touring:has(.pad.open) .coach:not(.small){top:12px;bottom:auto;transform:translateX(-50%);
+    max-height:46vh}
+}
 .legend-list{list-style:none;padding:0;margin:0}
 .legend-list li{display:flex;gap:12px;align-items:center;padding:5px 0;
   border-bottom:1px solid #f0f0f0;font-size:14px}
@@ -613,3 +638,4 @@ body.touring .pad{max-height:calc(100vh - 390px)}
     box-shadow:6px 8px 28px rgba(0,0,0,.14)}
   main{padding-left:32px}
 }
+@media(min-width:1240px){body.touring #rail{left:max(12px,calc(50% - 680px))}}

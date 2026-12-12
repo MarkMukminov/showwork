@@ -247,12 +247,11 @@ function showScan(id, into) {
           'It would go to your team when you click <b>Share</b>.</p>' : '');
     // On the Tutorial page, the link goes where the reader already is.
     const open = done.querySelector('a.primary');
-    // In the tutorial, it is also the next step of the guide.
+    // In the tutorial, the guide stays on its step until the reader clicks Next.
     open.onclick = e => {
       if (id === PRACTICE_SCRIPT && tour.step().key === 'import') {
         e.preventDefault();
-        tour.did('import:open');
-        tour.move(1);
+        tour.openPage();
       } else if (location.hash === open.getAttribute('href')) route();
     };
   };
@@ -278,5 +277,5 @@ function showScan(id, into) {
   }, 55);
   box.querySelector('[data-skip]').onclick = finish;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) finish();
-  into.scrollIntoView({behavior: 'smooth', block: 'start'});
+  rampInto(into, {top: true});
 }

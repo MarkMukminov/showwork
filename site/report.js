@@ -1,6 +1,46 @@
 // What a reader can do on a script page: open, trace, and follow links.
 'use strict';
 
+// Scroll with a ramp, so the reader sees which way the page goes.
+let ramp = 0;
+function rampTo(y) {
+  cancelAnimationFrame(ramp);
+  const end = Math.round(Math.max(0, Math.min(y, document.documentElement.scrollHeight - innerHeight)));
+  const from = scrollY, by = end - from;
+  const put = top => scrollTo({top, behavior: 'instant'});
+  if (Math.abs(by) < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return put(end);
+  const takes = Math.min(1100, 400 + Math.abs(by) * 0.3);  // milliseconds
+  let began;
+  const move = now => {
+    began ??= now;
+    const t = Math.min(1, (now - began) / takes);
+    put(from + by * (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2));  // slow, fast, slow
+    if (t < 1) ramp = requestAnimationFrame(move);
+  };
+  ramp = requestAnimationFrame(move);
+}
+
+// Bring a part into view. If all of it already shows, do not move.
+// top: put it at the top. under: the height that something covers at the bottom.
+function rampInto(el, {top = false, under = 0} = {}) {
+  const r = el.getBoundingClientRect(), room = innerHeight - under;
+  if (!top && r.top >= 60 && r.bottom <= room - 20) return;
+  rampTo(scrollY + (top || r.height > room * 0.7 ? r.top - 70 : r.top + r.height / 2 - room / 2));
+}
+
+// The reader's own scroll wins.
+for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown'])
+  addEventListener(type, () => cancelAnimationFrame(ramp), {passive: true});
+
+// A short yellow light on the part that just opened.
+function flash(el) {
+  if (!el) return;
+  el.classList.remove('flash');
+  void el.offsetWidth;  // start the light again
+  el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 2400);
+}
+
 function drawMath(root) {
   for (const el of root.querySelectorAll('.tex')) {
     if (window.katex) {
@@ -35,9 +75,8 @@ function go(id) {
   if (!target) return;
   for (let el = target; el; el = el.parentElement)
     if (el.tagName === 'DETAILS') el.open = true;
-  const head = target.querySelector('summary') || target;
-  head.scrollIntoView({behavior: 'smooth', block: 'start'});
-  head.classList.remove('flash'); void head.offsetWidth; head.classList.add('flash');
+  rampInto(target, {top: true});
+  flash(target);
 }
 
 function showTrace(id) {
@@ -75,8 +114,15 @@ addEventListener('scroll', () => { bubble.hidden = true; }, true);
 addEventListener('hashchange', () => { bubble.hidden = true; });
 
 document.addEventListener('click', e => {
+  // The reader opens a part: light it, so the reader sees what is new.
+  const summary = e.target.closest('summary');
+  if (summary && !summary.parentElement.open) flash(summary.parentElement);
   const card = e.target.closest('[data-trace]');
-  if (card) { showTrace(card.dataset.trace); return; }
+  if (card) {
+    showTrace(card.dataset.trace);
+    flash(document.querySelector('.trace:not([hidden])'));
+    return;
+  }
   const el = e.target.closest('[data-go]');
   if (el) { e.preventDefault(); go(el.dataset.go); return; }
   if (e.target.id === 'all') {

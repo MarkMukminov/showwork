@@ -742,7 +742,7 @@ class MapOnTheLeft(unittest.TestCase):
 
 
 class TutorialChecklist(unittest.TestCase):
-    """Each thing to do in the tutorial checks itself off, and the guide moves on."""
+    """Each thing to do in the tutorial checks itself off. Only the reader moves on."""
 
     def setUp(self):
         self.tutorial = (HERE / "site" / "tutorial.js").read_text()
@@ -762,13 +762,24 @@ class TutorialChecklist(unittest.TestCase):
                 self.assertTrue(key in saved or f"did('{key}')" in self.everything,
                                 f"nothing marks {key} as done")
 
-    def test_the_guide_moves_on_by_itself(self):
-        self.assertIn("auto()", self.tutorial)
-        self.assertIn("Stay here", self.tutorial)
-        self.assertIn("Next step", self.tutorial)
+    def test_only_the_reader_moves_the_guide(self):
+        code = self.tutorial + (HERE / "site" / "import.js").read_text()
+        # The only two calls are the Next and Back buttons.
+        self.assertEqual(re.findall(r"\.move\((.*?)\)", code), ["1", "-1"])
+        self.assertIn("what === 'next') this.move(1)", self.tutorial)
+        for gone in ("auto()", "Stay here", "pause:"):
+            self.assertNotIn(gone, self.tutorial)
+
+    def test_a_step_with_a_hint_has_something_to_do(self):
+        steps = self.tutorial.split("const STEPS = [")[1].split("\n];")[0]
+        hinted = [s for s in re.split(r"\{key: (?=')", steps) if "hint:" in s]
+        self.assertGreater(len(hinted), 6)
+        for step in hinted:
+            with self.subTest(step=step.split(",")[0]):
+                self.assertIn("todo:", step)
 
     def test_the_import_steps_are_checked_off(self):
-        code = (HERE / "site" / "import.js").read_text()
+        code = (HERE / "site" / "import.js").read_text() + self.tutorial
         for key in ("import:drop", "import:open"):
             self.assertIn(f"did('{key}')", code)
         self.assertIn("import:download", self.tutorial)
@@ -801,16 +812,41 @@ class TutorialHighlight(unittest.TestCase):
     def test_a_step_points_at_what_the_action_opened(self):
         self.assertIn("after: ['#walk details.step[open]']", self.js)
 
-    def test_the_guide_never_moves_on_when_it_should_not(self):
-        self.assertIn("hold()", self.js)
-        self.assertIn("this.closed) return this.hold()", self.js)  # hidden guide or other page
-        self.assertIn("&& !this.closed) this.auto()", self.js)
-
     def test_new_parts_say_so(self):
         self.assertIn("data-new", self.js)
         self.assertIn("New on the page", self.js)
         self.assertIn('section.stn[data-new]::before{content:"New"', self.css)
         self.assertIn("body.calm", self.css)
+
+
+class CalmMoves(unittest.TestCase):
+    """Nothing opens or jumps without the reader, and the card has its own place."""
+
+    def setUp(self):
+        self.js = {f.name: f.read_text() for f in (HERE / "site").glob("*.js")}
+        self.css = (HERE / "site" / "style.css").read_text()
+
+    def test_the_guide_opens_nothing(self):
+        tutorial = self.js["tutorial.js"]
+        self.assertIn("function reachable(el)", tutorial)
+        for gone in (".open = true", "notes.set(true)"):
+            self.assertNotIn(gone, tutorial)
+        self.assertIn('content:"Click to open"', self.css)
+
+    def test_the_page_scrolls_with_a_ramp(self):
+        for name, code in self.js.items():
+            with self.subTest(name=name):
+                self.assertNotIn("scrollIntoView", code)
+        self.assertIn("function rampTo(y)", self.js["report.js"])
+        self.assertIn("prefers-reduced-motion", self.js["report.js"])
+
+    def test_an_opened_part_lights_up(self):
+        self.assertIn("flash(summary.parentElement)", self.js["report.js"])
+        self.assertIn("@keyframes flash", self.css)
+
+    def test_the_card_has_its_own_column(self):
+        self.assertIn("body.touring{padding-right:348px}", self.css)
+        self.assertNotIn(".beside", self.css)
 
 
 class MapIsCentered(unittest.TestCase):
