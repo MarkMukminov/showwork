@@ -3,6 +3,7 @@
  "id": "20260101-000000-bot0",
  "script": "tutorial/ebike",
  "date": "2026-12-10",
- "name": "Demo Bot",
- "character": "bobomb"
+ "name": "Sam",
+ "character": "bobomb",
+ "story": "friend"
 }

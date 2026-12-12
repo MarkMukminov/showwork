@@ -482,6 +482,15 @@ def input_row(v, sheet, script, web):
 </details>"""
 
 
+def station(key, title, inside, hint=""):
+    """One numbered part of a page. The left map lists each one by its title.
+
+    hint: words or a button at the right end of the title line.
+    """
+    return (f'<section class="stn" id="{key}" data-title="{esc(title)}">'
+            f'<h2 class="station">{esc(title)}{hint}</h2>{inside}</section>')
+
+
 def group(key, number, title, question, side, rows, marks=""):
     return f"""
 <details class="group" id="{key}">
@@ -844,7 +853,7 @@ def figure_cards(sheet, script):
             f'<div class="draw"></div><p class="cite">{where}</p>'
             f'<script type="application/json" class="figure-data">{data}</script>'
             "</div>")
-    return ('<div id="figures"><h2 class="station">Figures</h2>' + "".join(cards) + "</div>")
+    return station("figures", "Figures", "".join(cards))
 
 
 def how_we_know(v):
@@ -882,10 +891,9 @@ def all_numbers(sheet):
         printed = tool("printed", "What the script printed", "The text output "
                        "of the code.",
                        f'<pre class="code">{esc(sheet.printed.strip())}</pre>')
-    return ('<h2 class="station">Data</h2>'
-            + tool("numbers", "All numbers in one table",
-                   f"{many(len(sheet.values), 'value')} from this run.", table)
-            + printed)
+    return station("data", "Data", tool(
+        "numbers", "All numbers in one table",
+        f"{many(len(sheet.values), 'value')} from this run.", table) + printed)
 
 
 # ---------------------------------------------------------------- old versions
@@ -929,7 +937,8 @@ def past_versions(sheet):
             f"v{i + 1}", f"v{i + 1}", f"Version {i + 1}, archived",
             f"Replaced {r.get('date', '')} by {who}.{reason}",
             many(len(signed), "sign-off"), inside))
-    return f'<h2 class="station">Past versions</h2><div class="groups">{"".join(blocks)}</div>'
+    return station("versions", "Past versions",
+                   f'<div class="groups">{"".join(blocks)}</div>')
 
 
 # ---------------------------------------------------------------- the page
@@ -969,30 +978,33 @@ def body(sheet, script, web=False, official=None):
     if sheet.answers:
         cards = "".join(result_card(v, sheet, i == 0, official)
                         for i, v in enumerate(sheet.answers))
-        answers = (f'<h2 class="station">Answers <span>click one to trace it</span></h2>'
-                   f'<div class="results">{cards}</div>{range_note(sheet)}'
-                   f'{traces(sheet)}')
+        answers = station(
+            "answers", "Answers",
+            f'<div class="results">{cards}</div>{range_note(sheet)}{traces(sheet)}',
+            " <span>click one to trace it</span>")
 
     tools = ""
     if web:
-        tools = (
-            '<h2 class="station">Experiment <span>nothing here changes the official '
-            'values</span></h2>'
-            + tool("trial", "Try other values", "Change a number and see each "
-                   "answer move.", f'<div class="boxes">{trial_boxes(sheet)}</div>')
+        tools = station(
+            "experiment", "Experiment",
+            tool("trial", "Try other values", "Change a number and see each "
+                 "answer move.", f'<div class="boxes">{trial_boxes(sheet)}</div>')
             + tool("sweep", "Sweep", "Draw an answer across a range of one or "
-                   "more inputs.", sweep_controls(sheet)))
+                   "more inputs.", sweep_controls(sheet)),
+            " <span>nothing here changes the official values</span>")
 
     talk = team(sheet, "", sheet.title, web)
     if talk:
-        talk = f'<div id="talk"><h2 class="station">Comments on this script</h2>{talk}</div>'
+        talk = station("talk", "Comments on this script", talk)
 
     return (header(sheet, script) + legacy_note(sheet)
             + (test_bar(sheet) if web else "")
-            + verdict(sheet) + answers + figure_cards(sheet, script) + tools
-            + all_numbers(sheet)
-            + '<h2 class="station">Every step, in order <button id="all">Open all</button></h2>'
-            + f'<div class="groups" id="walk">{"".join(groups)}</div>'
+            + '<section class="stn" id="summary" data-title="Checks and callouts">'
+            + verdict(sheet) + "</section>"
+            + answers + figure_cards(sheet, script) + tools + all_numbers(sheet)
+            + station("steps", "Every step, in order",
+                      f'<div class="groups" id="walk">{"".join(groups)}</div>',
+                      ' <button id="all">Open all</button>')
             + talk + past_versions(sheet))
 
 

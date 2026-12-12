@@ -4,7 +4,7 @@ A team website that shows the math of each calculation script: each step, each e
 
 **Website:** https://markmukminov.github.io/showwork/
 
-**New here?** Take the [tutorial](https://markmukminov.github.io/showwork/#/tutorial). You start by importing a practice script about an electric bike, as you would import your own code. Then you click everything. Your team never sees what you do there.
+**New here?** Take the [tutorial](https://markmukminov.github.io/showwork/#/tutorial). It is a short story in four chapters. You import a practice script about your electric bike and read its answer. Two days later a friend, Sam, says the range looks wrong, and you find out why. Each step dims the page except the part to look at, and its words sit beside that part. The parts of the page open one by one. Your team never sees what you do there.
 
 ## On the website
 
@@ -22,7 +22,7 @@ A team website that shows the math of each calculation script: each step, each e
 | See how scripts connect | Click **Map**. |
 | Import a script | Click **Import code**. Drop a file, or click **Scan it** next to a script in the library. showwork shows each number, source, equation, and check that it finds. |
 | Look at a plot or a table | Open a script and find **Figures**. Drag a 3D plot to turn it. Click **Show the numbers** to see the table. |
-| Know where you are on a page | Each part of a page is a numbered **station**: 1 Answers, 2 Figures, 3 Experiment, and so on. The title is dark gray, with a line above it. |
+| Know where you are on a page | Each part of a page is a numbered **station**: 1 Answers, 2 Figures, 3 Experiment, and so on. On a wide screen, the map on the left lists them, marks the one you are reading, and jumps to one when you click it. |
 | Write notes for an AI | Click **Notes** at the right edge. It stays there as you scroll. Type what must change. Click **Copy all for an AI** to copy your notes, the team comments, and the code. |
 | Report a bug, or ask for a feature | Click **Report** at the bottom right. Post as yourself or as anonymous. **Bugs & ideas** lists all of them, fixed and not fixed. |
 | Know what an icon means | Point at it, or tap it. |
@@ -173,7 +173,8 @@ For the right column, use checks (`sheet.check`) and sign-offs by people.
 | `showwork_avatar.py` | Who claimed which character. |
 | `showwork_characters.py` | The 30 character drawings. They are fan art. The characters belong to Nintendo. |
 | `archive/` | Old code that the website does not use. |
-| `scripts/tutorial/`, `site/tutorial.js` | The practice calculation and its guide. |
+| `scripts/tutorial/`, `site/tutorial.js` | The practice calculation and its guide. Sam's check sits between two marked lines in `ebike.py`; until the second chapter, the reader gets the script without it. |
+| `site/legend.js` | The map of a page's parts, on the left. |
 | `showwork_site.py` | Home page, map, sweeps, scan, and saves. |
 | `site/store.js` | Keeps your work on your computer, and shares it. |
 | `site/import.js`, `site/guide.js` | The **Import code** and **AI guide** pages. |

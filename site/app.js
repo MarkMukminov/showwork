@@ -105,6 +105,7 @@ function route() {
     showError(e);
   }
   tour.place(page);
+  rail.draw();
   notes.place();
   scrollTo(0, 0);
   document.body.dataset.ready = page;
@@ -133,11 +134,13 @@ function showScript(id) {
 
 function showTutorial() {
   current = PRACTICE_SCRIPT;
+  storyFiles();  // before Sam's change, the script has no check from Sam
   if (!practiceDone()) return showFirstImport();
-  view.innerHTML = site.tutorial(JSON.stringify(trial));
+  view.innerHTML = site.tutorial(JSON.stringify(trial), tour.friendHere());
   current = PRACTICE_SCRIPT;
   drawReport(view);
   addRange(`${PRACTICE_SCRIPT}:v`, 10, 35);  // speed makes the best chart
+  tour.apply();  // hide the parts that the story has not reached
 }
 
 // Show new work on the page that is open, and stay at the same place.
@@ -164,6 +167,7 @@ function redraw() {
   }
   if (trace) showTrace(trace);
   if (sweep) restoreSweep(sweep);
+  rail.draw();
   scrollTo(0, y);
 }
 

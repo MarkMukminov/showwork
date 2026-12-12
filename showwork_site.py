@@ -209,9 +209,49 @@ def script(script_id, trial="{}"):
                            official=official)
 
 
-def tutorial(trial="{}"):
-    """One page with every feature, on a calculation that does not matter."""
-    main = script(MAIN_PRACTICE, trial)
+# Saves with "story": "friend" belong to the tutorial story. They arrive in
+# its second chapter, when a friend has checked the e-bike numbers.
+STORY = "friend"
+
+
+SAM_STARTS = "# ---- Added by Sam, two days later"
+SAM_ENDS = "# ---- End of Sam's change ----"
+
+
+def first_version(code):
+    """The e-bike script as the reader first imports it: before Sam's change."""
+    lines = code.splitlines(keepends=True)
+    starts = [i for i, line in enumerate(lines) if line.startswith(SAM_STARTS)]
+    ends = [i for i, line in enumerate(lines) if line.startswith(SAM_ENDS)]
+    if not starts or not ends or ends[0] < starts[0]:
+        return code
+    return "".join(lines[:starts[0]] + lines[ends[0] + 1:])
+
+
+def sams_change(code):
+    """The lines that Sam added, to show in the tutorial."""
+    first = first_version(code)
+    return "".join(line for line in code.splitlines(keepends=True)
+                   if line not in first.splitlines(keepends=True)).strip("\n")
+
+
+def practice_load(script_id, trial=None, friend=True):
+    run = new_run(trial)
+    if not friend:
+        run.records = [r for r in run.records if r.get("story") != STORY]
+    return run.load(script_id)
+
+
+def tutorial(trial="{}", friend=True):
+    """One page with every feature, on a calculation that does not matter.
+
+    friend: False leaves out the friend's saves, for the first chapter.
+    """
+    trial = json.loads(trial)
+    sheet = practice_load(MAIN_PRACTICE, trial, friend)
+    official = practice_load(MAIN_PRACTICE, None, friend) if trial else None
+    main = PRACTICE_BAR + page.body(sheet, f"scripts/{MAIN_PRACTICE}.py",
+                                    web=True, official=official)
     sheets = [sheet for _, sheet, _ in load_all(practice=True) if sheet]
     records = [r for r in new_run().records if r["script"].startswith(PRACTICE)]
     quests = quest_list.page([(s, s.records) for s in sheets], records,
@@ -222,16 +262,19 @@ def tutorial(trial="{}"):
     legend += "".join(
         f"<li>{page.dot(key)}<span>{words}</span></li>"
         for key, words in page.DOTS.items())
+    reports = ('<div class="acts"><button data-report="bug">Report a bug</button>'
+               '<button data-report="idea">Ask for a feature</button></div>'
+               + bugs.lists(new_run().records, practice=True))
     return (
-        f'{main}<div id="practice-quests">{quests}</div>'
-        '<div id="practice-reports"><h2 class="station">Practice reports <span>your team never '
-        'sees these</span></h2><div class="acts"><button data-report="bug">'
-        'Report a bug</button><button data-report="idea">Ask for a feature'
-        f"</button></div>{bugs.lists(new_run().records, practice=True)}</div>"
-        '<div id="practice-map"><h2 class="station">Chain <span>one script feeds the next'
-        f"</span></h2>{chain_map(practice=True)}</div>"
-        '<div id="icons"><h2 class="station">What each icon means</h2>'
-        f'<ul class="legend-list">{legend}</ul></div>')
+        main
+        + page.station("practice-quests", "Practice quests", quests,
+                       " <span>values that we still need</span>")
+        + page.station("practice-reports", "Practice reports", reports,
+                       " <span>your team never sees these</span>")
+        + page.station("practice-map", "Chain", chain_map(practice=True),
+                       " <span>one script feeds the next</span>")
+        + page.station("icons", "What each icon means",
+                       f'<ul class="legend-list">{legend}</ul>'))
 
 
 def quests():

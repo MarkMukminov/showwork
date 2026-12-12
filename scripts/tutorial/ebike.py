@@ -1,7 +1,7 @@
 """Tutorial: will the e-bike make it to class and back?
 
 A practice script for the Tutorial page. It has nothing to do with the team's
-real work. The physics is real. The bike shop and the friend are made up.
+real work. The physics is real. The bike shop and Sam, the friend, are made up.
 Run, from the showwork folder:  python3 run.py tutorial/ebike
 """
 import math
@@ -19,9 +19,6 @@ PHYSICS = Source(
 SHOP = Source(
     "Bike shop flyer (made up)",
     "An invented flyer for this tutorial. It is not a real document.")
-FRIEND = Source(
-    "A friend's ride (made up)",
-    "An invented ride report for this tutorial.")
 
 ROLL = Equation(
     "F_roll = C_r * m * g", "Rolling resistance of the tires", PHYSICS,
@@ -87,10 +84,13 @@ n = sheet.step(TRIPS, "n", "-", "Round trips on one charge",
 sheet.check(d, "Range vs. the bike shop flyer", 80, within=0.20, unit="km",
             source=SHOP, quote="Go up to 80 km on one charge!", level="warn",
             if_not="The flyer says “up to”, so a lower number is normal.")
-sheet.check(d, "Range vs. a friend's real ride", 50, within=0.20, unit="km",
-            source=FRIEND, quote="It died after 50 km.",
-            if_not="Likely cause: hills and red lights. This script assumes "
-                   "a flat road with no stops.")
+# ---- Added by Sam, two days later: a check against a real ride ----
+FRIEND = Source(
+    "Sam's ride (made up)",
+    "An invented ride report for this tutorial.")
+sheet.check(d, "Range vs. Sam's real ride", 50, within=0.20, unit="km",
+            source=FRIEND, quote="It died after 50 km.")
+# ---- End of Sam's change ----
 
 sheet.results(d, n, P)
 

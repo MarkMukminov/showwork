@@ -1,159 +1,405 @@
-// The guide on the Tutorial page: one task at a time, with a check mark
-// when the reader does it. It uses the globals of app.js.
+// The tutorial: a short story on the e-bike script, one step at a time.
+// You import your script, read your answer, and send it to a friend. Two days
+// later the friend says the range looks wrong, and you find out why.
+//
+// Each step dims the page, except the part to look at, and puts its words
+// beside that part. A thin bar at the top shows how far you are. The parts of
+// the page open one by one, as the story reaches them.
+// It uses the globals of app.js, store.js, and notes.js.
 'use strict';
 
 const PRACTICE_SCRIPT = 'tutorial/ebike';
+const PRACTICE_FILE = `scripts/${PRACTICE_SCRIPT}.py`;
+const TOUR_VERSION = 2;  // a save of an older tutorial starts over
 
-// official: true leaves test mode first, because sign-offs need official values.
-// page: the step happens on that page, not on the Tutorial page.
+const CHAPTERS = ['Your script', 'Two days later', 'Find out why', 'Wrap up'];
+
+// key: what the reader must do (tour.did). chapter: an index in CHAPTERS.
+// target: what the step points at (CSS selectors, the first one found wins).
+// unlock: the parts of the page (section ids) that open at this step.
+// free: there is nothing to do, so Next is the main button.
+// explore: no pointing until the reader asks for a hint.
+// official: leave test mode first. page: the step is on that page.
 const STEPS = [
-  {key: 'import', title: 'Import the e-bike script',
-    text: 'Click <b>Download ebike.py</b>. Drop the file in the box, and watch showwork read it. Then click <b>Open the page</b>.',
-    button: 'Show me', show: () => point('.steps-list a, #drop')},
-  {key: 'avatar', title: 'Claim your character', page: 'me',
-    text: 'Click a character, type your name, and click <b>Claim</b>. Then click <b>Next</b>.',
-    button: 'Show the characters', show: () => point('.roster')},
-  {key: 'math', title: 'Follow an answer back to its math',
-    text: 'In the picture under <b>Answers</b>, click a box. The step opens with its equation and source.',
-    show: () => point('.trace:not([hidden]) .map')},
-  {key: 'figures', title: 'Turn a 3D plot',
-    text: 'Under <b>Figures</b>, drag the blue surface to turn it. Point at it to read a number. Each figure has its table.',
-    show: () => point('#figures .plot3d canvas')},
-  {key: 'trial', title: 'Try another speed',
-    text: 'Change <b>Speed</b> from 20 to 30, then press Tab. This is test mode. The official values stay.',
-    show: () => point('input[data-ref="tutorial/ebike:v"]')},
-  {key: 'sweep', title: 'Sweep all the speeds at once',
-    text: 'Click <b>Run sweep</b>. For a 3D sweep, add another input and pick <b>a 3D surface</b>.',
-    show: () => point('.sweep [data-run]')},
-  {key: 'comment', title: 'Call something out', official: true,
-    text: 'Click <b>Comment</b> on the speed, and pick <b>Sus</b>. Point at any icon to see what it means.',
-    show: () => point('#in3 [data-comment]')},
-  {key: 'autosave', title: 'Test autosave', official: true,
-    text: 'Click <b>Comment</b> on gravity, and type a note. Do not save it. Click <b>Reload the page</b>. Then click <b>Comment</b> again. Your note is back.',
-    extra: {key: 'reload', label: 'Reload the page'}, show: () => point('#in2 [data-comment]')},
-  {key: 'judge', title: 'Judge the failed check', official: true,
-    text: 'The range does not match a real ride. Click <b>Accept anyway</b> and say why, or <b>Flag</b> a value.',
-    show: () => point('#s4 .check')},
-  {key: 'signoff', title: 'Sign off on a value', official: true,
-    text: 'Click <b>Sign off</b> on gravity, and type your name. Real sign-offs are always optional.',
-    show: () => point('#in2 [data-sign]')},
-  {key: 'trophy', title: 'Win a trophy',
-    text: 'Under <b>Practice quests</b>, click <b>Claim it</b>. Then click <b>I got it</b> and invent a result.',
-    show: () => point('#practice-quests .quest')},
-  {key: 'version', title: 'Make a new value official',
-    text: 'Change a number under <b>Try other values</b>. Then click <b>Make these official</b>.',
-    show: () => point('.testbar [data-replace], #trial .boxes')},
-  {key: 'report', title: 'Report a bug',
-    text: 'Under <b>Practice reports</b>, click <b>Report a bug</b>. You can post as yourself or as anonymous.',
-    show: () => point('#practice-reports [data-report]')},
-  {key: 'notes', title: 'Write notes for an AI',
-    text: 'Click <b>Notes</b> at the right edge. Type what you would change. Click <b>Copy all for an AI</b>. You get your notes, the team comments, and the code.',
-    button: 'Open the notes', show: () => { notes.set(true); point('#pad textarea'); }},
-  {key: 'end', title: 'That is everything',
-    text: 'On the real pages, your work saves by itself. The yellow <b>Share</b> button at the top sends it all to your team.',
-    show: () => point('#practice-map')},
+  // ---------------------------------------------------------------- 1
+  {key: 'import', chapter: 0, title: 'Import your e-bike script',
+    text: 'You wrote <b>ebike.py</b> to see if your e-bike gets you to class and back. ' +
+      'Download it, and drop it in the box. Watch showwork read it. Then click <b>Open the page</b>.',
+    target: ['.scan-done .acts', '.scan', '.steps-list', '#drop']},
+  {key: 'answer', chapter: 0, free: true, unlock: ['answers'], title: 'Read your answer',
+    text: 'One charge takes you about <b>73 km</b>. That is 4.5 round trips to class. ' +
+      'Each answer is a button.',
+    target: ['#answers .results']},
+  {key: 'math', chapter: 0, unlock: ['steps'], title: 'Where does 73 km come from?',
+    text: 'The map shows what feeds the range. Click a box. Its step opens with the equation and its source.',
+    target: ['.trace:not([hidden]) .map']},
+  {key: 'figures', chapter: 0, unlock: ['figures'], title: 'Turn a 3D plot',
+    text: 'Under <b>Figures</b>, drag the surface to turn it. Point at it to read a number. ' +
+      'Each figure has a table of its numbers.',
+    target: ['#figures .plot3d']},
+  {key: 'trial', chapter: 0, unlock: ['experiment'], title: 'Would a faster ride still make it?',
+    text: 'Change <b>Speed</b> from 20 to 30, and press Tab. Each answer moves. ' +
+      'This is test mode: the official values stay as they are.',
+    target: ['input[data-ref="tutorial/ebike:v"]']},
+  {key: 'send', chapter: 0, free: true, title: 'Send it to a friend',
+    text: 'Your page is done. On the real pages, the yellow <b>Share</b> button sends your work to ' +
+      'your team. Say that you sent this page to your friend Sam.',
+    next: 'Send it to Sam'},
+  // ---------------------------------------------------------------- 2
+  {key: 'friend', chapter: 1, free: true, official: true, unlock: ['summary', 'talk'],
+    title: 'Two days later, Sam writes back', next: 'Open my page'},
+  {key: 'callout', chapter: 1, title: 'Read what Sam left on your page',
+    text: 'The page now says that a check failed. Under it are Sam’s callouts. ' +
+      'Click <b>Sus</b> to jump to the range.',
+    target: ['#summary .callouts', '#summary']},
+  // ---------------------------------------------------------------- 3
+  {key: 'check', chapter: 2, explore: true, title: 'What did Sam’s check find?',
+    text: 'Sam’s check compares your range with a real ride. How far apart are they?',
+    hint: 'The red line at the top names the check. Click it, and read the numbers.',
+    target: ['#summary .verdict']},
+  {key: 'assume', chapter: 2, explore: true, free: true, title: 'Is the math wrong, or the picture?',
+    text: 'Each step computes what its equation says. So what does the script assume that a real ' +
+      'ride to class does not do?',
+    hint: 'Open a step and read its <b>Assumes</b> line. Then look at the last figure: the route.',
+    target: ['#figures .figure:last-of-type']},
+  {key: 'sweep', chapter: 2, explore: true, title: 'What would give 50 km?',
+    text: 'Sam got about 50 km. Which speed, mass, or tire factor would give that?',
+    hint: 'Open <b>Sweep</b>, keep the range as the answer, and click <b>Run sweep</b>. ' +
+      'For a 3D surface, add a second input.',
+    target: ['.sweep [data-run]', '#sweep']},
+  {key: 'reply', chapter: 2, explore: true, official: true, title: 'Answer Sam',
+    text: 'Write Sam a reply on the range. Before you save it, reload the page. Your text is not lost.',
+    hint: 'Open the range step, and click <b>Comment</b>. Type, then click <b>Reload the page</b>. ' +
+      'Click <b>Comment</b> again: your text is back. Now save it.',
+    extra: {key: 'reload', label: 'Reload the page'},
+    target: ['#walk #s4 [data-comment]', '#walk #s4']},
+  {key: 'judge', chapter: 2, explore: true, official: true, title: 'Decide about the failed check',
+    text: 'Is the script wrong, or is the check unfair for a flat-road model? Say so on the page.',
+    hint: 'Click <b>Accept anyway</b> on the check and give your reason. Or click <b>Flag</b> on a ' +
+      'value that you no longer trust.',
+    target: ['#walk #s4 .check', '#walk #s4']},
+  {key: 'quest', chapter: 2, explore: true, unlock: ['practice-quests'],
+    title: 'Measure a guess instead',
+    text: 'The rolling resistance is only a guess. The team can ask for a real number, and you can bring it.',
+    hint: 'Under <b>Practice quests</b>, click <b>Claim it</b>. Then click <b>I got it</b>, and invent ' +
+      'a coast-down result.',
+    target: ['#practice-quests .quest', '#practice-quests']},
+  {key: 'version', chapter: 2, explore: true, unlock: ['versions'], title: 'Make your number official',
+    text: 'Put your measured number in the script, and replace the official values.',
+    hint: 'Click <b>Try it in the script</b> on your result, or change a number under ' +
+      '<b>Try other values</b>. Then click <b>Make these official</b>.',
+    target: ['.testbar [data-replace]', '#practice-quests [data-try]', '#trial']},
+  {key: 'signoff', chapter: 2, explore: true, official: true, title: 'Sign off on what you checked',
+    text: 'You checked gravity yourself. Put your name on it. Sign-offs are always optional.',
+    hint: 'Open gravity under <b>Starting values</b>, and click <b>Sign off</b>.',
+    target: ['#walk #in2 [data-sign]', '#walk #in2']},
+  {key: 'notes', chapter: 2, title: 'Write what the script needs',
+    text: 'The next fix is for the code: hills and stops. Write it in <b>Notes</b>. ' +
+      'Then click <b>Copy all for an AI</b>. You get your notes, the comments, and the code.',
+    target: ['#pad textarea', '#pad'], show: () => notes.set(true)},
+  {key: 'report', chapter: 2, unlock: ['practice-reports'], title: 'Report a bug in showwork',
+    text: 'If showwork itself does something wrong, click <b>Report a bug</b>. ' +
+      'You can post as yourself or as anonymous.',
+    target: ['#practice-reports [data-report]']},
+  // ---------------------------------------------------------------- 4
+  {key: 'avatar', chapter: 3, page: 'me', title: 'Last: claim your character',
+    text: 'Your name and character show on each comment and sign-off. Click a character, type ' +
+      'your name, and click <b>Claim</b>.',
+    target: ['.roster']},
+  {key: 'end', chapter: 3, free: true, unlock: ['data', 'practice-map', 'icons'], title: 'That is the whole loop',
+    text: 'You ran a script, shared it, got checked, found out why, and fixed it. On the real ' +
+      'pages your work saves by itself, and the yellow <b>Share</b> button sends it to your team. ' +
+      'At the bottom: how scripts feed each other, and what each icon means.',
+    target: ['#practice-map']},
 ];
 
 // Which step a save belongs to.
-const SAVES = {flag: 'judge', accept: 'judge', found: 'trophy'};
+const SAVES = {flag: 'judge', accept: 'judge', found: 'quest', comment: 'reply'};
 
-// Open everything around an element, scroll to it, and make it blink.
-function point(selector) {
-  const el = document.querySelector(selector);
-  if (!el) return;
-  for (let d = el; d; d = d.parentElement)
-    if (d.tagName === 'DETAILS') d.open = true;
-  el.scrollIntoView({behavior: 'smooth', block: 'center'});
-  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+// The parts of a page that the tutorial opens one by one. Others always show.
+const STAGED = new Set(STEPS.flatMap(s => s.unlock || []));
+
+// ---------------------------------------------------------------- the script on disk
+
+// Before Sam's change, the reader's copy of the script has no check from Sam.
+let written = null;
+function storyFiles() {
+  const full = fromTeam.get(PRACTICE_FILE);
+  if (full === undefined || typeof site === 'undefined' || !site) return;
+  const want = tour.friendHere() ? full : site.first_version(full);
+  if (want !== written) {
+    writeFile(PRACTICE_FILE, want);
+    written = want;
+  }
 }
 
+// ---------------------------------------------------------------- where to point
+
+function visible(el) {
+  if (!el || !el.isConnected || el.closest('[hidden]')) return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 || r.height > 0;
+}
+
+function findTarget(step) {
+  for (const selector of step.target || []) {
+    const el = [...document.querySelectorAll(selector)].find(visible);
+    if (el) return el;
+  }
+  return null;
+}
+
+// Open everything around an element, and scroll to it.
+function bringIntoView(el) {
+  for (let d = el; d; d = d.parentElement)
+    if (d.tagName === 'DETAILS') d.open = true;
+  const r = el.getBoundingClientRect();
+  if (r.top < 70 || r.bottom > innerHeight - 40)
+    el.scrollIntoView({behavior: 'smooth', block: r.height > innerHeight * 0.6 ? 'start' : 'center'});
+}
+
+// ---------------------------------------------------------------- the guide
+
 const tour = {
-  at: Math.min(store.read(TOUR, {}).at || 0, STEPS.length - 1),
-  done: new Set(store.read(TOUR, {}).done || []),
-  closed: !!store.read(TOUR, {}).closed,
-  box: null,
+  at: 0,
+  done: new Set(),
+  closed: false,
+  all: false,        // the reader asked to see the whole page
+  hinted: false,     // the reader asked for a hint on this step
   page: '',
+  card: null, spot: null, bar: null,
+
+  load() {
+    const saved = store.read(TOUR, {});
+    if (saved.v !== TOUR_VERSION) return;
+    this.at = Math.max(0, Math.min(saved.at || 0, STEPS.length - 1));
+    this.done = new Set(saved.done || []);
+    this.closed = !!saved.closed;
+    this.all = !!saved.all;
+  },
+
+  save() {
+    store.write(TOUR, {v: TOUR_VERSION, at: this.at, done: [...this.done],
+      closed: this.closed, all: this.all});
+  },
+
+  step() { return STEPS[this.at]; },
+  friendHere() { return this.step().chapter >= 1; },
+  last() { return this.at === STEPS.length - 1; },
+
+  build() {
+    this.card = document.createElement('div');
+    this.card.className = 'coach';
+    this.card.onclick = e => this.click(e.target.closest('[data-tour]')?.dataset.tour);
+    this.spot = document.createElement('div');
+    this.spot.className = 'spot';
+    this.spot.hidden = true;
+    this.bar = document.createElement('div');
+    this.bar.className = 'tour-bar';
+    this.bar.innerHTML = CHAPTERS.map(() => '<span><i></i></span>').join('');
+    document.body.append(this.spot, this.card, this.bar);
+    addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !dialog.open && this.here() && !this.closed) this.click('close');
+    });
+    requestAnimationFrame(() => this.frame());
+  },
+
+  here() {
+    return this.page === 'tutorial' || this.page === this.step().page;
+  },
 
   // Call on each page change.
   place(page) {
     this.page = page;
-    if (!this.box) {
+    if (!this.card) {
       if (page !== 'tutorial') return;
-      this.box = document.createElement('div');
-      this.box.onclick = e => this.click(e.target.closest('button')?.dataset.tour);
-      document.body.append(this.box);
+      this.build();
     }
     if (me) this.done.add('avatar');
+    this.apply();
     this.draw();
+  },
+
+  // Show the parts of the page that the story reached. Hide the rest.
+  apply() {
+    if (!onTutorial()) return;
+    const open = new Set();
+    for (const s of STEPS.slice(0, this.at + 1)) for (const id of s.unlock || []) open.add(id);
+    for (const part of view.querySelectorAll('section.stn')) {
+      const shut = !this.all && STAGED.has(part.id) && !open.has(part.id);
+      part.hidden = shut;
+      part.toggleAttribute('data-later', shut);
+    }
+    rail.draw();
   },
 
   click(what) {
     if (what === 'next') this.move(1);
     else if (what === 'back') this.move(-1);
     else if (what === 'show') this.show();
+    else if (what === 'hint') { this.hinted = true; this.draw(); this.show(); }
     else if (what === 'reload') location.reload();
+    else if (what === 'all') { this.all = !this.all; this.apply(); this.draw(); }
     else if (what === 'close' || what === 'open') {
       this.closed = what === 'close';
       this.draw();
     }
   },
 
+  // Go to the page of the step, and point at its target.
   show() {
-    const step = STEPS[this.at];
+    const step = this.step();
     const target = `#/${step.page || 'tutorial'}`;
+    const go = () => {
+      step.show?.();
+      const el = findTarget(step);
+      if (el) bringIntoView(el);
+    };
     if (location.hash !== target) {
       location.hash = target;
-      setTimeout(step.show, 400);
-    } else step.show();
+      setTimeout(go, 400);
+    } else setTimeout(go, 30);
   },
 
   move(by) {
-    // Skip on the first step loads a ready copy of the e-bike script.
-    if (by > 0 && STEPS[this.at].key === 'import') store.write(IMPORTED, true);
+    const before = this.step();
+    // Moving on from the first step brings in a copy of the script.
+    if (by > 0 && before.key === 'import') store.write(IMPORTED, true);
     this.at = Math.max(0, Math.min(STEPS.length - 1, this.at + by));
-    const step = STEPS[this.at];
+    this.hinted = false;
+    const step = this.step();
+    if (this.last()) this.all = true;
     const target = `#/${step.page || 'tutorial'}`;
     const away = location.hash !== target;
+    // Sam's change comes in with chapter 2, and goes out again on Back.
+    let again = (before.chapter >= 1) !== (step.chapter >= 1) || !!view.querySelector('#drop, .scan');
     if (step.official && trial[PRACTICE_SCRIPT]) {
       delete trial[PRACTICE_SCRIPT];
-      if (!away) redraw();
+      again = true;
     }
-    this.draw();
+    this.save();
     if (away) location.hash = target;
-    setTimeout(() => this.show(), away ? 400 : 50);
+    else if (again && onTutorial()) {
+      redraw();
+      this.apply();
+    } else this.apply();
+    this.draw();
+    if (step.target && (!step.explore || this.hinted)) this.show();
+    else if (!away) scrollTo({top: 0, behavior: 'smooth'});
   },
 
   // The reader did something. key: a step name, or the type of a save.
   did(key) {
     this.done.add(SAVES[key] || key);
-    if (this.box) this.draw();
+    this.save();
+    if (this.card) this.draw();
+  },
+
+  // The words of the friend step: Sam's message, and Sam's change to the code.
+  friendText() {
+    const full = fromTeam.get(PRACTICE_FILE) || '';
+    let change = '';
+    try { change = site.sams_change(full); } catch { /* only the message */ }
+    return '<div class="sam"><div class="sam-msg">' + site.face_of('Sam') +
+      '<p><b>Sam:</b> I rode your bike to class all week. The battery died after about 50 km, ' +
+      'not 73. Something looks sus. I added a check to your script and left notes on your page.</p></div>' +
+      (change ? '<p class="cite">Sam’s change to ebike.py:</p>' +
+        `<pre class="sam-code">${esc(change)}</pre>` : '') + '</div>';
   },
 
   draw() {
-    store.write(TOUR, {at: this.at, done: [...this.done], closed: this.closed});
-    const here = this.page === 'tutorial' || this.page === STEPS[this.at].page;
-    this.box.hidden = !here;
-    this.box.className = this.closed ? 'coach small' : 'coach';
+    if (!this.card) return;
+    this.save();
+    const here = this.here();
+    const step = this.step();
+    this.card.hidden = !here;
+    this.bar.hidden = !here;
     document.body.classList.toggle('touring', here && !this.closed);
+
+    // The bar at the top: one part for each chapter.
+    const parts = this.bar.querySelectorAll('i');
+    CHAPTERS.forEach((_, c) => {
+      const all = STEPS.map((s, i) => [s, i]).filter(([s]) => s.chapter === c);
+      const gone = all.filter(([s, i]) => i < this.at || (i === this.at && this.done.has(s.key))).length;
+      parts[c].style.width = `${100 * gone / all.length}%`;
+      parts[c].parentElement.classList.toggle('now', c === step.chapter);
+    });
+
     if (this.closed) {
-      this.box.innerHTML = '<button data-tour="open">Show the guide</button>';
+      this.card.className = 'coach small';
+      this.card.innerHTML = '<button data-tour="open">Show the guide</button>';
       return;
     }
-    const step = STEPS[this.at];
-    const last = this.at === STEPS.length - 1;
     const done = this.done.has(step.key);
-    const pips = STEPS.slice(0, -1).map((s, i) =>
-      `<i class="${this.done.has(s.key) ? 'done' : ''}${i === this.at ? ' now' : ''}"></i>`).join('');
-    this.box.innerHTML =
-      `<div class="count">Step ${this.at + 1} of ${STEPS.length}<span class="pips">${pips}</span>` +
-      '<button data-tour="close">Hide</button></div>' +
-      `<b>${step.title}${done ? ' <span class="yes">✓ Done</span>' : ''}</b><p>${step.text}</p>` +
+    const ready = done || step.free;
+    const pointing = step.target && (!step.explore || this.hinted);
+    const words = step.key === 'friend' ? this.friendText() : `<p>${step.text}</p>`;
+    const hint = step.hint && this.hinted ? `<p class="hint"><b>Hint:</b> ${step.hint}</p>` : '';
+    const next = this.last() ? '<a class="button primary" href="#/">Open the real scripts</a>'
+      : `<button data-tour="next"${ready ? ' class="primary"' : ''}>${ready ? (step.next || 'Next') : 'Skip'}</button>`;
+    this.card.className = 'coach' + (this.card.classList.contains('beside') ? ' beside' : '');
+    this.card.innerHTML =
+      `<div class="count"><span>Chapter ${step.chapter + 1} of ${CHAPTERS.length} · ${CHAPTERS[step.chapter]}</span>` +
+      `<span class="n">${this.at + 1} / ${STEPS.length}</span>` +
+      '<button data-tour="close" data-tip="Hide the guide. Esc does the same.">Hide</button></div>' +
+      `<b class="title">${step.title}${done ? ' <span class="yes">✓ Done</span>' : ''}</b>${words}${hint}` +
       '<div class="acts">' +
       (this.at ? '<button data-tour="back">Back</button>' : '') +
-      (last ? '<a class="button primary" href="#/">Open the real scripts</a>'
-        : `<button data-tour="show">${step.button || 'Show me'}</button>` +
-          (step.extra ? `<button data-tour="${step.extra.key}">${step.extra.label}</button>` : '') +
-          `<button data-tour="next"${done ? ' class="primary"' : ''}>${done ? 'Next' : 'Skip'}</button>`) +
-      '</div>';
+      (step.hint && !this.hinted ? '<button data-tour="hint">Need a hint?</button>' : '') +
+      (pointing ? '<button data-tour="show">Show me</button>' : '') +
+      (step.extra ? `<button data-tour="${step.extra.key}">${step.extra.label}</button>` : '') +
+      next + '</div>' +
+      (this.page === 'tutorial' && !this.last()
+        ? `<button class="tour-all" data-tour="all">${this.all ? 'Hide the parts that come later' : 'Show the whole page'}</button>` : '');
+  },
+
+  // Each frame: dim the page around the target, and put the card beside it.
+  frame() {
+    requestAnimationFrame(() => this.frame());
+    const card = this.card;
+    if (card.hidden || this.closed || dialog.open) {
+      this.spot.hidden = true;
+      card.classList.remove('beside');
+      card.style.left = card.style.top = '';
+      return;
+    }
+    const step = this.step();
+    const el = (!step.explore || this.hinted) && findTarget(step);
+    const r = el && el.getBoundingClientRect();
+    const seen = r && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+    this.spot.hidden = !seen;
+    if (!seen) {
+      card.classList.remove('beside');
+      card.style.left = card.style.top = '';
+      return;
+    }
+    const pad = 6;
+    Object.assign(this.spot.style, {left: `${r.left - pad}px`, top: `${r.top - pad}px`,
+      width: `${r.width + 2 * pad}px`, height: `${r.height + 2 * pad}px`});
+    // Right, left, below, above. If none fits, the card stays at the bottom.
+    const w = card.offsetWidth, h = card.offsetHeight, m = 16, top = 12;
+    const clampX = x => Math.max(m, Math.min(x, innerWidth - w - m));
+    const clampY = y => Math.max(top + m, Math.min(y, innerHeight - h - m));
+    const spots = [
+      [r.right + pad + m, clampY(r.top), r.right + pad + m + w <= innerWidth - m],
+      [r.left - pad - m - w, clampY(r.top), r.left - pad - m - w >= m],
+      [clampX(r.left), r.bottom + pad + m, r.bottom + pad + m + h <= innerHeight - m],
+      [clampX(r.left), r.top - pad - m - h, r.top - pad - m - h >= top + m],
+    ];
+    const fit = spots.find(s => s[2]);
+    card.classList.toggle('beside', !!fit);
+    if (fit) {
+      card.style.left = `${Math.round(fit[0])}px`;
+      card.style.top = `${Math.round(fit[1])}px`;
+    } else card.style.left = card.style.top = '';
   },
 };
+
+tour.load();
+
+// Clicks that finish a step, with no save behind them.
+document.addEventListener('click', e => {
+  if (!onTutorial()) return;
+  if (e.target.closest('#summary .callouts .chip')) tour.did('callout');
+  if (e.target.closest('#summary .verdict li')) tour.did('check');
+});
