@@ -449,6 +449,9 @@ def input_row(v, sheet, script, web):
                  if web else esc(other.title))
         evidence = (f"<p><b>From another script:</b> {title}, {step} "
                     f"({esc(v.link.label.lower())}).</p>")
+        if v.web_link:
+            evidence += (f'<p class="cite">The script itself says {esc(v.scripted)} '
+                         f"{esc(unit)}.</p>")
     elif v.source:
         evidence = (f"<p>{source_line(v.source)}</p>{quotation(v.quote)}"
                     f"{citation(v.source)}")
@@ -460,6 +463,7 @@ def input_row(v, sheet, script, web):
     problems = "".join(check_card(c, v, web) for c in v.checks if not c.ok)
     used = ", ".join(link(u, f"step {u.number}") for u in unique(v.used_by))
     tag = "" if v.source or v.link else " ours"
+    manage = value_actions(v) if web and not sheet.id.startswith("tutorial/") else ""
     changed = ('<em class="tag test">test</em>' if v.trial else
                '<em class="tag">changed</em>' if v.replaced else "")
     status = v.status
@@ -477,9 +481,52 @@ def input_row(v, sheet, script, web):
     {bounds}{evidence}
     <p><b>Goes into:</b> {used or "no step"}</p>
     <p class="cite">{esc(script)}, line {v.line}</p>
+    {manage}
     {team(sheet, v.symbol, v.label, web, v)}
   </div>
 </details>"""
+
+
+def value_actions(v):
+    """The buttons that link a starting value, or move it in the list."""
+    key = esc(v.symbol)
+    buttons = ""
+    if v.web_link or v.broken_link:
+        buttons += (f'<button class="small" data-link="{key}">Change the link…</button>'
+                    f'<button class="small" data-unlink="{key}">Remove the link</button>')
+    elif v.link:
+        return '<p class="cite">The code makes this link.</p>'
+    else:
+        buttons += (f'<button class="small" data-link="{key}">Take this from another '
+                    "script…</button>")
+    if not v.link:
+        standard = v.group == "standard"
+        words = "Move to judgment calls" if standard else "Move to standard values"
+        buttons += (f'<button class="small" data-sort="{key}" '
+                    f'data-trivial="{"" if standard else "1"}">{words}</button>')
+    return f'<div class="acts manage">{buttons}</div>'
+
+
+def input_list(sheet, script, web):
+    """The starting values: the ones that the team tunes, then the standard ones."""
+    groups = sheet.sorted_inputs()
+
+    def rows(values):
+        return "".join(input_row(v, sheet, script, web) for v in values)
+
+    def heading(words, hint, values):
+        return (f'<h4 class="sortline">{words} <span>{hint}</span></h4>{rows(values)}'
+                if values else "")
+
+    standard = groups["standard"]
+    out = (heading("Judgment calls", "we choose or tune these", groups["judgment"])
+           + heading("From other scripts", "another page computes these", groups["linked"]))
+    if standard:
+        out += ('<details class="standard" id="standard-inputs"><summary>'
+                f'<span class="chev">›</span> Standard values · {len(standard)} '
+                '<span class="q">constants, properties, and measured facts</span>'
+                f"</summary>{rows(standard)}</details>")
+    return out
 
 
 def station(key, title, inside, hint=""):
@@ -506,7 +553,7 @@ def group(key, number, title, question, side, rows, marks=""):
 
 # ---------------------------------------------------------------- top of page
 
-def header(sheet, script):
+def header(sheet, script, web=False):
     if sheet.versions:
         last = sheet.versions[-1]
         who = f" by {last['name']}" if last.get("name") else ""
@@ -514,9 +561,11 @@ def header(sheet, script):
                    f"changed {last.get('date', '')}{who}")
     else:
         version = "Official values, version 1"
+    get = (' <button class="small" data-download="">Download script</button>'
+           if web else "")
     return (f'<header><h1>{esc(sheet.title)}</h1>'
             f'<p class="sub">{esc(sheet.subtitle)}</p>'
-            f'<p class="cite">{esc(script)} · {esc(version)}</p></header>')
+            f'<p class="cite">{esc(script)} · {esc(version)}{get}</p></header>')
 
 
 def test_bar(sheet):
@@ -768,21 +817,33 @@ def tool(key, title, hint, inside):
 
 def trial_boxes(sheet):
     """One number box for each starting value, in this script and earlier ones."""
-    parts, last = [], None
     inputs = sheet.all_inputs()
     chained = any(v.sheet is not sheet for v in inputs)
-    for v in inputs:
-        if chained and v.sheet is not last:
-            parts.append(f"<h4>{esc(v.sheet.title)}</h4>")
-            last = v.sheet
-        official = v.official if v.trial else v.given
-        parts.append(
-            f'<label class="{"changed" if v.trial else ""}">'
-            f'<span>{sym(v)} {esc(v.label)}</span>'
-            f'<input type="number" step="any" data-ref="{esc(v.ref)}" '
-            f'value="{esc(v.given)}" data-official="{esc(official)}">'
-            f'<i>{esc(v.unit_text)}</i></label>')
-    return "".join(parts)
+
+    def boxes(values):
+        parts, last = [], None
+        for v in sorted(values, key=lambda v: v.sheet is not sheet):
+            if chained and v.sheet is not last:
+                parts.append(f"<h4>{esc(v.sheet.title)}</h4>")
+                last = v.sheet
+            official = v.official if v.trial else v.given
+            parts.append(
+                f'<label class="{"changed" if v.trial else ""}">'
+                f'<span>{sym(v)} {esc(v.label)}</span>'
+                f'<input type="number" step="any" data-ref="{esc(v.ref)}" '
+                f'value="{esc(v.given)}" data-official="{esc(official)}">'
+                f'<i>{esc(v.unit_text)}</i></label>')
+        return "".join(parts)
+
+    tuned = [v for v in inputs if v.group == "judgment"]
+    standard = [v for v in inputs if v.group != "judgment"]
+    out = boxes(tuned)
+    if standard:
+        out += ('<details class="standard" id="standard-trials"'
+                + (" open" if any(v.trial for v in standard) else "")
+                + f'><summary><span class="chev">›</span> Standard values · '
+                f"{len(standard)}</summary>{boxes(standard)}</details>")
+    return out
 
 
 def sweep_controls(sheet):
@@ -799,7 +860,7 @@ def sweep_controls(sheet):
                        for v in values)
 
     choices = []
-    for v in sheet.all_inputs():
+    for v in sorted(sheet.all_inputs(), key=lambda v: v.group != "judgment"):
         if v.bounds:
             low, high = v.bounds
         elif v.given:
@@ -880,7 +941,8 @@ def all_numbers(sheet):
         "<tr>" + cell(v.symbol) + cell(v.label)
         + cell(v.number_text, f"{v.shown:.12g}", True) + cell(v.unit_text)
         + cell(how_we_know(v)) + cell(checks.get(v.status, "")) + "</tr>"
-        for v in sheet.values)
+        for v in [v for group in sheet.sorted_inputs().values() for v in group]
+        + sheet.steps)
     table = ('<div class="data"><div class="data-scroll"><table><thead><tr>'
              + "".join(f"<th>{h}</th>" for h in head)
              + f"</tr></thead><tbody>{rows}</tbody></table></div>"
@@ -946,15 +1008,15 @@ def past_versions(sheet):
 def body(sheet, script, web=False, official=None):
     """The page of one script, without the <html> around it."""
     inputs = sheet.inputs
-    ours = sum(not v.source and not v.link for v in inputs)
+    tuned = sum(v.group == "judgment" for v in inputs)
     linked = sum(bool(v.link) for v in inputs)
-    side = f"{many(len(inputs), 'value')}, {ours} our choice"
+    side = f"{many(len(inputs), 'value')}, {many(tuned, 'judgment call')}"
     if linked:
         side += f", {linked} from another script"
     groups = [group(
         "inputs", "0", "Starting values",
-        "What did we look up, choose, or take from another script?", side,
-        "".join(input_row(v, sheet, script, web) for v in inputs))]
+        "What did we choose, take from another script, or look up?", side,
+        input_list(sheet, script, web))]
     for i, section in enumerate(sheet.sections, 1):
         keys = [v for v in section.steps if v.key_result] or section.steps[-1:]
         worst = ("fail" if any(is_bad(v) for v in section.steps)
@@ -997,7 +1059,7 @@ def body(sheet, script, web=False, official=None):
     if talk:
         talk = station("talk", "Comments on this script", talk)
 
-    return (header(sheet, script) + legacy_note(sheet)
+    return (header(sheet, script, web) + legacy_note(sheet)
             + (test_bar(sheet) if web else "")
             + '<section class="stn" id="summary" data-title="Checks and callouts">'
             + verdict(sheet) + "</section>"

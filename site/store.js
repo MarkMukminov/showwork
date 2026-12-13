@@ -133,7 +133,8 @@ function send(result) {
     saveTrial();
   }
   if (dialog.open) dialog.close();
-  refresh();
+  if (record.type === 'upload') route();  // a new file can change each part
+  else refresh();
   tour.did(record.type);
   if (!practice) toast('Saved on this computer. <a href="#/share">Share it with your team</a>');
 }
@@ -168,26 +169,42 @@ const bundleOf = items => JSON.stringify(
   {type: 'bundle', records: items.flatMap(i => recordsIn(i.content))}, null, 1) + '\n';
 
 // All new records go in one file, so one commit shares everything.
-function shareAll() {
+async function shareAll() {
   const records = outbox().filter(i => i.path.startsWith('records/'));
   if (!records.length) return;
   const one = records.length === 1;
-  openGitHub(one ? records[0].path : `records/inbox/${stamp()}-bundle.json`,
-    one ? records[0].content : bundleOf(records));
-  setOutbox(outbox().map(i => i.path.startsWith('records/') ? {...i, sent: Date.now()} : i));
+  await shareTo(one ? records[0].path : `records/inbox/${stamp()}-bundle.json`,
+    one ? records[0].content : bundleOf(records), records.map(i => i.path));
+}
+
+// With a key, the website saves. Without one, GitHub opens with the file.
+async function shareTo(path, content, paths) {
+  const mark = () => setOutbox(outbox().map(i => paths.includes(i.path) ? {...i, sent: Date.now()} : i));
+  if (!gitHubKey()) {
+    openGitHub(path, content);
+    mark();
+    return showShare();
+  }
+  for (const button of view.querySelectorAll('[data-share-all], [data-share-file]')) button.disabled = true;
+  try {
+    await commitFile(path, content);
+  } catch (err) {
+    tell('Not saved', why(err));
+    return showShare();
+  }
+  mark();
   showShare();
+  toast('Saved. Your team sees it in about 1 minute.');
+  setTimeout(() => lookForNews(), 80000);
 }
 
 function shareFile(path) {
   const item = outbox().find(i => i.path === path);
-  if (!item) return;
-  openGitHub(path, item.content);
-  setOutbox(outbox().map(i => i.path === path ? {...i, sent: Date.now()} : i));
-  showShare();
+  if (item) shareTo(path, item.content, [path]);
 }
 
-function saveAsFile(name, text) {
-  const url = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
+function saveAsFile(name, text, type = 'application/json') {
+  const url = URL.createObjectURL(new Blob([text], {type}));
   const a = Object.assign(document.createElement('a'), {href: url, download: name});
   document.body.append(a);
   a.click();
@@ -220,12 +237,14 @@ async function loadWork(file) {
     if (!r?.id || !/^[\w-]+$/.test(r.id) || have.has(r.id)) continue;
     const path = `records/inbox/${r.id}-${String(r.type).replace(/\W/g, '')}.json`;
     const content = JSON.stringify(r, null, 1) + '\n';
+    await loadNeeds(path, content);
     writeFile(path, content);
     keep(path, content);
     added++;
   }
   for (const [path, text] of Object.entries(data.scripts || {})) {
     if (!isScriptPath(path) || typeof text !== 'string') continue;
+    await loadNeeds(path, text);
     writeFile(path, text);
     keep(path, text);
     added++;
@@ -242,13 +261,16 @@ const isScriptPath = path =>
 const WORDS = {signoff: 'Sign-off', comment: 'Comment', flag: 'Flag', accept: 'Accepted check',
   close: 'Closed an item', version: 'New official values', quest: 'New quest',
   claim: 'Quest claim', found: 'Quest result', person: 'Character claim',
-  report: 'Bug or request', fix: 'Report update'};
+  report: 'Bug or request', fix: 'Report update', upload: 'Script file',
+  link: 'Link between scripts', status: 'Page',
+  mark: 'Value moved in the list'};
 
 function describe(item) {
   if (item.path.startsWith('scripts/'))
     return `<b>Script file</b> ${esc(item.path)}`;
   return recordsIn(item.content).map(r => {
-    const about = [r.label || r.title || r.item, r.script, r.name].filter(Boolean);
+    const state = r.state === 'active' ? 'restored' : r.state;
+    const about = [r.label || r.title || r.item, state, r.script, r.name].filter(Boolean);
     const more = r.text || r.reason || r.note || '';
     return `<b>${esc(WORDS[r.type] || r.type)}</b> ${esc(about.join(' · '))}` +
       (more ? `<span class="cite">${esc(String(more).slice(0, 140))}</span>` : '');
@@ -268,8 +290,10 @@ function showShare() {
     '<div class="acts">' +
     (records.length ? `<button class="primary" data-share-all>Share ${records.length === 1 ? 'it' : `all ${records.length}`} with the team</button>` : '') +
     (items.length ? '<button data-check-team>Check if it arrived</button>' : '') + '</div>' +
+    keySection() +
     '<h2>No GitHub account?</h2>' +
-    '<p>Send a file to a teammate who has one. They load it here and share it.</p>' +
+    '<p>Send a file to a teammate who has one. They load it here and share it. ' +
+    'A file can hold code, so load files only from people that you trust.</p>' +
     '<div class="acts">' + (items.length ? '<button data-download-work>Download my changes</button>' : '') +
     '<label class="button">Load a teammate\'s file<input type="file" accept=".json" data-load-work hidden></label></div>';
 }
@@ -305,6 +329,8 @@ async function lookForNews(asked = false) {
     const paths = (await teamList()).filter(p => !fromTeam.has(p) || p.startsWith('scripts/'));
     const texts = await Promise.all(paths.map(get));
     const mine = new Set(outbox().map(i => i.path));
+    for (const [i, path] of paths.entries())
+      if (fromTeam.get(path) !== texts[i]) await loadNeeds(path, texts[i]);
     paths.forEach((path, i) => {
       if (fromTeam.get(path) === texts[i]) return;
       fromTeam.set(path, texts[i]);

@@ -21,6 +21,11 @@ A team website that shows the math of each calculation script: each step, each e
 | Get a missing value | Click **Quests**. Claim one, get the value, and sign off to earn a trophy. |
 | See how scripts connect | Click **Map**. |
 | Import a script | Click **Import code**. Drop a file, or click **Scan it** next to a script in the library. showwork shows each number, source, equation, and check that it finds. |
+| Download a script | Open its page. Click **Download script** under the title. |
+| Upload a new version | Open the page. Click **Upload a new version**. Pick the file, or edit the code there. |
+| Link two scripts | Open a starting value and click **Take this from another script**. Or click **Map**, then **Link two scripts**. |
+| Archive or delete a page | Open the page. Click **Archive** or **Delete**. The home page lists both, with **Restore**. |
+| See the guesses first | Open **Starting values**. **Judgment calls** come first. **Standard values** stay closed at the bottom. |
 | Look at a plot or a table | Open a script and find **Figures**. Drag a 3D plot to turn it. Click **Show the numbers** to see the table. |
 | Know where you are on a page | Each part of a page is a numbered **station**: 1 Answers, 2 Figures, 3 Experiment, and so on. The map on the left lists them, marks the one you are reading, and jumps to one when you click it. It has three forms. Over 1240 px wide, it shows the full list. From 920 to 1240 px, it shows numbers, and the list opens when you point at it. Under 920 px, a **Parts** tab at the left edge opens the list. |
 | Write notes for an AI | Click **Notes** at the right edge. It stays there as you scroll. Type what must change. Click **Copy all for an AI** to copy your notes, the team comments, and the code. |
@@ -41,6 +46,16 @@ The website has no server. Your work stays safe on your computer first, and goes
 The **Notes** pad saves on this computer too. It has one page of notes for each script. It is not shared.
 
 The **Share** page also lets you download your work as one file, and load it on another computer.
+
+### One-click save
+
+Without a key, **Share** opens GitHub and you click **Commit changes** there. With a key, **Share** saves from the website.
+
+1. Open **Share**, then **How to make the key**.
+2. Make the key on GitHub. The repository owner uses a fine-grained token for this repository only, with **Contents: Read and write**. A teammate needs a classic token with `public_repo`, which can write to all of that person's public repositories.
+3. Paste the key and click **Use this key**.
+
+The key stays in the browser. The scripts of the site run in the same browser, so a bad script could read it. Other websites under the same `github.io` name could read it too. Click **Forget the key** on a computer that other people use.
 
 Only people that you invite to the repository can commit to it. Anyone can read the website. A report can show **Anonymous**, but the GitHub history still shows which account saved the file.
 
@@ -75,6 +90,8 @@ You get a trophy for the method: MythBuster (test), Neo (simulation), Indiana Jo
 
 Use **Import code** on the website, or put a `.py` file in a folder inside `scripts/` and push it with git. The website lists it by itself.
 
+**Upload a new version** keeps the page address, links, comments, and place. The website does not edit the file in `scripts/`. It saves the new code as a record, and the page runs that code. **File versions** at the bottom of the page lists each version, to download or to use again. An upload is refused if it drops a value that another page takes. If someone later changes the file with git, the file wins.
+
 There are three ways to bring in code:
 
 | Your code | What to do | AI needed? |
@@ -93,7 +110,9 @@ To practice, download `scripts/tutorial/ebike.py` (or use the links on **Import 
 
 Read the AI result yourself, and compare each quote with its source. `scripts/tutorial/old_charger.py` is an example of an old script with a template.
 
-To change a script, click **Edit on GitHub** on its page.
+### Which values come first
+
+The page lists **judgment calls** before **standard values**. A value is standard if it has a source and no `bounds`, or if it is a known constant such as gravity. All other values are judgment calls. A failed check or a flag always moves a value to the top. To decide in the script, pass `trivial=True` or `trivial=False` to `sheet.input`. On the website, open the value and click **Move to standard values** or **Move to judgment calls**.
 
 ## Figures and tables
 
@@ -121,6 +140,8 @@ mdot = sheet.use("rde_chamber", "mdot", why="The chamber sets the flow.")
 ```
 
 If the first script fails a check on that number, the second script shows the failure too. `scripts/rde/test_burn.py` is an example.
+
+You can also make a link on the website, with no code change. Both values must have the same unit, and the website refuses a loop. A page that other pages use cannot be deleted, but you can archive it.
 
 ## Run it on your computer
 
@@ -177,6 +198,7 @@ For the right column, use checks (`sheet.check`) and sign-offs by people.
 | `site/legend.js` | The map of a page's parts, on the left. |
 | `showwork_site.py` | Home page, map, sweeps, scan, and saves. |
 | `site/store.js` | Keeps your work on your computer, and shares it. |
+| `site/manage.js` | Download, new versions, links, archive, delete, and the GitHub key. |
 | `site/import.js`, `site/guide.js` | The **Import code** and **AI guide** pages. |
 | `site/notes.js`, `showwork_notes.py` | The notepad, and the text that it copies for an AI. |
 | `index.html`, `site/`, `files.json` | The website. |

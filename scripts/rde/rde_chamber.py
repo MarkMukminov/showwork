@@ -153,7 +153,8 @@ gamma = sheet.input("gamma", 1.4, "-", "Heat capacity ratio",
                     why="The team note says to use the value of the "
                         "reactants.",
                     source=TEAM,
-                    quote="γ: from reactants (f.e. two atom gas 1.4)")
+                    quote="γ: from reactants (f.e. two atom gas 1.4)",
+                    trivial=False)
 T_0 = sheet.input("T_0", 298.15, "K", "Fresh gas temperature",
                   why="Our assumption: room temperature.")
 p_0 = sheet.input("p_0", 101.325, "kPa", "Fresh gas pressure",

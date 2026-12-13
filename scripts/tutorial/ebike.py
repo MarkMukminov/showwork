@@ -39,7 +39,7 @@ E = sheet.input("E", 500, "Wh", "Battery energy",
                 why="The size of the battery on the bike.",
                 source=SHOP, quote="Big 500 Wh battery!")
 m = sheet.input("m", 95, "kg", "Mass of rider and bike",
-                why="Our guess: rider, bike, and a heavy backpack.")
+                why="Our guess: rider, bike, and a heavy backpack.", trivial=True)
 g = sheet.input("g", 9.81, "m/s^2", "Gravity",
                 why="Standard gravity on Earth.", source=PHYSICS)
 v = sheet.input("v", 20, "km/h", "Speed",
@@ -56,7 +56,7 @@ rho = sheet.input("rho", 1.2, "kg/m^3", "Air density",
 eta = sheet.input("eta", 0.75, "-", "Motor efficiency",
                   why="Our guess: one quarter of the energy turns into heat.")
 L = sheet.input("L", 8, "km", "Distance to class",
-                why="One way.")
+                why="One way.", trivial=True)
 
 # ================================================================ steps
 

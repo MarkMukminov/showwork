@@ -39,15 +39,18 @@ def load(script_id, trial=None):
     return new_run(trial).load(script_id)
 
 
-def load_all(practice=False):
+def load_all(practice=False, deleted=False):
     """(id, sheet, error) for each script. A broken script stops only itself.
 
     practice: True gives the tutorial scripts, False gives the real ones.
+    deleted: True also gives the pages that a person deleted.
     """
     run = new_run()
     found = []
     for script_id in run.scripts():
         if script_id.startswith(PRACTICE) != practice:
+            continue
+        if not deleted and (run.status_of(script_id) or {}).get("state") == "deleted":
             continue
         try:
             found.append((script_id, run.load(script_id), ""))
@@ -115,11 +118,34 @@ def card(script_id, sheet, error):
             f'<span class="cite">{esc(" · ".join(facts))}</span>{uses}</a>')
 
 
+def gone_row(script_id, sheet, record):
+    """One line for an archived or a deleted page."""
+    esc = page.esc
+    who = record.get("name") or "a teammate"
+    reason = f" · {esc(record['reason'])}" if record.get("reason") else ""
+    name = esc(sheet.title if sheet else script_id)
+    return (f'<li><div><a href="#/s/{esc(script_id)}">{name}</a>'
+            f'<span class="cite">{esc(record.get("state", ""))} by {esc(who)} · '
+            f'{esc(record.get("date", ""))}{reason}</span></div>'
+            f'<button class="small" data-restore="{esc(script_id)}">Restore</button></li>')
+
+
 def home():
-    folders = {}
-    for script_id, sheet, error in load_all():
+    folders, archived, deleted = {}, [], []
+    run = new_run()
+    for script_id, sheet, error in load_all(deleted=True):
+        record = run.status_of(script_id)
+        if record:
+            where = archived if record["state"] == "archived" else deleted
+            where.append(gone_row(script_id, sheet, record))
+            continue
         folders.setdefault(posixpath.dirname(script_id), []).append(
             card(script_id, sheet, error))
+    gone = "".join(
+        f'<details class="inner gonelist" id="{key}"><summary>{words} · {len(rows)}'
+        f'</summary><ul class="library">{"".join(rows)}</ul></details>'
+        for key, words, rows in (("archived", "Archived pages", archived),
+                                 ("deleted", "Deleted pages", deleted)) if rows)
     blocks = "".join(
         f"<h2>{page.esc(name or 'No folder')} <span>"
         f"{page.many(len(cards), 'script')}</span></h2>"
@@ -128,12 +154,13 @@ def home():
     return ("<header><h1>Team calculations</h1>"
             '<p class="sub">Open a script to check its math and its sources.</p>'
             '<p><a class="button" href="#/tutorial">New here? Take the tutorial →</a></p>'
-            f"</header>{blocks or '<p>No scripts yet.</p>'}")
+            f"</header>{blocks or '<p>No scripts yet.</p>'}{gone}")
 
 
 def chain_map(practice=False):
     """Each script as a box. An arrow shows numbers that move between two."""
     found = load_all(practice)
+    run = new_run()
     sheets = {script_id: s for script_id, s, _ in found if s}
     passed = {}  # (from id, to id) -> symbols
     for script_id, sheet in sheets.items():
@@ -175,11 +202,13 @@ def chain_map(practice=False):
     boxes = []
     for sid, sheet in sheets.items():
         kind, words = state(sheet)
+        if run.status_of(sid):
+            kind, words = f"{kind} archived", "Archived"
         boxes.append(
             f'<a class="mapbox {kind}" href="#/s/{page.esc(sid)}" '
             f'style="left:{spot[sid][0]}px;top:{spot[sid][1]}px;'
             f'width:{wide}px;height:{tall}px"><b>{page.esc(sheet.title)}</b>'
-            f"<span>{page.dot(kind)}{page.esc(words)}</span></a>")
+            f"<span>{page.dot(kind.split()[0])}{page.esc(words)}</span></a>")
     broken = "".join(f"<li>{page.esc(sid)}: {page.esc(error)}</li>"
                      for sid, sheet, error in found if not sheet)
     broken = f"<h2>Did not run</h2><ul>{broken}</ul>" if broken else ""
@@ -190,7 +219,9 @@ def chain_map(practice=False):
         return drawing + broken
     return ("<header><h1>Map</h1>"
             '<p class="sub">An arrow means that one script takes numbers from '
-            f"another. A red box has a failed check.</p></header>{drawing}{broken}")
+            "another. A red box has a failed check.</p>"
+            '<p><button class="button" data-link-map>Link two scripts…</button></p>'
+            f"</header>{drawing}{broken}")
 
 
 PRACTICE_BAR = (
@@ -204,9 +235,102 @@ def script(script_id, trial="{}"):
     trial = json.loads(trial)
     sheet = load(script_id, trial)
     official = load(script_id) if trial else None
-    bar = PRACTICE_BAR if script_id.startswith(PRACTICE) else ""
-    return bar + page.body(sheet, f"scripts/{script_id}.py", web=True,
-                           official=official)
+    practice = script_id.startswith(PRACTICE)
+    bar = PRACTICE_BAR if practice else gone_banner(script_id)
+    return (bar + page.body(sheet, f"scripts/{script_id}.py", web=True,
+                            official=official)
+            + ("" if practice else version_list(script_id)))
+
+
+def gone_banner(script_id):
+    """The words at the top of an archived or a deleted page."""
+    run = new_run()
+    record = run.status_of(script_id)
+    if not record:
+        return ""
+    esc = page.esc
+    instead = record.get("instead")
+    use = (f' Use <a href="#/s/{esc(instead)}">{esc(title_of(instead))}</a> instead.'
+           if instead else "")
+    reason = f" {esc(record['reason'])}" if record.get("reason") else ""
+    who = record.get("name") or "A teammate"
+    return (f'<div class="gone"><p><b>This page is {esc(record["state"])}.</b>{reason}{use}'
+            f'<span class="cite"> {esc(who)} · {esc(record.get("date", ""))}</span></p>'
+            f'<button class="small" data-restore="{esc(script_id)}">Restore</button></div>')
+
+
+def title_of(script_id):
+    try:
+        return load(script_id).title
+    except Exception:  # a broken script keeps its file name
+        return script_id
+
+
+# ---------------------------------------------------------------- files, versions
+
+def versions(script_id):
+    """Each version of the code of a script, oldest first."""
+    run = new_run()
+    code, template = run.files_of(script_id)
+    found = []
+    if code is not None or template is not None:
+        found.append({"key": "file", "date": "", "name": "", "note": "",
+                      "code": code, "template": template})
+    found += [{"key": r["id"], "date": r.get("date", ""), "name": r.get("name", ""),
+               "note": r.get("note", ""), "code": r["code"],
+               "template": r.get("template") or None}
+              for r in run.history("upload", script_id)]
+    live = run.upload_of(script_id)
+    current = live["id"] if live else "file"
+    for v in found:
+        v["current"] = v["key"] == current
+    return found
+
+
+def version_list(script_id):
+    """The station that lists the versions, newest first. Empty for only one."""
+    found = versions(script_id)
+    if len(found) < 2:
+        return ""
+    esc = page.esc
+    rows = []
+    for number, v in reversed(list(enumerate(found, 1))):
+        first = "Original file" if v["key"] == "file" else (
+            f"Uploaded {v['date']}" + (f" by {v['name']}" if v["name"] else ""))
+        now = ' <em class="tag signed">in use</em>' if v["current"] else ""
+        again = ("" if v["current"] else
+                 f'<button class="small" data-use-version="{esc(v["key"])}">Use this one again</button>')
+        note = f" · {esc(v['note'])}" if v["note"] else ""
+        rows.append(
+            f'<li><div><b>File {number}</b>{now}<span class="cite">{esc(first)}{note}</span></div>'
+            f'<span class="acts"><button class="small" data-download="{esc(v["key"])}">Download</button>'
+            f"{again}</span></li>")
+    return page.station("files", "File versions",
+                        f'<ul class="library">{"".join(rows)}</ul>',
+                        " <span>old files stay here</span>")
+
+
+def download(script_id, version=""):
+    """JSON list of [file name, text]. version "" is the version in use."""
+    found = versions(script_id)
+    pick = next((v for v in found if (v["key"] == version if version else v["current"])), None)
+    if not pick:
+        raise ValueError("That version is not there now. Reload the page.")
+    stem = posixpath.basename(script_id)
+    return json.dumps([[stem + ending, pick[key]]
+                       for ending, key in ((".py", "code"), (".audit.json", "template"))
+                       if pick[key] is not None])
+
+
+def status(script_id):
+    """"", "archived", or "deleted"."""
+    record = new_run().status_of(script_id)
+    return record["state"] if record else ""
+
+
+def all_ids():
+    """JSON list of the id of each script, also the deleted ones."""
+    return json.dumps(showwork.Run(ROOT).scripts())
 
 
 # Saves with "story": "friend" belong to the tutorial story. They arrive in
@@ -295,7 +419,10 @@ def reports(waiting="[]"):
 def library():
     """JSON list of [id, title, kind] of each script, for the Import page."""
     out = []
+    run = new_run()
     for script_id, sheet, _ in load_all() + load_all(practice=True):
+        if run.status_of(script_id):
+            continue
         kind = ("old script with a template" if sheet and sheet.legacy
                 else "practice" if script_id.startswith(PRACTICE) else "")
         out.append([script_id, sheet.title if sheet else script_id, kind])
@@ -305,8 +432,7 @@ def library():
 def scan(script_id):
     """What showwork reads in a script, line by line. For the Import page."""
     sheet = load(script_id)
-    path = ROOT / "scripts" / f"{script_id}.py"
-    code = path.read_text(encoding="utf-8") if path.is_file() else ""
+    code = new_run().code_of(script_id)[0] or ""
     found = []
 
     def add(line, what, words):
@@ -355,7 +481,7 @@ def comments_text(script_id=""):
 
 def script_files(script_id):
     """The code of one script (and its template), as plain text."""
-    return showwork_notes.files_text(ROOT, script_id)
+    return showwork_notes.files_text(new_run(), script_id)
 
 
 def lint(code, template=""):
@@ -509,6 +635,143 @@ def sweep(script_id, trial, request, points=41):
     return json.dumps({"charts": charts, "bad": page.is_bad(out)})
 
 
+# ---------------------------------------------------------------- links
+
+def feeds(sheet):
+    """The id of each script that a sheet takes numbers from, also far ones."""
+    found = set()
+    for v in sheet.inputs:
+        if v.link:
+            found.add(v.link.sheet.id)
+            found |= feeds(v.link.sheet)
+    return found
+
+
+def dependents(script_id):
+    """(title, value) for each value of another page that comes from this one."""
+    return [(sheet.title, v)
+            for other, sheet, _ in load_all() if sheet and other != script_id
+            for v in sheet.inputs if v.link and v.link.sheet.id == script_id]
+
+
+def value_row(v):
+    return {"symbol": v.symbol, "label": v.label, "text": v.text,
+            "dims": showwork.dims_text(v.dims)}
+
+
+def link_targets():
+    """JSON list of [id, title] of each page that can take a number."""
+    run = new_run()
+    return json.dumps([[i, sheet.title] for i, sheet, _ in load_all()
+                       if sheet and not run.status_of(i)
+                       and any(v.scripted is not None for v in sheet.inputs)])
+
+
+def link_choices(script_id):
+    """JSON: the values of a page that can be linked, and where from.
+
+    A page that already takes a number from this one is not a source.
+    """
+    sheet = load(script_id)
+    run = new_run()
+    inputs = [dict(value_row(v), linked=v.link.sheet.id if v.web_link else "")
+              for v in sheet.inputs if v.scripted is not None]
+    sources = []
+    for other, source, _ in load_all():
+        if (not source or other == script_id or run.status_of(other)
+                or script_id in feeds(source)):
+            continue
+        rows = [dict(value_row(v), answer=v in source.answers) for v in source.values]
+        rows.sort(key=lambda r: not r["answer"])
+        sources.append({"id": other, "title": source.title, "values": rows})
+    return json.dumps({"title": sheet.title, "inputs": inputs, "sources": sources})
+
+
+def link_part(script_id, fields):
+    """The part of a record that makes or removes a link."""
+    sheet = load(script_id)
+    v = sheet.value(fields.get("item"))
+    if v.scripted is None:
+        raise ValueError("Only a starting value of this page can take a number. "
+                         "A link that the code makes stays in the code.")
+    source = str(fields.get("source") or "")
+    if not source:
+        if not v.web_link and not v.broken_link:
+            raise ValueError("That value has no link now. Reload the page.")
+        return {"item": v.symbol, "label": v.label, "source": "", "source_item": ""}
+    if source == script_id:
+        raise ValueError("A page cannot take a number from itself.")
+    other = load(source)
+    theirs = other.value(fields.get("source_item"))
+    if theirs.dims != v.dims:
+        raise ValueError(
+            f"The units do not match. {v.label} is in {v.unit_text or 'no unit'}, "
+            f"and {theirs.label} is in {theirs.unit_text or 'no unit'}.")
+    if script_id in feeds(other):
+        raise ValueError(f"“{other.title}” already takes a number from this page. "
+                         "A loop cannot work.")
+    return {"item": v.symbol, "label": v.label, "source": source,
+            "source_item": theirs.symbol}
+
+
+# ---------------------------------------------------------------- a new file
+
+def upload_part(script_id, fields):
+    """(the part of a record that holds a new version, the sheet that it makes).
+
+    The new file must run, and must keep each value that a link uses.
+    """
+    code = str(fields.get("code") or "").replace("\r\n", "\n")
+    template = str(fields.get("template") or "").replace("\r\n", "\n").strip()
+    if not code.strip():
+        raise ValueError("The new file is empty.")
+    if len(code) + len(template) > 400000:
+        raise ValueError("That file is too large. The limit is 400 kB.")
+    if not showwork.SCRIPT_ID.fullmatch(script_id) or script_id.startswith(PRACTICE):
+        raise ValueError("Use another name. Only letters, numbers, - and _ work.")
+    run = new_run()
+    if script_id in run.scripts():
+        old_code, old_template = run.code_of(script_id)
+        if ((old_code or "").rstrip() == code.rstrip()
+                and (old_template or "").strip() == template):
+            raise ValueError("This is the same file as the one in use.")
+    part = {"code": code, "template": template, "over": run.mark_of(script_id),
+            "note": str(fields.get("note") or "").strip()}
+    trial = new_run()
+    trial.records.append(dict(part, type="upload", script=script_id,
+                              id="99999999-999999-ffff"))
+    sheet = trial.load(script_id)  # raises what Python says about the file
+    keep = {v.symbol: v for v in sheet.values}
+    lost = [f"“{title}” takes {v.link.label} ({v.link.symbol}) from this page."
+            for title, v in dependents(script_id)
+            if v.link.symbol not in keep or keep[v.link.symbol].dims != v.link.dims]
+    have = {v.symbol for v in sheet.inputs}
+    lost += [f"This page takes {link.get('label', symbol)} ({symbol}) from another script."
+             for symbol, link in run.links_of(script_id).items() if symbol not in have]
+    if lost:
+        raise ValueError("The new file breaks a link. " + " ".join(dict.fromkeys(lost))
+                         + " Keep that symbol and its unit, or remove the link first.")
+    return part, sheet
+
+
+def upload_preview(script_id, code, template=""):
+    """JSON: what changes if this file replaces the one in use."""
+    _, after = upload_part(script_id, {"code": code, "template": template})
+    try:
+        before = load(script_id)
+    except Exception:  # a broken or a new script has nothing to compare
+        before = None
+    old = {v.symbol: v for v in before.values} if before else {}
+    new = {v.symbol: v for v in after.values}
+    answers = [[v.label, old[v.symbol].text if v.symbol in old else "new", v.text,
+                page.is_bad(v)] for v in after.answers]
+    kind, words = state(after)
+    return json.dumps({
+        "answers": answers, "state": kind, "words": words,
+        "added": [new[s].label for s in new if s not in old] if before else [],
+        "removed": [old[s].label for s in old if s not in new]})
+
+
 # ---------------------------------------------------------------- records
 
 def new_version(sheet, trial, reason):
@@ -575,12 +838,33 @@ def as_number(text):
     return number
 
 
+def status_part(script_id, fields):
+    """The part of a record that archives, deletes, or restores a page."""
+    state_word = fields.get("state")
+    if state_word not in ("archived", "deleted", "active"):
+        raise ValueError("Pick archive, delete, or restore.")
+    run = showwork.Run(ROOT)
+    if script_id not in run.scripts() or script_id.startswith(PRACTICE):
+        raise ValueError("That page is not there now. Reload the page.")
+    if state_word == "deleted":
+        users = dependents(script_id)
+        if users:
+            names = " and ".join(dict.fromkeys(f"“{title}”" for title, _ in users))
+            raise ValueError(f"{names} takes a number from this page. Remove that "
+                             "link first, or archive this page.")
+    instead = str(fields.get("instead") or "")
+    if instead and (instead == script_id or instead not in run.scripts()):
+        raise ValueError("Pick another page to use instead.")
+    return {"state": state_word, "instead": instead,
+            "reason": str(fields.get("reason") or "").strip()[:200]}
+
+
 def new_record(kind, script_id, fields, trial="{}"):
     """The file that saves something a person did.
 
     kind: signoff, comment, flag, accept, close, version, quest, claim,
-    found, person, report, or fix. script_id "" is for a person, a report,
-    or a quest with no script.
+    found, person, report, fix, upload, link, status, or mark. script_id ""
+    is for a person, a report, or a quest with no script.
     Returns JSON: {"path": ..., "content": ..., "record": ...}.
     The browser sends the content to GitHub, and a person commits it.
     """
@@ -597,6 +881,19 @@ def new_record(kind, script_id, fields, trial="{}"):
     record_id = now.strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(2)
     record = {"type": kind, "id": record_id, "script": script_id,
               "date": datetime.now().strftime("%Y-%m-%d"), "name": name}
+    # These change what a page is. A new or a broken script must work here too.
+    if kind in ("upload", "status", "link"):
+        if not script_id:
+            raise ValueError("Pick a script first.")
+        if kind == "upload":
+            record.update(upload_part(script_id, fields)[0])
+        elif kind == "status":
+            need("name", "Type your name.")
+            record.update(status_part(script_id, fields))
+        else:
+            record.update(link_part(script_id, fields))
+        record["at"] = now.strftime("%f")  # the latest one wins
+        return saved(script_id, record)
     if script_id:
         sheet = load(script_id)  # official values only, never test values
         records = sheet.records
@@ -729,6 +1026,12 @@ def new_record(kind, script_id, fields, trial="{}"):
     elif kind == "version":
         record.update(new_version(sheet, json.loads(trial),
                                   str(fields.get("reason") or "").strip()))
+    elif kind == "mark":
+        v = sheet.value(fields.get("item"))
+        if v.equation or v.code or v.link:
+            raise ValueError("Only a starting value of this page can move.")
+        record.update(item=v.symbol, label=v.label, trivial=bool(fields.get("trivial")),
+                      at=now.strftime("%f"))
     else:
         raise ValueError(f"Unknown kind of record: {kind}")
 
@@ -737,7 +1040,11 @@ def new_record(kind, script_id, fields, trial="{}"):
         folder = "reports"
         if fields.get("practice"):  # from the Tutorial page: it stays there
             folder, record["practice"] = "tutorial/reports", True
+    return saved(folder, record)
+
+
+def saved(folder, record):
     return json.dumps({
-        "path": f"records/{folder}/{record_id}-{kind}.json",
+        "path": f"records/{folder}/{record['id']}-{record['type']}.json",
         "content": json.dumps(record, indent=1, ensure_ascii=False) + "\n",
         "record": record})

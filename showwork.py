@@ -52,6 +52,9 @@ UNITS = {
     "MPa": _unit(1e6, kg=1, m=-1, s=-2), "bar": _unit(1e5, kg=1, m=-1, s=-2),
 }
 
+# Numbers that everyone knows. A starting value with one of them is standard.
+CONSTANTS = ((9.80665, "m/s^2"), (8.314462618, "J/(mol*K)"))
+
 
 def _combine(a, b, sign):
     return tuple(x + sign * y for x, y in zip(a, b))
@@ -326,10 +329,43 @@ class Value:
         self.from_accepted = False  # linked inputs: rests on an accepted check
         self.code = None        # old scripts: lines that compute it, no equation
         self.matches = None     # old scripts: True if the code has this number
+        self.web_link = None    # inputs only: the record that made the link
+        self.broken_link = None  # inputs only: a link that does not work
+        self.trivial = None     # inputs only: the script says standard or not
+        self.marked = None      # inputs only: the team says standard or not
+        self.ranged = False     # inputs only: the script gave bounds
 
     @property
     def dims(self):
         return parse_unit(self.unit)[1]
+
+    @property
+    def group(self):
+        """Where a starting value sits in the list of a page.
+
+        'judgment': the team chose it or tunes it. It shows first.
+        'linked': another script computes it.
+        'standard': a constant, a property, or a measured fact.
+        """
+        if self.link:
+            return "linked"
+        if self.replaced or any(not c.ok and not c.accepted for c in self.checks):
+            return "judgment"
+        for said in (self.marked, self.trivial):  # the team wins over the script
+            if said is not None:
+                return "standard" if said else "judgment"
+        if self.ranged:
+            return "judgment"
+        return "standard" if self.source or self.is_constant else "judgment"
+
+    @property
+    def is_constant(self):
+        if self.scripted is None:
+            return False
+        si = self.scripted * parse_unit(self.unit)[0]
+        return any(self.dims == parse_unit(unit)[1] and
+                   math.isclose(si, number * parse_unit(unit)[0], rel_tol=1e-3)
+                   for number, unit in CONSTANTS)
 
     @property
     def shown(self):
@@ -449,15 +485,22 @@ class Section:
 _loading = None  # [run, script id, sheet] while a script runs
 
 # "close" ends a flag, an accept, a callout, a quest, a claim, or a result.
+# "upload" holds a new version of a script. "link" feeds one script from another.
+# "status" archives or deletes a page. "mark" sorts a starting value.
 RECORD_TYPES = ("signoff", "comment", "version", "flag", "accept", "close",
-                "quest", "claim", "found", "person", "report", "fix")
+                "quest", "claim", "found", "person", "report", "fix",
+                "upload", "link", "status", "mark")
+
+SCRIPT_ID = re.compile(r"[\w-]+(/[\w-]+)*")
 
 
 def is_record(r):
     return (isinstance(r, dict)
             and r.get("type") in RECORD_TYPES
             and isinstance(r.get("script"), str)
-            and isinstance(r.get("id"), str))
+            and isinstance(r.get("id"), str)
+            and (r["type"] != "upload" or (isinstance(r.get("code"), str)
+                 and bool(SCRIPT_ID.fullmatch(r["script"])))))
 
 
 def records_in(data):
@@ -481,8 +524,20 @@ def read_records(folder):
     return sorted(found.values(), key=lambda r: r["id"])  # an id starts with the time
 
 
-def run_file(path):
-    """Run a script.
+def order(record):
+    """Sort records by time. Two can fall in the same second."""
+    return record["id"][:15], str(record.get("at", "")), record["id"]
+
+
+def run_code(path, code):
+    """Run the text of a script as if it were the file at path."""
+    names = {"__name__": "__main__", "__file__": str(path), "__builtins__": __builtins__}
+    exec(compile(code, str(path), "exec"), names)
+    return names
+
+
+def run_file(path, code=None):
+    """Run a script. code: the text of an uploaded version, in place of the file.
 
     Gives (its variables, what it printed, its matplotlib figures).
     """
@@ -494,7 +549,8 @@ def run_file(path):
     sys.path.insert(0, str(Path(path).parent))
     try:
         with contextlib.redirect_stdout(printed):
-            variables = runpy.run_path(str(path), run_name="__main__")
+            variables = (runpy.run_path(str(path), run_name="__main__")
+                         if code is None else run_code(path, code))
     finally:
         sys.argv, sys.path[:] = argv, search
     return variables, printed.getvalue()[-6000:], take_figures(before)
@@ -520,7 +576,63 @@ class Run:
                  for p in folder.rglob("*.py") if not p.name.startswith("_")}
         found |= {p.relative_to(folder).as_posix()[:-len(".audit.json")]
                   for p in folder.rglob("*.audit.json")}
+        found |= {r["script"] for r in self.records
+                  if r["type"] == "upload" and self.upload_of(r["script"])}
         return sorted(found)
+
+    def history(self, kind, script_id):
+        """The records of one kind for one script, oldest first."""
+        return sorted((r for r in self.records
+                       if r["type"] == kind and r["script"] == script_id), key=order)
+
+    def files_of(self, script_id):
+        """[code, template] of the files in scripts/. None for a missing file."""
+        found = []
+        for ending in (".py", ".audit.json"):
+            path = self.root / "scripts" / f"{script_id}{ending}"
+            found.append(path.read_text(encoding="utf-8").replace("\r\n", "\n")
+                         if path.is_file() else None)
+        return found
+
+    def mark_of(self, script_id):
+        """A short code of the files. "" if there are none."""
+        code, template = self.files_of(script_id)
+        if code is None and template is None:
+            return ""
+        both = f"{code or ''}\0{template or ''}"
+        return hashlib.sha256(both.encode()).hexdigest()[:12]
+
+    def upload_of(self, script_id):
+        """The uploaded version in use, or None.
+
+        An upload holds the mark of the file that it replaced. So a later edit
+        of the file itself wins over the upload.
+        """
+        uploads = self.history("upload", script_id)
+        if not uploads:
+            return None
+        mark = self.mark_of(script_id)
+        found = [r for r in uploads if r.get("over", "") == mark]
+        return found[-1] if found else None
+
+    def code_of(self, script_id):
+        """(code, template) of the version in use."""
+        upload = self.upload_of(script_id)
+        if upload:
+            return upload["code"], upload.get("template") or None
+        return tuple(self.files_of(script_id))
+
+    def status_of(self, script_id):
+        """The record that archived or deleted a page. None for a live page."""
+        found = self.history("status", script_id)
+        if found and found[-1].get("state") in ("archived", "deleted"):
+            return found[-1]
+        return None
+
+    def links_of(self, script_id):
+        """{symbol: record} for the links that the website made."""
+        latest = {r.get("item"): r for r in self.history("link", script_id)}
+        return {item: r for item, r in latest.items() if r.get("source")}
 
     def load(self, script_id):
         """Run one script and give back its Sheet."""
@@ -533,17 +645,20 @@ class Run:
         path = self.root / "scripts" / f"{script_id}.py"
         # An old script has a template beside it: NAME.py and NAME.audit.json.
         template = self.root / "scripts" / f"{script_id}.audit.json"
-        if not path.is_file() and not template.is_file():
+        upload = self.upload_of(script_id)
+        if not upload and not path.is_file() and not template.is_file():
             raise ValueError(f"There is no file scripts/{script_id}.py")
         self.stack.append(script_id)
         before, _loading = _loading, [self, script_id, None]
         try:
-            if template.is_file():
+            text = upload.get("template") if upload else None
+            if text or (not upload and template.is_file()):
                 import showwork_legacy
-                showwork_legacy.build(template)
+                showwork_legacy.build(template, text,
+                                      upload["code"] if upload else None)
                 sheet = _loading[2]
             else:
-                _, printed, drawn = run_file(path)
+                _, printed, drawn = run_file(path, upload["code"] if upload else None)
                 sheet = _loading[2]
                 if sheet is not None:
                     sheet.printed = printed
@@ -618,6 +733,10 @@ class Sheet(Figures):
         closed = self.closed()
         live = [r for r in self.records if r["id"] not in closed]
         values = {v.symbol: v for v in self.values}
+        for r in sorted((r for r in self.records if r["type"] == "mark"), key=order):
+            v = values.get(r.get("item"))
+            if v:
+                v.marked = bool(r.get("trivial"))
         # A flag acts like a check that a person wrote. It stays until closed.
         for r in live:
             v = values.get(r.get("item"))
@@ -649,15 +768,19 @@ class Sheet(Figures):
         return Value(self, key, symbol, 0.0, unit, label, why)
 
     def input(self, symbol, number, unit, label, why, source=None, quote="",
-              bounds=None):
+              bounds=None, trivial=None):
         """A starting value. Give no source if your team chose it.
 
         bounds: (low, high) if you do not know the number well.
                 The page then shows a range for each answer.
+        trivial: True for a standard value, False for one that the team tunes.
+                 Leave it out, and a value with a source and no bounds is
+                 standard. The page lists the other values first.
         """
         scale, _ = parse_unit(unit)
         v = self._new_value(f"in{len(self.inputs)}", symbol, unit, label, why)
         v.source, v.quote, v.scripted = source, quote, number
+        v.trivial, v.ranged = trivial, bool(bounds)
 
         # A newer version of the official values wins over the script. It stops
         # when a person changes this number in the script itself.
@@ -677,8 +800,51 @@ class Sheet(Figures):
             bounds = None
         v.si, v.given, v.bounds = number * scale, number, bounds
         v.line = sys._getframe(1).f_lineno
+        link = self.run.links_of(self.id).get(symbol) if self.run else None
+        if link:
+            self._follow(v, link)
         self.inputs.append(v)
         return v
+
+    def _follow(self, v, link):
+        """Feed a starting value from another script, as the website asked."""
+        try:
+            other = self.run.load(link["source"])
+            theirs = other.value(link.get("source_item"))
+            if theirs.dims != v.dims:
+                raise ValueError(f"The units differ: {theirs.unit_text or 'no unit'} "
+                                 f"and {v.unit_text or 'no unit'}.")
+        except Exception as error:  # the page still shows, with the script's number
+            v.broken_link = link
+            v.checks.append(Check(
+                f"The link for {v.label.lower()} does not work", False, "fail",
+                if_not=f"This page uses the number of the script. {error}"))
+            return
+        v.web_link = link
+        v.si, v.given, v.bounds = theirs.si, None, None
+        v.official, v.trial, v.replaced = None, False, None
+        self._take(v, theirs, other)
+
+    def _take(self, v, theirs, other):
+        """Attach a value of another script, with its failures and warnings."""
+        v.link = theirs
+        chain = theirs.history() + [theirs]
+        if theirs.status == "fail" or theirs.failed_upstream:
+            v.checks.append(Check(
+                f"{v.label} comes from a failed check", False, "fail",
+                if_not=f"“{other.title}” failed a check that changes this "
+                       "number."))
+        elif any(x.status == "warn" for x in chain):
+            v.checks.append(Check(
+                f"{v.label} rests on a warning", False, "warn",
+                if_not=f"“{other.title}” has a warning about this number."))
+        gone = self.run.status_of(other.id)
+        if gone:
+            v.checks.append(Check(
+                f"{v.label} comes from an {gone['state']} page", False, "warn",
+                if_not=f"“{other.title}” is {gone['state']}. Its numbers can be old."
+                       + (f" {gone.get('reason')}" if gone.get("reason") else "")))
+        v.from_accepted = theirs.leans_on_accept
 
     def use(self, script, symbol, why, label=None):
         """A starting value that another script computes.
@@ -693,19 +859,9 @@ class Sheet(Figures):
         theirs = other.value(symbol)
         v = self._new_value(f"in{len(self.inputs)}", symbol, theirs.unit,
                             label or theirs.label, why)
-        v.si, v.link = theirs.si, theirs
+        v.si = theirs.si
         v.line = sys._getframe(1).f_lineno
-        chain = theirs.history() + [theirs]
-        if theirs.status == "fail" or theirs.failed_upstream:
-            v.checks.append(Check(
-                f"{v.label} comes from a failed check", False, "fail",
-                if_not=f"“{other.title}” failed a check that changes this "
-                       "number."))
-        elif any(x.status == "warn" for x in chain):
-            v.checks.append(Check(
-                f"{v.label} rests on a warning", False, "warn",
-                if_not=f"“{other.title}” has a warning about this number."))
-        v.from_accepted = theirs.leans_on_accept
+        self._take(v, theirs, other)
         self.inputs.append(v)
         return v
 
@@ -825,6 +981,15 @@ class Sheet(Figures):
         found = [v for v in value.history(across=True) + [value]
                  if not v.equation and not v.link and not v.code]
         return sorted(found, key=lambda v: (v.sheet.id, int(v.key[2:])))
+
+    def sorted_inputs(self):
+        """{group: starting values}. In a group, problems and ranges come first."""
+        found = {"judgment": [], "linked": [], "standard": []}
+        for v in self.inputs:
+            found[v.group].append(v)
+        found["judgment"].sort(key=lambda v: (v.status not in ("fail", "warn"),
+                                              not v.ranged, int(v.key[2:])))
+        return found
 
     def all_inputs(self):
         """Each number that a person can change to move this sheet."""

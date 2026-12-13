@@ -1011,6 +1011,214 @@ class NotesForAnAI(Folder):
         self.assertIn("battery_wh", text)
 
 
+class Links(Folder):
+    """The website feeds one script from another."""
+
+    def link(self, item="t_burn", source=CHAMBER, value="f", script=BURN):
+        return self.save("link", {"item": item, "source": source, "source_item": value},
+                         script=script)
+
+    def own(self, unit_of="mm"):
+        """A new script with one starting value, saved as an upload."""
+        code = ('from showwork import Sheet\n'
+                'sheet = Sheet("Mount")\n'
+                f'd = sheet.input("d", 5, "{unit_of}", "Ring diameter", why="w")\n'
+                'sheet.results(d)\n')
+        self.save("upload", {"code": code}, script="mine/mount")
+
+    def test_a_link_moves_the_number_and_its_failures(self):
+        self.own("kg/s")
+        self.link("d", CHAMBER, "mdot", script="mine/mount")
+        mount = self.load("mine/mount")
+        flow = self.load(CHAMBER).value("mdot")
+        self.assertAlmostEqual(mount.value("d").shown, flow.shown)
+        self.assertEqual(mount.value("d").status, "fail")  # the flow failed upstream
+        self.assertEqual(mount.value("d").group, "linked")
+        self.assertIn("The script itself says 5", showwork_site.script("mine/mount"))
+
+    def test_remove_the_link(self):
+        self.own()
+        self.link("d", CHAMBER, "d_c", script="mine/mount")
+        self.save("link", {"item": "d", "source": ""}, script="mine/mount")
+        self.assertEqual(self.load("mine/mount").value("d").shown, 5)
+
+    def test_units_must_match(self):
+        self.own()
+        with self.assertRaisesRegex(ValueError, "units do not match"):
+            self.link("d", CHAMBER, "mdot", script="mine/mount")
+
+    def test_a_page_cannot_feed_itself(self):
+        with self.assertRaisesRegex(ValueError, "cannot take a number from itself"):
+            self.link("t_burn", BURN, "t_burn")
+
+    def test_a_loop_between_two_web_links_is_refused(self):
+        one = ('from showwork import Sheet\nsheet = Sheet("One")\n'
+               'a = sheet.input("a", 1, "m", "Length a", why="w")\nsheet.results(a)\n')
+        self.save("upload", {"code": one}, script="mine/one")
+        self.save("upload", {"code": one.replace("One", "Two")}, script="mine/two")
+        self.link("a", "mine/two", "a", script="mine/one")
+        with self.assertRaisesRegex(ValueError, "A loop cannot work"):
+            self.link("a", "mine/one", "a", script="mine/two")
+        offered = [s["id"] for s in json.loads(showwork_site.link_choices("mine/two"))["sources"]]
+        self.assertNotIn("mine/one", offered)
+
+    def test_a_link_in_the_code_stays_in_the_code(self):
+        with self.assertRaisesRegex(ValueError, "stays in the code"):
+            self.link("mdot", CHAMBER, "mdot")
+
+    def test_a_link_that_stops_working_keeps_the_page(self):
+        self.own()
+        self.link("d", CHAMBER, "d_c", script="mine/mount")
+        self.edit('d_c = sheet.step', 'gone = 1\nd_c = sheet.step')
+        self.edit('"d_c", "mm"', '"d_other", "mm"')
+        mount = self.load("mine/mount")
+        self.assertEqual(mount.value("d").shown, 5)
+        self.assertEqual(mount.value("d").status, "fail")
+
+    def test_the_map_shows_the_web_link(self):
+        self.own()
+        self.link("d", CHAMBER, "d_c", script="mine/mount")
+        self.assertIn("Ring diameter", showwork_site.chain_map())
+        self.assertIn("data-link-map", showwork_site.chain_map())
+
+
+class Uploads(Folder):
+    """A new version of a script, uploaded on the website."""
+
+    def code(self, old, new, script=CHAMBER):
+        text = Run(self.root).code_of(script)[0]
+        self.assertIn(old, text)
+        return text.replace(old, new)
+
+    def test_a_new_file_keeps_the_address_comments_and_links(self):
+        self.save("comment", {"item": "T_0", "kind": "note", "text": "Warm day?", "name": "Jo"})
+        self.save("upload", {"code": self.code('"T_0", 298.15', '"T_0", 320'), "note": "Hot day"})
+        sheet = self.load()
+        self.assertEqual(sheet.value("T_0").shown, 320)
+        self.assertEqual(len(sheet.comments("T_0")), 1)
+        burn = self.load(BURN)
+        self.assertAlmostEqual(burn.value("mdot").shown, sheet.value("mdot").shown)
+        page = showwork_site.script(CHAMBER)
+        self.assertIn("File versions", page)
+        self.assertIn("Hot day", page)
+        first = json.loads(showwork_site.download(CHAMBER, "file"))[0]
+        self.assertEqual(first[0], "rde_chamber.py")
+        self.assertIn('"T_0", 298.15', first[1])
+        self.assertIn('"T_0", 320', json.loads(showwork_site.download(CHAMBER))[0][1])
+
+    def test_an_earlier_file_can_come_back(self):
+        old = Run(self.root).code_of(CHAMBER)[0]
+        self.save("upload", {"code": self.code('"T_0", 298.15', '"T_0", 320')})
+        self.save("upload", {"code": old})
+        self.assertEqual(self.load().value("T_0").shown, 298.15)
+
+    def test_a_file_that_breaks_a_link_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "takes Mass flow"):
+            self.save("upload", {"code": self.code('"mdot", "kg/s"', '"flow", "kg/s"')})
+
+    def test_a_file_that_does_not_run_is_refused(self):
+        with self.assertRaises(SyntaxError):
+            self.save("upload", {"code": "def ("})
+
+    def test_the_same_file_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "same file"):
+            self.save("upload", {"code": Run(self.root).code_of(CHAMBER)[0]})
+
+    def test_a_later_edit_of_the_file_wins(self):
+        self.save("upload", {"code": self.code('"T_0", 298.15', '"T_0", 320')})
+        self.edit('"T_0", 298.15', '"T_0", 250')
+        self.assertEqual(self.load().value("T_0").shown, 250)
+
+    def test_the_preview_shows_what_changes(self):
+        found = json.loads(showwork_site.upload_preview(
+            CHAMBER, self.code('"T_0", 298.15', '"T_0", 320')))
+        self.assertEqual(len(found["answers"]), 6)
+        self.assertNotEqual(*found["answers"][4][1:3])  # the mass flow moves
+
+    def test_a_name_cannot_leave_the_folder(self):
+        with self.assertRaisesRegex(ValueError, "Use another name"):
+            self.save("upload", {"code": "x = 1"}, script="../outside")
+
+    def test_an_old_script_takes_a_new_version(self):
+        script = "tutorial/old_charger"
+        code, template = Run(self.root).code_of(script)
+        with self.assertRaisesRegex(ValueError, "Use another name"):
+            self.save("upload", {"code": code, "template": template}, script=script)
+        shutil.copy(self.root / f"scripts/{script}.py", self.root / "scripts/charger.py")
+        shutil.copy(self.root / f"scripts/{script}.audit.json", self.root / "scripts/charger.audit.json")
+        self.save("upload", {"code": code, "template": template.replace("How long to charge", "Charge")},
+                  script="charger")
+        self.assertIn("Charge the e-bike", self.load("charger").title)
+
+
+class PageStatus(Folder):
+    def status(self, state, script=BURN, **more):
+        return self.save("status", {"state": state, "name": "Jo", **more}, script=script)
+
+    def test_delete_hides_a_page_and_restore_brings_it_back(self):
+        self.status("deleted", reason="Old")
+        home = showwork_site.home()
+        self.assertIn("Deleted pages", home)
+        self.assertNotIn('class="card" href="#/s/rde/test_burn"', home)
+        self.assertNotIn("Propellant for one test burn", showwork_site.chain_map())
+        self.assertIn("This page is deleted", showwork_site.script(BURN))
+        self.status("active")
+        self.assertNotIn("Deleted pages", showwork_site.home())
+
+    def test_a_page_that_others_use_cannot_be_deleted(self):
+        with self.assertRaisesRegex(ValueError, "takes a number from this page"):
+            self.status("deleted", script=CHAMBER)
+
+    def test_an_archived_source_warns_the_next_page(self):
+        self.status("archived", script=CHAMBER, reason="New design")
+        burn = self.load(BURN)
+        labels = [c.label for c in burn.value("mdot").checks]
+        self.assertIn("Mass flow comes from an archived page", labels)
+        self.assertIn("Archived pages", showwork_site.home())
+
+    def test_it_needs_a_name(self):
+        with self.assertRaisesRegex(ValueError, "Type your name"):
+            self.save("status", {"state": "archived"}, script=BURN)
+
+    def test_a_broken_script_can_be_deleted(self):
+        (self.root / "scripts/bad.py").write_text("def (")
+        self.status("deleted", script="bad")
+        self.assertIn("Deleted pages", showwork_site.home())
+
+
+class Sorting(Folder):
+    """Values that the team tunes come first. Standard values come after."""
+
+    def groups(self, script=CHAMBER):
+        return {k: [v.symbol for v in found]
+                for k, found in self.load(script).sorted_inputs().items()}
+
+    def test_guesses_come_first_and_facts_after(self):
+        found = self.groups("tutorial/ebike")
+        self.assertEqual(found["judgment"], ["C_r", "CdA", "v", "eta"])
+        self.assertEqual(found["standard"], ["E", "m", "g", "rho", "L"])
+        self.assertIn("gamma", self.groups()["judgment"])
+        self.assertIn("R", self.groups()["standard"])
+        rows = showwork_site.script(CHAMBER).split('id="inputs"')[1]
+        self.assertLess(rows.index("Judgment calls"), rows.index("Standard values"))
+
+    def test_gravity_with_no_source_is_standard(self):
+        sheet = Sheet("t")
+        g = sheet.input("g", 9.81, "m/s^2", "Gravity", why="w")
+        k = sheet.input("k", 0.3, "-", "Fudge factor", why="w")
+        self.assertEqual((g.group, k.group), ("standard", "judgment"))
+
+    def test_the_team_moves_a_value(self):
+        self.save("mark", {"item": "n_H2", "trivial": True})
+        self.assertIn("n_H2", self.groups()["standard"])
+        self.save("mark", {"item": "n_H2", "trivial": False})
+        self.assertIn("n_H2", self.groups()["judgment"])
+
+    def test_a_flag_brings_a_standard_value_to_the_top(self):
+        self.save("flag", {"item": "R", "level": "warn", "text": "Old table", "name": "Jo"})
+        self.assertEqual(self.groups()["judgment"][0], "R")
+
+
 class Checker(unittest.TestCase):
     def levels(self, code, template=""):
         return showwork_lint.check_text(code, template)

@@ -89,6 +89,7 @@ function showImport() {
     '<header><h1>Import code</h1><p class="sub">showwork reads your script, finds each ' +
     'number, source, equation, and check, and builds its page. No AI does this part.</p></header>' +
     '<h2>From your computer</h2>' + DROP +
+    '<p class="cite">To change a page that exists, open it and click <b>Upload a new version</b>.</p>' +
     '<h2>Files to practice with</h2><p>Download them, then drop them in the box above. ' +
     'Your team never sees a practice import.</p><ul class="library">' +
     '<li><div><b>The e-bike script</b><span class="cite">It already uses showwork.</span></div>' +
@@ -125,10 +126,12 @@ const cleanName = name => name.toLowerCase().replace(/(\.audit)?\.(py|json)$/, '
 
 // A name that does not cover a different script.
 function freeName(base, code) {
+  const ids = JSON.parse(site.all_ids());
+  const plain = text => text.replace(/\r\n/g, '\n').trimEnd();
   const taken = name => {
-    const path = `scripts/mine/${name}.py`;
-    const there = outbox().find(i => i.path === path)?.content ?? fromTeam.get(path);
-    return there !== undefined && there !== code;
+    if (!ids.includes(`mine/${name}`)) return false;
+    const there = JSON.parse(site.download(`mine/${name}`))[0]?.[1];
+    return there === undefined || plain(there) !== plain(code);
   };
   let name = base;
   for (let n = 2; taken(name); n++) name = `${base}_${n}`;
@@ -148,24 +151,24 @@ async function importFiles(files) {
   // An exact copy of a practice script stays practice. It is never shared.
   const practice = practiceId(code, template);
   const id = practice || `mine/${freeName(cleanName(code.name), code.text)}`;
-  const added = [];
-  if (!practice) {
-    added.push([`scripts/${id}.py`, code.text]);
-    if (template) added.push([`scripts/${id}.audit.json`, template.text]);
-  }
-  for (const [path, text] of added) writeFile(path, text);
   into.innerHTML = '<p class="cite">Reading the file…</p>';
   await loadPackages(code.text);
+  let added = null;  // the record that holds the new script
   try {
+    if (!practice && !JSON.parse(site.all_ids()).includes(id)) {
+      added = JSON.parse(site.new_record('upload', id, JSON.stringify(
+        {code: code.text, template: template?.text || '', name: myName()})));
+      writeFile(added.path, added.content);
+    }
     site.scan(id);
   } catch (err) {
-    for (const [path] of added) removeFile(path);
+    if (added) removeFile(added.path);
     into.innerHTML = `<div class="check fail"><b>showwork could not read ${esc(code.name)}.</b>` +
       `<pre class="code">${esc(String(err.message || err).trim().split('\n').slice(-4).join('\n'))}</pre>` +
       '<p>The <a href="#/ai">AI guide</a> has a checker that lists each problem.</p></div>';
     return;
   }
-  for (const [path, text] of added) keep(path, text);
+  if (added) keep(added.path, added.content);
   if (id === PRACTICE_SCRIPT) { store.write(IMPORTED, true); tour.did('import:drop'); }
   showScan(id, into);
 }
@@ -236,7 +239,7 @@ function showScan(id, into) {
     code.querySelector('.reading')?.classList.remove('reading');
     box.querySelector('.scan-head b').textContent = `Scanned ${s.file}`;
     box.querySelector('[data-skip]')?.remove();
-    const mine = outbox().some(i => i.path === `scripts/${id}.py`);
+    const mine = waiting(id);
     const done = box.querySelector('.scan-done');
     done.hidden = false;
     done.innerHTML = `<p><b>Found:</b> ${esc(s.summary)}</p><div class="acts">` +

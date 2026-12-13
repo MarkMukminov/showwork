@@ -3,8 +3,6 @@
 It holds what the team said about a script: open comments, flags, accepted
 checks, and the checks that fail now. It is not an AI. It only collects words.
 """
-from pathlib import Path
-
 from showwork_marks import FLAGS, KINDS
 
 
@@ -75,11 +73,9 @@ def comments_text(sheet, script_id):
     return "\n".join(out)
 
 
-def files_text(root, script_id):
+def files_text(run, script_id):
     """The code of a script, and its template if it has one."""
-    out = []
-    for ending in (".py", ".audit.json"):
-        path = Path(root) / "scripts" / f"{script_id}{ending}"
-        if path.is_file():
-            out.append(f"----- scripts/{script_id}{ending} -----\n{path.read_text().rstrip()}")
-    return "\n\n".join(out)
+    return "\n\n".join(
+        f"----- scripts/{script_id}{ending} -----\n{text.rstrip()}"
+        for ending, text in zip((".py", ".audit.json"), run.code_of(script_id))
+        if text is not None)

@@ -55,9 +55,8 @@ async function boot() {
   });
   restoreWork();  // what this person did and did not share yet
   python.runPython("import sys; sys.path.insert(0, '/app')");
-  // numpy, matplotlib, and so on load only if a script imports them.
-  for (const [i, path] of files.entries())
-    if (/^scripts\/.*\.py$/.test(path)) await loadPackages(texts[i]);
+  for (const [i, path] of files.entries()) await loadNeeds(path, texts[i]);
+  for (const item of outbox()) await loadNeeds(item.path, item.content);
   site = python.pyimport('showwork_site');
   marks = JSON.parse(site.marks());
   setProfile(storedProfile());
@@ -116,20 +115,39 @@ function route() {
 const onTutorial = () => location.hash === '#/tutorial';
 
 function showScript(id) {
-  const html = site.script(id, JSON.stringify(trial));  // may raise
+  let html;
+  try {
+    html = site.script(id, JSON.stringify(trial));  // may raise
+  } catch (e) {
+    // A script that does not run at all still needs the buttons that repair it.
+    if (!JSON.parse(site.all_ids()).includes(id) || runs(id)) throw e;
+    html = `<h1>This script did not run</h1><p class="cite">scripts/${esc(id)}.py</p>` +
+      `<pre class="error">${esc(why(e))}</pre>` +
+      '<p><button class="small" data-download="">Download script</button></p>';
+  }
   current = id;
-  const file = `scripts/${id}.py`;
-  const waiting = outbox().some(i => i.path === file);
+  const state = site.status(id);
   const crumbs = id.startsWith('tutorial/') ? '<a href="#/tutorial">← Tutorial</a>' :
-    waiting ? '<a href="#/">← All scripts</a><a href="#/share">Only on this computer. Share it</a>' :
     '<a href="#/">← All scripts</a>' +
-    `<a href="${esc(`${repoUrl()}/edit/${config.branch}/${file}`)}" target="_blank" rel="noopener">Edit on GitHub</a>` +
-    `<a href="${esc(`${repoUrl()}/commits/${config.branch}/${file}`)}" target="_blank" rel="noopener">Change history</a>`;
+    (waiting(id) ? '<a href="#/share">Not shared yet. Share it</a>' : '') +
+    (state === 'deleted' ? '' : '<span class="pagebar"><button class="small" data-new-version>Upload a new version…</button>' +
+      (state ? '' : '<button class="small" data-archive>Archive…</button>') +
+      '<button class="small" data-delete>Delete…</button></span>');
   view.innerHTML = `<div class="crumbs">${crumbs}</div>${html}`;
   drawReport(view);
   const choices = sweepChoices();
   const first = choices.find(c => c.uncertain) || choices[0];
   if (first) addRange(first.ref);
+}
+
+// Does a script run with the official values?
+function runs(id) {
+  try {
+    site.script(id, '{}');
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function showTutorial() {
@@ -259,6 +277,19 @@ view.addEventListener('click', e => {
   else if (has('data-download-work')) downloadWork();
   else if (has('data-reset')) { trial = {}; redraw(); }
   else if (has('data-replace')) replaceDialog();
+  else if (has('data-download')) saveScripts(button.dataset.download);
+  else if (has('data-new-version')) uploadDialog(current);
+  else if (has('data-use-version')) useVersion(button.dataset.useVersion);
+  else if (has('data-archive')) archiveDialog(current);
+  else if (has('data-delete')) deleteDialog(current);
+  else if (has('data-restore')) restoreDialog(button.dataset.restore);
+  else if (has('data-link')) linkDialog(current, button.dataset.link, button.closest('details.step').id);
+  else if (has('data-unlink')) unlinkDialog(button.dataset.unlink);
+  else if (has('data-link-map')) linkDialog();
+  else if (has('data-sort'))
+    moveValue(button.dataset.sort, !!button.dataset.trivial, button.closest('details.step').id);
+  else if (has('data-save-key')) useKey();
+  else if (has('data-drop-key')) dropKey();
   else if (has('data-add-range')) addRange();
   else if (has('data-drop-range')) { button.closest('.sweep-row').remove(); countRanges(); }
   else if (has('data-run')) runSweep();
@@ -266,14 +297,15 @@ view.addEventListener('click', e => {
 
 // ---------------------------------------------------------------- dialogs
 
-function ask(title, inside, yes, onYes) {
+// draft false: do not bring back what a person typed the last time.
+function ask(title, inside, yes, onYes, draft = true) {
   dialog.innerHTML = `<form><h3>${esc(title)}</h3>${inside}<p class="err"></p>` +
     '<div class="acts"><button type="button" data-close>Cancel</button>' +
     `<button class="primary">${esc(yes)}</button></div></form>`;
   dialog.querySelector('[data-close]').onclick = () => dialog.close();
   const form = dialog.querySelector('form');
   const key = [title, current, form.querySelector('p b')?.textContent].join('|');
-  if (keepDraft(form, key) && onTutorial()) tour.did('autosave');
+  if (draft && keepDraft(form, key) && onTutorial()) tour.did('autosave');
   form.onsubmit = e => {
     e.preventDefault();
     try {
@@ -648,6 +680,7 @@ function readSweep() {
 
 function restoreSweep(was) {
   const box = view.querySelector('.sweep');
+  if (!box) return;  // a new file can take the sweep away
   box.querySelector('.sweep-rows').innerHTML = '';
   for (const r of was.ranges) addRange(r.ref, r.low, r.high);
   box.querySelector('select[name=output]').value = was.output;

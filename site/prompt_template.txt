@@ -47,6 +47,7 @@ RULES
 5. Order the steps so that each one uses only earlier symbols.
 6. Sources: only sources that my script names, for example in a comment. Never invent a source or a quote. No source is fine. The page then says "our choice".
 7. "bounds" [low, high] is only for a number that is not well known.
+   The page lists the values that the team tunes first. Add "trivial": true to a constant, a property, or a measured fact. Add "trivial": false to a fudge factor or a modelling choice.
 8. "figures" is optional. With "over" (or "at" for a table), x, y, and z are symbols, and the equations draw the figure. A step with no equation cannot be in such a figure. With no "over", x, y, z, and the columns are names of lists or arrays in my script. Other kinds: {"kind": "path3d", "x": "east", "y": "north", "z": "up"}.
 9. Do not use these as symbols: equation symbol unit label why note key.
 10. Units that work: kg g m cm mm km s ms h Hz kHz K mol N kN J kJ MJ Wh W kW Pa kPa MPa bar, and combinations such as "J/(kg*K)". Use "-" for no unit. If my script uses another unit, use "-" and put the unit in the label.

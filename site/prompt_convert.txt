@@ -8,6 +8,7 @@ RULES
 5. If a number is not well known, give bounds=(low, high). The website then lists it as a value that the team still needs.
 6. Compare each important result with a second opinion, with sheet.check().
 7. Give each value its own symbol. Do not use these as symbols: equation symbol unit label why note key.
+   The page lists the values that the team tunes first. Add trivial=True to a constant, a property, or a measured fact. Add trivial=False to a fudge factor or a modelling choice.
 8. Group the steps with sheet.section().
 9. End with sheet.results(...), then the figures, then sheet.show().
 10. showwork cannot trace a loop or a solver. If my code needs one, tell me. Do not hide it. (The better way then is to keep my code and write a template for it.)

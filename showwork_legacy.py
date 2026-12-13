@@ -27,11 +27,12 @@ FROM_CODE = Source(
     "An AI read this equation from the old script. It names no outside source.")
 
 
-def load(path):
+def load(path, text=None):
     """Read a template. The error says what to repair."""
     name = Path(path).name
     try:
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        data = json.loads(Path(path).read_text(encoding="utf-8")
+                          if text is None else text)
     except ValueError as error:
         raise ValueError(f"{name} is not valid JSON: {error}") from None
     if not isinstance(data, dict) or data.get("showwork_template") != 1:
@@ -77,25 +78,29 @@ def code_number(variables, name):
     return x if math.isfinite(x) else None
 
 
-def run_old(path):
+def run_old(path, code=None):
     """Run the old script. Gives (variables, printed, figures, error)."""
-    if not path.is_file():
+    if code is None and not path.is_file():
         return {}, "", [], f"The file {path.name} is not here."
     try:
-        return (*run_file(path), "")
+        return (*run_file(path, code), "")
     except (Exception, SystemExit) as problem:
         return {}, "", [], f"{type(problem).__name__}: {problem}"
 
 
-def build(path):
-    """Make the sheet of an old script. Run() calls this."""
+def build(path, template=None, uploaded=None):
+    """Make the sheet of an old script. Run() calls this.
+
+    template, uploaded: the texts of an uploaded version, in place of the files.
+    """
     path = Path(path)
-    data = load(path)
+    data = load(path, template)
     need(data, path.name, "title")
     old = path.with_name(path.name[:-len(ENDING)] + ".py")
-    code = old.read_text(encoding="utf-8") if old.is_file() else ""
+    code = uploaded if uploaded is not None else (
+        old.read_text(encoding="utf-8") if old.is_file() else "")
     lines = assigned_lines(code)
-    variables, printed, drawn, error = run_old(old)
+    variables, printed, drawn, error = run_old(old, uploaded)
 
     sheet = Sheet(str(data["title"]), str(data.get("subtitle", "")))
     sheet.legacy = {"file": old.name, "code": code, "error": error,
@@ -143,7 +148,9 @@ def build(path):
             item["symbol"], number, item["unit"], item["label"],
             why=item.get("why", ""), source=source_of(item, where),
             quote=item.get("quote", ""),
-            bounds=tuple(bounds) if bounds else None), item)
+            bounds=tuple(bounds) if bounds else None,
+            trivial=item["trivial"] if isinstance(item.get("trivial"), bool)
+            else None), item)
 
     for j, part in enumerate(data.get("sections") or []):
         need(part, f"sections[{j}]", "title")
