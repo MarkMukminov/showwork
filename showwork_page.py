@@ -360,7 +360,7 @@ def code_row(v, sheet, script, web):
   </summary>
   <div class="body">
     {problems}
-    <p class="why">{esc(v.why)}</p>
+    {why_line(sheet, v, web)}
     <p class="note">showwork shows this number but cannot check the math.
       A sweep cannot change it.</p>
     <pre class="code">{esc(shown)}</pre>
@@ -410,7 +410,7 @@ def step_row(v, sheet, script, web):
   </summary>
   <div class="body">
     {problems}{inherited}
-    <p class="why">{esc(v.why)}</p>
+    {why_line(sheet, v, web)}
     <div class="math">{worked_math(v)}</div>
     <h4>Numbers used</h4>
     <table class="uses">{numbers}</table>
@@ -477,7 +477,7 @@ def input_row(v, sheet, script, web):
   </summary>
   <div class="body">
     {problems}{notes}
-    <p class="why">{esc(v.why)}</p>
+    {why_line(sheet, v, web)}
     {bounds}{evidence}
     <p><b>Goes into:</b> {used or "no step"}</p>
     <p class="cite">{esc(script)}, line {v.line}</p>
@@ -485,6 +485,20 @@ def input_row(v, sheet, script, web):
     {team(sheet, v.symbol, v.label, web, v)}
   </div>
 </details>"""
+
+
+def why_line(sheet, v, web):
+    """The reason for a value, with a button to edit it on the page."""
+    by = ""
+    if v.reworded:
+        name = v.reworded.get("name") or "someone"
+        by = f'<p class="cite">Edited on the page by {esc(name)}, {esc(v.reworded.get("date", ""))}.</p>'
+    button = ""
+    if web and not sheet.id.startswith("tutorial/"):
+        button = (f'<button class="small" data-why="{esc(v.symbol)}">'
+                  "Edit reason</button>")
+    return (f'<div class="reason"><p class="why">{esc(v.why)}</p>{by}'
+            f"{button}</div>")
 
 
 def value_actions(v):

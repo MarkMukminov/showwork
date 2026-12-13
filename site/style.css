@@ -662,3 +662,6 @@ body.touring .pad{max-height:calc(100vh - 390px)}
   main{padding-left:32px}
 }
 @media(min-width:1240px){body.touring #rail{left:max(12px,calc(50% - 680px))}}
+.reason{margin:0 0 10px}
+.reason .why{margin:0 0 6px}
+.reason textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px;margin:0 0 6px}

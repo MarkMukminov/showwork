@@ -203,6 +203,18 @@ class Folder(unittest.TestCase):
         return [r["name"] for r, ok in sheet.signoffs(sheet.value(symbol)) if ok]
 
 
+class Reasons(Folder):
+    def test_the_page_can_reword_a_reason(self):
+        original = self.load().value("lam").why
+        self.save("reason", {"item": "lam", "text": "A better reason.",
+                             "name": "Ana"})
+        v = self.load().value("lam")
+        self.assertEqual(v.why, "A better reason.")
+        self.assertEqual(v.reworded["name"], "Ana")
+        self.save("reason", {"item": "lam", "text": "  "})
+        self.assertEqual(self.load().value("lam").why, original)
+
+
 class SignOffs(Folder):
     def test_a_signoff_needs_a_name(self):
         with self.assertRaisesRegex(ValueError, "name"):

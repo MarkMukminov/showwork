@@ -863,7 +863,7 @@ def new_record(kind, script_id, fields, trial="{}"):
     """The file that saves something a person did.
 
     kind: signoff, comment, flag, accept, close, version, quest, claim,
-    found, person, report, fix, upload, link, status, or mark. script_id ""
+    found, person, report, fix, upload, link, status, mark, or reason. script_id ""
     is for a person, a report, or a quest with no script.
     Returns JSON: {"path": ..., "content": ..., "record": ...}.
     The browser sends the content to GitHub, and a person commits it.
@@ -1031,6 +1031,11 @@ def new_record(kind, script_id, fields, trial="{}"):
         if v.equation or v.code or v.link:
             raise ValueError("Only a starting value of this page can move.")
         record.update(item=v.symbol, label=v.label, trivial=bool(fields.get("trivial")),
+                      at=now.strftime("%f"))
+    elif kind == "reason":
+        v = sheet.value(fields.get("item"))
+        record.update(item=v.symbol, label=v.label,
+                      text=str(fields.get("text") or "").strip(),
                       at=now.strftime("%f"))
     else:
         raise ValueError(f"Unknown kind of record: {kind}")

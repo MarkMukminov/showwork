@@ -286,6 +286,7 @@ view.addEventListener('click', e => {
   else if (has('data-link')) linkDialog(current, button.dataset.link, button.closest('details.step').id);
   else if (has('data-unlink')) unlinkDialog(button.dataset.unlink);
   else if (has('data-link-map')) linkDialog();
+  else if (has('data-why')) editReason(button.dataset.why, button);
   else if (has('data-sort'))
     moveValue(button.dataset.sort, !!button.dataset.trivial, button.closest('details.step').id);
   else if (has('data-save-key')) useKey();

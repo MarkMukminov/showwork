@@ -325,6 +325,7 @@ class Value:
         self.number = ""        # "2.3" for a step
         self.line = 0           # line of the script
         self.note = ""
+        self.reworded = None    # the record that changed the reason on the page
         self.key_result = False
         self.from_accepted = False  # linked inputs: rests on an accepted check
         self.code = None        # old scripts: lines that compute it, no equation
@@ -498,9 +499,10 @@ _loading = None  # [run, script id, sheet] while a script runs
 # "close" ends a flag, an accept, a callout, a quest, a claim, or a result.
 # "upload" holds a new version of a script. "link" feeds one script from another.
 # "status" archives or deletes a page. "mark" sorts a starting value.
+# "reason" replaces the text that says why a value is what it is.
 RECORD_TYPES = ("signoff", "comment", "version", "flag", "accept", "close",
                 "quest", "claim", "found", "person", "report", "fix",
-                "upload", "link", "status", "mark")
+                "upload", "link", "status", "mark", "reason")
 
 SCRIPT_ID = re.compile(r"[\w-]+(/[\w-]+)*")
 
@@ -750,6 +752,13 @@ class Sheet(Figures):
             v = values.get(r.get("item"))
             if v:
                 v.marked = bool(r.get("trivial"))
+        # The newest reason wins. An empty one gives the script's text again.
+        newest = {r.get("item"): r for r in sorted(
+            (r for r in self.records if r["type"] == "reason"), key=order)}
+        for symbol, r in newest.items():
+            if symbol in values and str(r.get("text", "")).strip():
+                values[symbol].why = str(r["text"]).strip()
+                values[symbol].reworded = r
         # A flag acts like a check that a person wrote. It stays until closed.
         for r in live:
             v = values.get(r.get("item"))
