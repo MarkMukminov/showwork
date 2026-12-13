@@ -442,7 +442,7 @@ def scan(script_id):
         if v.link:
             where = f"from {v.link.sheet.title}"
         else:
-            where = v.source.short if v.source else "our choice"
+            where = v.source.short if v.source else v.why or "our choice"
         add(v.line, "input", f"{v.label} = {v.text} ({where})")
     for v in sheet.steps:
         if v.code:

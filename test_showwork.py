@@ -174,7 +174,8 @@ class Folder(unittest.TestCase):
         self.root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.root)
         shutil.copytree(HERE / "scripts", self.root / "scripts",
-                        ignore=shutil.ignore_patterns("__pycache__"))
+                        ignore=shutil.ignore_patterns("__pycache__",
+                                                      "rde_sizing.py"))
         before = showwork_site.ROOT
         showwork_site.ROOT = self.root
         self.addCleanup(setattr, showwork_site, "ROOT", before)

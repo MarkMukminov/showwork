@@ -76,7 +76,7 @@ def origin(v):
         return f"step {v.number}"
     if v.link:
         return "another script"
-    return v.source.short if v.source else "our choice"
+    return v.source.short if v.source else v.why or "our choice"
 
 
 # ---------------------------------------------------------------- the team
@@ -456,7 +456,7 @@ def input_row(v, sheet, script, web):
         evidence = (f"<p>{source_line(v.source)}</p>{quotation(v.quote)}"
                     f"{citation(v.source)}")
     else:
-        evidence = "<p><b>Our choice.</b> No outside source.</p>"
+        evidence = "<p><b>No outside source.</b> The reason is above.</p>"
 
     bounds = (f"<p><b>Could be</b> {v.bounds[0]} to {v.bounds[1]} "
               f"{esc(unit)}.</p>" if v.bounds else "")
@@ -672,7 +672,7 @@ def result_card(v, sheet, first, official):
             was = f'<span class="was">official: {esc(before.text)}</span>'
     return (f'<button class="{classes}" data-trace="{v.key}">'
             f'<span class="name">{esc(v.label)}</span>'
-            f'<span class="value">{fmt(v.shown)}<small>{esc(v.unit_text)}'
+            f'<span class="value">{fmt(v.shown)}<small>{esc(v.unit_text + v.also_text)}'
             f'</small></span>{was}{spread}{flag}</button>')
 
 
@@ -924,7 +924,7 @@ def how_we_know(v):
         return f"step {v.number}, from the code"
     if v.link:
         return f"from {v.link.sheet.title}"
-    return v.source.short if v.source else "our choice"
+    return v.source.short if v.source else v.why or "our choice"
 
 
 def all_numbers(sheet):

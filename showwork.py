@@ -385,7 +385,18 @@ class Value:
 
     @property
     def text(self):
-        return f"{self.number_text} {self.unit_text}".strip()
+        return f"{self.number_text} {self.unit_text}".strip() + self.also_text
+
+    @property
+    def also_text(self):
+        """The same number in a second unit, if the script asks for one.
+
+        In the script: sheet.also = {"mm": ("in", 25.4)}
+        """
+        if self.unit not in self.sheet.also:
+            return ""
+        unit, size = self.sheet.also[self.unit]
+        return f" ({fmt(self.shown / size)} {unit})"
 
     @property
     def ref(self):
@@ -674,6 +685,8 @@ class Run:
 
 
 class Sheet(Figures):
+    also = {}  # unit -> (second unit, size of the second unit in the first)
+
     def __init__(self, title, subtitle=""):
         self.title, self.subtitle = title, subtitle
         self.inputs, self.sections, self.answers = [], [], []
