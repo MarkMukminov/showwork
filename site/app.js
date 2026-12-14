@@ -274,8 +274,7 @@ view.addEventListener('click', e => {
   else if (has('data-flag')) flagDialog(about);
   else if (has('data-require')) requireDialog(about?.item);
   else if (has('data-check-edit')) checkDialog(button.dataset);
-  else if (has('data-check-drop')) checkState('remove', button.dataset);
-  else if (has('data-check-back')) checkState('restore', button.dataset);
+  else if (has('data-check-drop')) deleteCheck(button.dataset);
   else if (has('data-require-edit'))
     requireDialog(undefined, button.dataset.requireEdit, button.dataset.script ?? current);
   else if (has('data-accept')) acceptDialog(about, button.dataset.accept);
@@ -518,18 +517,15 @@ function checkDialog({item, check, script = current}) {
   useScriptButton(dialog.querySelector('form'), tune, script);
 }
 
-function checkState(what, {item, check, name, script = current}) {
-  const remove = what === 'remove';
-  ask(remove ? 'Delete this check' : 'Restore this check',
+function deleteCheck({item, check, name, script = current}) {
+  ask('Delete this check',
     `<p><b>${esc(name || check)}</b></p>` +
-    `<p class="cite">${remove
-      ? 'The script stays the same. The page does not count this check until you restore it.'
-      : 'The check comes back with the numbers from the script.'}</p>` +
+    '<p class="cite">The check leaves the page. The script file does not change.</p>' +
     nameBox() + '<label>Note (optional)<input name="text"></label>',
-    remove ? 'Delete it' : 'Restore it',
+    'Delete it',
     f => {
       remember(f.name);
-      send(site.new_record('tune', script, JSON.stringify({...f, item, check, what})));
+      send(site.new_record('tune', script, JSON.stringify({...f, item, check, what: 'remove'})));
     });
 }
 

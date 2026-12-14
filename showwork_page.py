@@ -767,13 +767,6 @@ def check_list(sheet, web=False, page_id=""):
                  f'<span class="what">{name} {risk}</span>'
                  f'<span class="now">{esc(now)}</span>'
                  f'<span class="rule">{esc(rule)}</span>{acts}</li>')
-    for v, c, r in sheet.removed:
-        back = (f'<span class="rowacts"><button class="small" data-check-back data-item="{esc(v.symbol)}" '
-                f'data-check="{esc(c.label)}" data-script="{esc(sheet.id)}">Restore</button></span>'
-                if web else "")
-        rows += (f'<li class="removed"><i class="mark">–</i><span class="what">{esc(c.label)}</span>'
-                 f'<span class="now"></span><span class="rule">removed by {esc(r.get("name") or "someone")}'
-                 f"</span>{back}</li>")
     editable = " editable" if web and (page_id or "rowacts" in rows) else ""
     return f'<ul class="checklist{editable}">{rows}</ul>' if rows else ""
 
@@ -807,8 +800,6 @@ def verdict(sheet, web=False):
         kind, words = "pass", f"All {many(len(found), 'check')} passed."
     else:
         kind, words = "warn", "This script has no checks."
-    if sheet.removed:
-        words += f" {many(len(sheet.removed), 'check')} removed."
     add = ('<button class="small" data-require>+ Add requirement</button>'
            if web else "")
     signed = sum(any(ok for _, ok in sheet.signoffs(v)) and not v.in_test

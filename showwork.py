@@ -655,7 +655,7 @@ _loading = None  # [run, script id, sheet] while a script runs
 # "status" archives or deletes a page. "mark" sorts a starting value.
 # "reason" replaces the text that says why a value is what it is.
 # "require" sets a limit that a value of the script must keep.
-# "tune" changes, removes, or restores a check of the script.
+# "tune" changes or deletes a check of the script, or brings back its numbers.
 RECORD_TYPES = ("signoff", "comment", "version", "flag", "accept", "close",
                 "quest", "claim", "found", "person", "report", "fix",
                 "upload", "link", "status", "mark", "reason", "require", "tune")
@@ -850,7 +850,6 @@ class Sheet(Figures):
         self.inputs, self.sections, self.answers = [], [], []
         self.figures, self.printed = [], ""
         self.orphans = []  # requirements that the page cannot check now
-        self.removed = []  # (value, check, record): checks that a person removed
         self.legacy = None  # old scripts: {"file", "code", "error"}
         self.run, self.id, self.records = None, "", []
         if _loading:
@@ -954,7 +953,7 @@ class Sheet(Figures):
                     c.expired_accept = r
 
     def _tune_checks(self):
-        """A person can change or remove a check of the script on the website.
+        """A person can change or delete a check of the script on the website.
 
         The newest record for a check wins.
         """
@@ -969,7 +968,6 @@ class Sheet(Figures):
                 said = f"{c.expected} ±{c.within * 100:.3g}%"
                 if not r.get("on", True):
                     del v.checks[i]
-                    self.removed.insert(0, (v, c, r))
                     continue
                 if r.get("rule") and not c.equation:  # a new limit of the team
                     new = self._limit(v, r)
@@ -1315,9 +1313,6 @@ class Sheet(Figures):
                 detail += (f"   by {c.accepted.get('name', '')}: "
                            f"{c.accepted.get('reason', '')}")
             lines.append(f"  {kind}  {where}  {c.label}{detail}")
-        for v, c, r in self.removed:
-            lines.append(f"  REMOVED  step {v.number or '-'}  {c.label}"
-                         f"   by {r.get('name', '')}")
         return "\n".join(lines)
 
     def show(self, path=None):

@@ -1552,7 +1552,7 @@ class PageAge(unittest.TestCase):
 
 
 class ScriptChecks(Folder):
-    """A person edits, removes, and restores a check that the script makes."""
+    """A person edits or deletes a check that the script makes."""
 
     MIX = "t/mix"
 
@@ -1590,17 +1590,19 @@ class ScriptChecks(Folder):
         self.assertIn("±0.1%", listed)  # not "±0%"
         self.assertNotIn("<button", showwork_page.check_list(self.sheet()))
 
-    def test_remove_says_so_and_restore_brings_it_back(self):
+    def test_a_deleted_check_is_gone(self):
         self.tune("Inside 1.3 to 1.5", "remove")
         sheet = self.sheet()
         self.assertEqual(list(self.checks()), ["Same by hand"])
-        self.assertIn("1 check removed", showwork_page.verdict(sheet, True))
-        self.assertIn("1 removed", showwork_site.state(sheet)[1])
-        self.assertIn("data-check-back", showwork_page.check_list(sheet, True))
-        self.assertIn("REMOVED", sheet.summary())
-        self.tune("Inside 1.3 to 1.5", "restore")
-        self.assertEqual(len(self.checks()), 2)
-        self.assertEqual(self.sheet().removed, [])
+        page = showwork_page.verdict(sheet, True)
+        self.assertIn("All 1 check passed.", page)
+        for trace in ("Inside 1.3", "removed", "Restore"):
+            self.assertNotIn(trace, page)
+        self.assertEqual(showwork_site.state(sheet), ("pass", "All checks passed"))
+        self.assertNotIn("Inside 1.3", sheet.summary())
+        self.tune("Same by hand", "remove")
+        self.assertIn("no checks", showwork_page.verdict(self.sheet(), True))
+        self.assertEqual(showwork_site.state(self.sheet()), ("warn", "No checks"))
 
     def test_a_new_limit_is_a_requirement_of_the_team(self):
         self.tune("Inside 1.3 to 1.5", "edit", rule="between", low=1.5, high=1.6)

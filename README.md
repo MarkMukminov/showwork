@@ -95,7 +95,7 @@ The checks from the script code have the same two buttons.
 
 - **Edit** changes the limit on the page. The script file does not change, and the line says **edited**.
 - If a check compares with an equation, you can change only the allowed difference.
-- **Delete** switches the check off. The line stays at the bottom with **Restore**, and the top of the page counts it.
+- **Delete** takes the check off the page. To undo it before you share, click **Remove** on the Share page.
 
 - A missed requirement turns its value red. It does not mark later answers as **Do not use**, because the math is still right.
 - **Can miss** means that the number passes now, but the uncertain starting values can push it past the limit.

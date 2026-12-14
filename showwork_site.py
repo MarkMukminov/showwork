@@ -74,10 +74,9 @@ def state(sheet):
     accepted = sum(bool(c.accepted) for c in checks)
     if accepted:
         return "accepted", f"{page.many(accepted, 'check')} accepted by hand"
-    gone = f", {len(sheet.removed)} removed" if sheet.removed else ""
     if checks:
-        return "pass", f"All checks passed{gone}"
-    return "warn", f"No checks{gone}"
+        return "pass", "All checks passed"
+    return "warn", "No checks"
 
 
 def callout_counts(sheet):
@@ -479,7 +478,6 @@ def scan(script_id):
             add(v.line, "step", f"{v.label} = {v.text} from {v.equation.text}")
     checks = [(v, c) for v in sheet.values for c in v.checks
               if c.diff is not None and (c.reference is not None or not c.requirement)]
-    checks += [(v, c) for v, c, _ in sheet.removed]
     for v, c in checks:
         result = ("passes" if c.ok else
                   "fails" if c.level == "fail" else "warning")
@@ -741,13 +739,10 @@ def require_part(sheet, records, fields):
 
 
 def script_check(sheet, symbol, label):
-    """(value, check) for one check of the script, removed or not."""
+    """(value, check) for one check of the script."""
     v = sheet.value(symbol)
     for c in v.checks:
         if c.label == label and c.reference is not None:
-            return v, c
-    for x, c, _ in sheet.removed:
-        if x is v and c.label == label:
             return v, c
     raise ValueError("That check is not there now. Reload the page.")
 
