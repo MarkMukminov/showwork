@@ -19,7 +19,7 @@ import showwork_avatar  # noqa: E402
 import showwork_marks  # noqa: E402
 import showwork_page  # noqa: E402
 import showwork_site  # noqa: E402
-from showwork import Equation, Run, Sheet, Source, parse_unit  # noqa: E402
+from showwork import Check, Equation, Run, Sheet, Source, parse_unit  # noqa: E402
 from showwork_characters import CHARACTERS  # noqa: E402
 
 BOOK = Source("Book", "A book.")
@@ -1444,6 +1444,17 @@ class Requirements(Folder):
         self.assertTrue(check.ok)
         self.assertAlmostEqual(check.risk[0], 6)  # 24 / 4
         self.assertIn("can miss", showwork_page.check_list(self.sheet()))
+
+    def test_each_line_of_a_requirement_has_edit_and_delete(self):
+        ident = self.need("n", "min", 10)["id"]
+        sheet = self.sheet()
+        sheet.value("gap").checks.append(Check("A check of the script", True, "fail"))
+        listed = showwork_page.check_list(sheet, True)
+        self.assertIn(f'data-require-edit="{ident}" class="small" data-script="t/cells">Edit', listed)
+        self.assertIn(f'data-resolve="{ident}" data-what="require"', listed)
+        self.assertEqual(listed.count("rowacts"), 1)  # not on a check of the script
+        self.assertNotIn("<button", showwork_page.check_list(sheet, False))
+        self.assertIn(">Edit</button>", showwork_site.checks_page())
 
     def test_a_test_value_changes_the_result(self):
         self.need("n", "min", 8)

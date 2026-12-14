@@ -124,7 +124,12 @@ document.addEventListener('click', e => {
     return;
   }
   const el = e.target.closest('[data-go]');
-  if (el) { e.preventDefault(); go(el.dataset.go); return; }
+  const inner = e.target.closest('button');  // a button on the line has its own job
+  if (el && !(inner && inner !== el && el.contains(inner))) {
+    e.preventDefault();
+    go(el.dataset.go);
+    return;
+  }
   if (e.target.id === 'all') {
     const open = e.target.textContent === 'Open all';
     for (const d of document.querySelectorAll('#walk .group, #walk .step'))

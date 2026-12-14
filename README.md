@@ -89,7 +89,7 @@ A requirement is a limit that a value must keep. For example, "cells across the 
 4. Pick **at least**, **at most**, **between**, or **equal to**, and type the number and the unit.
 
 The list at the top of the script shows each check with a ✓ or a ✗. The problems come first.
-To change or remove a requirement, open its value.
+To edit or delete a requirement, click **Edit** or **Delete** on its line in the list.
 
 - A missed requirement turns its value red. It does not mark later answers as **Do not use**, because the math is still right.
 - **Can miss** means that the number passes now, but the uncertain starting values can push it past the limit.

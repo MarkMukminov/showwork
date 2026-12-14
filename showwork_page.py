@@ -330,12 +330,9 @@ def check_card(c, v=None, web=False):
         parts.append(f'<p class="cite">Requirement by {esc(r.get("name", ""))}, '
                      f'{esc(r.get("date", ""))}.</p>')
         if web:
-            change = (f'<button data-require-edit="{esc(r.get("id", ""))}">Change…</button>'
-                      if v is not None else "")
-            own = (f'<button data-resolve="{esc(r.get("id", ""))}" '
-                   'data-what="require">Remove…</button>')
-            buttons = (buttons[:-len("</div>")] + change + own + "</div>" if buttons
-                       else f'<div class="acts">{change}{own}</div>')
+            own = require_buttons(c, can_edit=v is not None)
+            buttons = (buttons[:-len("</div>")] + own + "</div>" if buttons
+                       else f'<div class="acts">{own}</div>')
     if c.source:
         math = f"<p>{tex(c.equation.latex())}</p>" if c.equation else ""
         parts.append(
@@ -701,6 +698,16 @@ MARKS = {"fail": ("✗", "Failed"), "warn": ("!", "Warning"),
          "accepted": ("✓", "Accepted by a person"), "pass": ("✓", "Passed")}
 
 
+def require_buttons(c, script_id="", can_edit=True, style=""):
+    """Edit and Delete for one requirement of the team."""
+    ident = esc(c.requirement.get("id", ""))
+    extra = f' class="{style}"' if style else ""
+    if script_id:
+        extra += f' data-script="{esc(script_id)}"'
+    edit = f'<button data-require-edit="{ident}"{extra}>Edit</button>' if can_edit else ""
+    return f'{edit}<button data-resolve="{ident}" data-what="require"{extra}>Delete</button>'
+
+
 def check_list(sheet, web=False, page_id=""):
     """Every check of a script in one list: the problems first.
 
@@ -732,15 +739,17 @@ def check_list(sheet, web=False, page_id=""):
         name = (f'<a href="#/s/{esc(page_id)}">{esc(what)}</a>' if page_id
                 else esc(what))
         mark, words = MARKS[kind]
-        remove = ""
-        if v is None and web:
-            remove = (f'<button class="small" data-resolve="{esc(c.requirement.get("id", ""))}" '
-                      f'data-what="require" data-script="{esc(sheet.id)}">Remove…</button>')
+        acts = ""
+        if c.requirement and web:
+            acts = (f'<span class="rowacts">{require_buttons(c, sheet.id, v is not None, "small")}'
+                    "</span>")
         rows += (f'<li class="{kind}"{go}><i class="mark {kind}" data-tip="{words}">{mark}</i>'
                  f'<span class="what">{name} {risk}</span>'
                  f'<span class="now">{esc(now)}</span>'
-                 f'<span class="rule">{esc(rule)}{remove}</span></li>')
-    return f'<ul class="checklist">{rows}</ul>' if rows else ""
+                 f'<span class="rule">{esc(rule)}</span>{acts}</li>')
+    needs = page_id or any(c.requirement for _, c in sheet.every_check())
+    editable = " editable" if web and needs else ""
+    return f'<ul class="checklist{editable}">{rows}</ul>' if rows else ""
 
 
 def verdict(sheet, web=False):

@@ -273,7 +273,8 @@ view.addEventListener('click', e => {
   else if (has('data-comment')) commentDialog(about);
   else if (has('data-flag')) flagDialog(about);
   else if (has('data-require')) requireDialog(about?.item);
-  else if (has('data-require-edit')) requireDialog(undefined, button.dataset.requireEdit);
+  else if (has('data-require-edit'))
+    requireDialog(undefined, button.dataset.requireEdit, button.dataset.script ?? current);
   else if (has('data-accept')) acceptDialog(about, button.dataset.accept);
   else if (has('data-resolve'))
     closeDialog(button.dataset.resolve, button.dataset.what, button.dataset.script ?? current);
@@ -417,9 +418,9 @@ const RULE_WORDS = [['min', 'at least'], ['max', 'at most'],
   ['between', 'between'], ['equal', 'equal to']];
 
 // A limit that a value must keep. item: the value that the person clicked.
-// old: the id of the requirement that the person changes.
-function requireDialog(item, old) {
-  const data = JSON.parse(site.require_choices(current));
+// old: the id of the requirement that the person edits.
+function requireDialog(item, old, script = current) {
+  const data = JSON.parse(site.require_choices(script));
   const was = data.rules[old];
   const picked = was?.item ?? item;
   const value = symbol => data.values.find(v => v.symbol === symbol) ?? data.values[0];
@@ -430,7 +431,7 @@ function requireDialog(item, old) {
   const first = value(picked);
   const number = (name, label, start) => `<label class="${name}">${label}` +
     `<input name="${name}" type="number" step="any" value="${esc(start ?? '')}"></label>`;
-  ask(was ? 'Change a requirement' : 'Add a requirement',
+  ask(was ? 'Edit the requirement' : 'Add a requirement',
     (picked ? `<p><b>${esc(first.label)}</b> = ${esc(first.text)} now</p>` +
       `<input type="hidden" name="item" value="${esc(first.symbol)}">`
       : '<label>Value<select name="item">' +
@@ -447,7 +448,7 @@ function requireDialog(item, old) {
     was ? 'Save' : 'Add requirement',
     f => {
       remember(f.name);
-      send(site.new_record('require', current,
+      send(site.new_record('require', script,
         JSON.stringify({...f, replaces: was ? old : ''})));
     }, !was);
   const form = dialog.querySelector('form');
@@ -483,7 +484,7 @@ const CLOSE = {
   quest: ['Remove this quest', 'Remove it'],
   claim: ['Drop this claim', 'Drop it'],
   found: ['Reopen this quest', 'Reopen it and take the trophy back'],
-  require: ['Remove this requirement', 'Remove it'],
+  require: ['Delete this requirement', 'Delete it'],
 };
 
 function closeDialog(target, what, script) {
