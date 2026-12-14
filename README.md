@@ -20,7 +20,7 @@ A team website that shows the math of each calculation script: each step, each e
 | Pass a failed check | Open the check and click **Accept anyway**. Your name and reason stay on the page. |
 | Get a missing value | Click **Quests**. Claim one, get the value, and sign off to earn a trophy. |
 | See how scripts connect | Click **Map**. |
-| Import a script | Click **Import code**. Drop a file, or click **Scan it** next to a script in the library. showwork shows each number, source, equation, and check that it finds. |
+| Import a script | Drop the file on the box on the main page. Or click **Import code** and then **Scan it** next to a script in the library. showwork shows each number, source, equation, and check that it finds. |
 | Download a script | Open its page. Click **Download script** under the title. |
 | Upload a new version | Open the page. Click **Upload a new version**. Pick the file, or edit the code there. |
 | Link two scripts | Open a starting value and click **Take this from another script**. Or click **Map**, then **Link two scripts**. |
@@ -109,6 +109,12 @@ python3 lint.py scripts/rde/rde_chamber.py
 To practice, download `scripts/tutorial/ebike.py` (or use the links on **Import code**) and drop it in the box. A practice import never goes to your team.
 
 Read the AI result yourself, and compare each quote with its source. `scripts/tutorial/old_charger.py` is an example of an old script with a template.
+
+### Numbers from a table
+
+Some numbers come from a published list, such as a drill size. Give the list to the script as a `Table`, and pass `table=` to `sheet.input` or to a `Rule`. A `Rule` is a step where a function picks the number. The page then shows the list, marks the row, and says why the script picked it. The graph boxes say **from a table**.
+
+On the **Map**, an arrow with more than one value shows a count. The names are in a list under the map.
 
 ### Which values come first
 

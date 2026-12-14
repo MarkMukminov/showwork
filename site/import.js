@@ -81,6 +81,27 @@ function practiceId(code, template) {
   return '';
 }
 
+// Files that a person dropped on the main page. The import page reads them.
+let pendingFiles = null;
+
+function wireHomeDrop() {
+  const drop = view.querySelector('#home-drop');
+  if (!drop) return;
+  const take = files => {
+    if (!files.length) return;
+    pendingFiles = files;
+    location.hash = '#/import';
+  };
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => {
+    e.preventDefault();
+    drop.classList.remove('over');
+    take([...e.dataTransfer.files]);
+  };
+  drop.querySelector('input').onchange = e => take([...e.target.files]);
+}
+
 function showImport() {
   loadPrompts();
   const library = JSON.parse(site.library())
@@ -109,6 +130,11 @@ function showImport() {
   wireDrop();
   for (const button of view.querySelectorAll('[data-scan]'))
     button.onclick = () => showScan(button.dataset.scan, view.querySelector('#import-result'));
+  if (pendingFiles) {
+    const files = pendingFiles;
+    pendingFiles = null;
+    readFiles(files);
+  }
 }
 
 async function readFiles(files) {

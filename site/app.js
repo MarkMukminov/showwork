@@ -99,7 +99,10 @@ function route() {
     else if (page === 'share') showShare();
     else if (page === 'reports') view.innerHTML = site.reports(JSON.stringify(
       outbox().flatMap(i => recordsIn(i.content).map(r => r.id))));
-    else view.innerHTML = site.home();
+    else {
+      view.innerHTML = site.home();
+      wireHomeDrop();
+    }
   } catch (e) {
     showError(e);
   }

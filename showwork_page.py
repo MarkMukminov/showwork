@@ -76,6 +76,8 @@ def origin(v):
         return f"step {v.number}"
     if v.link:
         return "another script"
+    if v.table:
+        return "from a table"
     return v.source.short if v.source else v.why or "our choice"
 
 
@@ -329,6 +331,46 @@ def worked_math(v):
                r"\end{aligned}" % lines, block=True)
 
 
+def lookup(v):
+    """The table that a number comes from, with its row marked."""
+    table, picked = v.table, bool(v.equation)
+    row = table.row_of(v.shown if picked else v.given)
+    note = ""
+    if row is None and not picked:  # a test value, or a new official value
+        row = table.row_of(v.scripted)
+        note = ('<p class="note">The page uses another number now. The marked '
+                "row is the number in the script.</p>")
+
+    def cells(values, tag="td"):
+        return "".join(
+            f"<{tag}>{esc(f'{x:g}' if isinstance(x, float) else str(x))}</{tag}>"
+            for x in values)
+
+    def grid(indexes):
+        body = "".join(
+            f'<tr class="picked">{cells(table.rows[i])}</tr>' if i == row
+            else f"<tr>{cells(table.rows[i])}</tr>" for i in indexes)
+        return (f'<table class="lookup"><tr>{cells(table.columns, "th")}</tr>'
+                f"{body}</table>")
+
+    total = len(table.rows)
+    near = (range(max(0, row - 3), min(total, row + 4)) if row is not None
+            else range(min(total, 7)))
+    full = (f'<details class="inner"><summary>Show all {total} rows</summary>'
+            f"{grid(range(total))}</details>" if total > len(near) else "")
+    why = ""
+    if picked:
+        rules = "".join(f"<li>{esc(a)}</li>" for a in v.equation.assumes)
+        why = (f"<p><b>Why this row:</b> {esc(v.equation.name)}.</p>"
+               + (f"<ul>{rules}</ul>" if rules else ""))
+    source = (f'<p class="cite">The table is from: {source_line(table.source)}</p>'
+              f"{citation(table.source)}" if table.source else "")
+    words = ("Picked from a table, not computed" if picked
+             else "Taken from a table")
+    return (f'<div class="from-table"><p><b>{words}:</b> {esc(table.title)}</p>'
+            f"{grid(near)}{note}{why}{full}{source}</div>")
+
+
 def code_tag(v):
     """For an old script: does the template agree with the code?"""
     if v.matches is None:
@@ -391,7 +433,7 @@ def step_row(v, sheet, script, web):
         f'<td>{esc(u.label)}</td><td class="from">{esc(origin(u))} →</td></tr>'
         for u in unique(v.uses.values()))
     assumes = (f'<p><b>Assumes:</b> {esc(". ".join(eq.assumes))}.</p>'
-               if eq.assumes else "")
+               if eq.assumes and not v.table else "")
     notes = "".join(f'<p class="note">{esc(n)}</p>' for n in (eq.note, v.note) if n)
     again = ("<p><b>Same equation:</b> " + ", ".join(
         link(t, f"step {t.number} ({t.label.lower()})") for t in twins)
@@ -400,21 +442,29 @@ def step_row(v, sheet, script, web):
         link(u, f"step {u.number} ({u.label.lower()})")
         for u in unique(v.used_by)) + "</p>") if v.used_by else ""
 
+    if v.table:  # no equation: show the list and the row
+        middle = '<span class="mid from-where">picked from a table</span>'
+        math_part, heading = lookup(v), "Source of the pick rule"
+    else:
+        middle = f'<span class="mid">{tex(chr(92) + "displaystyle " + symbolic(v))}</span>'
+        math_part = f'<div class="math">{worked_math(v)}</div>'
+        heading = "Source of the equation"
+
     return f"""
 <details class="step" id="{v.key}">
   <summary>
     <span class="chev">›</span><span class="num">{v.number}</span>
     <span>{esc(v.label)} {reuse}{code_tag(v)}{badges(sheet, v.symbol, v)}</span>
-    <span class="mid">{tex(chr(92) + "displaystyle " + symbolic(v))}</span>
+    {middle}
     <span class="val">{esc(v.text)} {dot(status)}</span>
   </summary>
   <div class="body">
     {problems}{inherited}
     {why_line(sheet, v, web)}
-    <div class="math">{worked_math(v)}</div>
+    {math_part}
     <h4>Numbers used</h4>
     <table class="uses">{numbers}</table>
-    <h4>Source of the equation</h4>
+    <h4>{heading}</h4>
     <p>{source_line(eq.source, eq.where)}</p>
     {quotation(eq.quote)}
     {assumes}{notes}{again}{feeds}{passes}
@@ -457,6 +507,8 @@ def input_row(v, sheet, script, web):
                     f"{citation(v.source)}")
     else:
         evidence = "<p><b>No outside source.</b> The reason is above.</p>"
+    if v.table:
+        evidence = lookup(v) + evidence
 
     bounds = (f"<p><b>Could be</b> {v.bounds[0]} to {v.bounds[1]} "
               f"{esc(unit)}.</p>" if v.bounds else "")
@@ -684,10 +736,11 @@ def result_card(v, sheet, first, official):
         before = official.value(v.symbol)
         if before.text != v.text:
             was = f'<span class="was">official: {esc(before.text)}</span>'
+    listed = '<span class="range">from a table</span>' if v.table else ""
     return (f'<button class="{classes}" data-trace="{v.key}">'
             f'<span class="name">{esc(v.label)}</span>'
             f'<span class="value">{fmt(v.shown)}<small>{esc(v.unit_text + v.also_text)}'
-            f'</small></span>{was}{spread}{flag}</button>')
+            f'</small></span>{listed}{was}{spread}{flag}</button>')
 
 
 def range_note(sheet):
@@ -731,8 +784,34 @@ def trace(answer):
     columns = [[v for v in nodes if depth[v] == d] for d in range(last + 1)]
 
     roomy = len(columns) <= 4
-    wide, gap_x = (160, 48) if roomy else (104, 24)
-    tall, gap_y = (60 if roomy else 66), 12
+
+    def number(v):
+        return f"{v.number_text} {v.unit_text}".strip()
+
+    def starts_of(v):
+        if not compact:
+            return []
+        return [u for u in unique(v.uses.values()) if not (u.equation or u.code)]
+
+    def lines_of(v):
+        """About how many lines of text the box holds."""
+        extra = v.also_text.strip()
+        starts = starts_of(v)
+        count = bool(extra) + bool(v.table) + (1 + (2 < len(starts) <= 4) if starts else 0)
+        if roomy:
+            return count + 1 + -(-len(v.label) * 6 // (wide - 16))
+        return count + 2
+
+    # The longest number sets the width. A symbol goes beside it in a wide box.
+    longest = max(len(number(v)) + (len(v.symbol) + 3 if roomy else 0) for v in nodes)
+    wide, gap_x = ((min(max(160, 7 * longest + 24), 240), 48) if roomy
+                   else (min(max(120, 7 * longest + 14), 150), 24))
+
+    def height_of(v):
+        return max(56 if roomy else 58, 16 * lines_of(v) + 14)
+
+    # Each row has the height of the largest box. A small box sits in its middle.
+    tall, gap_y = max(height_of(v) for v in nodes), 12
     height = max(len(c) for c in columns) * (tall + gap_y) - gap_y
     spot = {}
 
@@ -772,20 +851,24 @@ def trace(answer):
             kind += " answer"
         if roomy:
             words = (f"<small>{esc(v.label)}</small>"
-                     f"<span>{sym(v)} = {esc(v.text)}</span>")
+                     f"<span>{sym(v)} = {esc(number(v))}</span>")
         else:  # two lines, so that a long unit fits
-            words = f"<span>{sym(v)}</span><b>{esc(v.text)}</b>"
-        starts = [u for u in unique(v.uses.values())
-                  if not (u.equation or u.code)]
-        if compact and starts:
-            names = r",\ ".join(name_tex(u.symbol) for u in starts)
-            words += f'<small class="starts">+ {tex(names)}</small>'
+            words = f"<span>{sym(v)}</span><b>{esc(number(v))}</b>"
+        if v.also_text:  # its own line, so that it does not stick out
+            words += f'<small class="extra">{esc(v.also_text.strip())}</small>'
+        if v.table:
+            words += '<small class="tbl">from a table</small>'
+        starts = starts_of(v)
+        if starts:
+            names = (", ".join(tex(name_tex(u.symbol)) for u in starts)
+                     if len(starts) <= 4 else f"{len(starts)} starting values")
+            words += f'<small class="starts">+ {names}</small>'
         history = " ".join([v.key] + [u.key for u in v.history()])
         boxes.append(
             f'<div class="node {kind}" data-id="{v.key}" data-chain="{history}" '
             f'data-go="{v.key}" data-tip="{esc(v.label)} ({esc(origin(v))})" '
-            f'style="left:{x:.0f}px;top:{y:.0f}px;width:{wide}px;'
-            f'height:{tall}px">{words}</div>')
+            f'style="left:{x:.0f}px;top:{y + (tall - height_of(v)) / 2:.0f}px;'
+            f'width:{wide}px;height:{height_of(v)}px">{words}</div>')
     width = len(columns) * (wide + gap_x) - gap_x
     legend = ('"+" lists the starting values of a box.' if compact else
               '<i class="key input"></i> starting value &nbsp; '

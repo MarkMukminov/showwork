@@ -527,7 +527,22 @@ nav .brand{color:#161616;font-weight:700;letter-spacing:-.01em;margin-right:auto
 .mapbox.warn{border-color:#e29b0c;background:#fffaf0}
 .mapbox.accepted{border-color:#4a76c9;background:#f6f8fd}
 .passed{position:absolute;transform:translate(-50%,-50%);background:#fff;
-  font-size:12px;color:#555;text-align:center;padding:1px 6px;line-height:1.5}
+  font-size:12px;color:#555;text-align:center;padding:2px 9px;line-height:1.4;
+  box-sizing:border-box;width:max-content;max-width:136px;border:1px solid #ddd;
+  border-radius:11px}
+.mapbox small{font-size:11px;color:#999;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.moves{list-style:none;padding:0;margin:6px 0 0;font-size:13.5px;color:#555}
+.moves li{padding:6px 0;border-bottom:1px solid #eee}
+.moves b{color:#161616;font-weight:600}
+.node small{white-space:normal;padding:0 4px}
+.node .extra{color:#777}
+.node .tbl{color:#3c64a8;font-size:10.5px}
+.drop.home{padding:14px;margin:18px 0 8px}
+.from-table{margin:10px 0}
+table.lookup{border-collapse:collapse;font-size:13.5px;margin:6px 0}
+table.lookup th,table.lookup td{border-bottom:1px solid #eee;padding:4px 16px 4px 8px;text-align:left}
+table.lookup th{font-weight:600;color:#555}
+table.lookup tr.picked td{background:#eaf1fd;font-weight:600}
 .steps-list li{margin:14px 0}
 dialog{border:1px solid #ddd;border-radius:14px;padding:22px 24px;
   width:min(460px,calc(100vw - 60px));box-shadow:0 20px 60px rgba(0,0,0,.18)}
@@ -571,7 +586,7 @@ dialog select{width:100%;margin-top:4px}
   .side,.mid{display:none}.body{padding-left:0}
   .step>summary{grid-template-columns:14px 30px 1fr auto}
   .boxes label{grid-template-columns:1fr 90px 54px}
-  .from{white-space:normal}.uses td{padding-right:8px}
+  .from{white-space:normal}.uses td{padding-right:6px;font-size:12.5px}
   .ways{grid-template-columns:1fr}
   .scan-body{grid-template-columns:1fr}.scan-code,.scan-found{height:220px}
   .scan-found{border-left:0;border-top:1px solid #eee}}

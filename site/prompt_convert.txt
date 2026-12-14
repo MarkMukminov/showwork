@@ -5,6 +5,7 @@ RULES
 2. Write each equation one time, as text, in an Equation(). An equation can use only: + - * / ** sqrt exp log pi.
 3. Each starting number is a sheet.input() with a unit, a label, and a reason (why=). Type the number there. Do not compute it first.
 4. Give a source for each equation and for each number that you looked up. Copy the exact words into quote=. If you did not read the source, leave quote empty. Never write a quote from memory. Never invent a source.
+   If you read a number from a table, also pass table=Table("Title", ["Column", "Column"], [["cell", "cell"]], key="column with the number", source=SOURCE). Import Table from showwork. Copy each row exactly. Never write a row from memory.
 5. If a number is not well known, give bounds=(low, high). The website then lists it as a value that the team still needs.
 6. Compare each important result with a second opinion, with sheet.check().
 7. Give each value its own symbol. Do not use these as symbols: equation symbol unit label why note key.

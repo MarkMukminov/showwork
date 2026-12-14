@@ -175,7 +175,7 @@ class Folder(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.root)
         shutil.copytree(HERE / "scripts", self.root / "scripts",
                         ignore=shutil.ignore_patterns("__pycache__",
-                                                      "rde_sizing.py"))
+                                                      "rde_sizing.py", "rde_holes.py"))
         before = showwork_site.ROOT
         showwork_site.ROOT = self.root
         self.addCleanup(setattr, showwork_site, "ROOT", before)
@@ -213,6 +213,83 @@ class Reasons(Folder):
         self.assertEqual(v.reworded["name"], "Ana")
         self.save("reason", {"item": "lam", "text": "  "})
         self.assertEqual(self.load().value("lam").why, original)
+
+
+class Tables(unittest.TestCase):
+    def sheet(self, number=2, value=1):
+        from showwork import Rule, Sheet, Source, Table
+
+        sheet = Sheet("t")
+        src = Source("Book", "A book.")
+        sizes = Table("Sizes", ["Name", "Size (mm)"],
+                      [[f"#{n}", float(n)] for n in range(1, 21)],
+                      key="Size (mm)", source=src)
+        x = sheet.input("x", value, "-", "X", why="test")
+        d = sheet.step(Rule("d", ["x"], lambda x: 12 * x, "mm", "Smallest that fits", src,
+                            assumes=["It must fit"], table=sizes),
+                       "d", "mm", "Size", why="test", x=x)
+        y = sheet.input("y", number, "mm", "Y", why="test", table=sizes)
+        sheet.results(d)
+        return sheet, d, y
+
+    def test_a_picked_value_shows_its_table_and_its_row(self):
+        sheet, d, y = self.sheet()
+        html = showwork_page.step_row(d, sheet, "s.py", True)
+        self.assertIn("Picked from a table", html)
+        self.assertIn('<tr class="picked"><td>#12</td><td>12</td></tr>', html)
+        self.assertIn("Why this row:", html)
+        self.assertIn("Show all 20 rows", html)
+        self.assertNotIn("choose(", html.split("<details class=\"inner\"><summary>Full citation")[0])
+
+    def test_a_starting_value_shows_its_table(self):
+        sheet, d, y = self.sheet()
+        self.assertEqual(showwork_page.origin(y), "from a table")
+        self.assertIn('<tr class="picked"><td>#2</td>', showwork_page.input_row(y, sheet, "s.py", True))
+
+    def test_the_graph_box_says_table(self):
+        sheet, d, y = self.sheet()
+        self.assertIn("from a table", showwork_page.trace(d))
+        self.assertIn("from a table", showwork_page.result_card(d, sheet, True, None))
+
+    def test_a_number_that_is_not_in_its_table_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "not in the table"):
+            self.sheet(number=2.5)
+
+
+class MapWords(Folder):
+    def test_many_values_show_a_count_and_a_list_under_the_map(self):
+        folder = self.root / "scripts" / "t"
+        folder.mkdir()
+        (folder / "a.py").write_text(
+            'from showwork import Sheet\ns = Sheet("Same name")\n'
+            'x = s.input("x", 1, "m", "First thing", why="t")\n'
+            'y = s.input("y", 2, "m", "Second thing", why="t")\ns.show()\n')
+        (folder / "b.py").write_text(
+            'from showwork import Sheet\ns = Sheet("Same name")\n'
+            's.use("a", "x", why="t")\ns.use("a", "y", why="t")\ns.show()\n')
+        html = showwork_site.chain_map()
+        self.assertIn(">2 values</div>", html)
+        self.assertIn("What moves along the arrows", html)
+        self.assertIn("<small>t/a</small>", html)  # two pages with one title
+        self.assertIn("Import code", showwork_site.home())
+
+
+class Rules(unittest.TestCase):
+    def test_a_picked_value_moves_when_an_input_changes(self):
+        from showwork import Equation, Rule, Sheet, Source
+
+        def choose(x):
+            return 1.0 if x < 5 else 2.0
+
+        sheet = Sheet("t")
+        src = Source("s", "s")
+        x = sheet.input("x", 1, "-", "X", why="test")
+        y = sheet.step(Rule("y", ["x"], choose, "-", "Pick", src,
+                            tag=lambda n: f"size {n:g}"),
+                       "y", "-", "Y", why="test", x=x)
+        self.assertEqual(y.text, "1 (size 1)")
+        self.assertTrue(sheet.movable(y))
+        self.assertEqual(sheet.recompute({x: 9})(y), 2.0)
 
 
 class SignOffs(Folder):

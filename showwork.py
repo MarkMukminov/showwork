@@ -25,7 +25,7 @@ from pathlib import Path
 
 from showwork_figures import Figures, open_figures, take_figures
 
-__all__ = ["Sheet", "Source", "Equation", "Run"]
+__all__ = ["Sheet", "Source", "Equation", "Rule", "Table", "Run"]
 
 # ---------------------------------------------------------------- units
 
@@ -39,6 +39,7 @@ def _unit(scale, kg=0, m=0, s=0, K=0, mol=0):
 
 UNITS = {
     "kg": _unit(1, kg=1), "g": _unit(1e-3, kg=1),
+    "thou": _unit(25.4e-6, m=1), "deg": _unit(math.pi / 180),
     "m": _unit(1, m=1), "cm": _unit(1e-2, m=1), "mm": _unit(1e-3, m=1),
     "km": _unit(1e3, m=1),
     "s": _unit(1, s=1), "ms": _unit(1e-3, s=1), "h": _unit(3600, s=1),
@@ -93,7 +94,13 @@ def dims_text(dims):
 
 # ---------------------------------------------------------------- compute
 
-FUNCTIONS = ("sqrt", "exp", "log")
+
+class Choice(ast.AST):
+    """The "equation tree" of a Rule: a function picks the number."""
+
+    _fields = ()
+
+FUNCTIONS = ("sqrt", "exp", "log", "cos")
 OPERATORS = (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow)
 
 
@@ -122,6 +129,10 @@ def _names(node, found):
 
 def evaluate(node, env):
     """Compute (value in SI, dimensions). env maps a name to the same pair."""
+    if isinstance(node, Choice):
+        number = node.choose(**{n: env[n][0] for n in node.names})
+        scale, dims = parse_unit(node.unit)
+        return number * scale, dims
     if isinstance(node, ast.Constant):
         return node.value, NO_DIMS
     if isinstance(node, ast.Name):
@@ -214,6 +225,9 @@ def tree_tex(node, term):
         text, strength = tree_tex(child, term)
         return rf"\left({text}\right)" if strength < minimum else text
 
+    if isinstance(node, Choice):
+        inside = ",\\,".join(term(n)[0] for n in node.names)
+        return rf"\mathrm{{choose}}\left({inside}\right)", 3
     if isinstance(node, ast.Constant):
         return num_tex(node.value), 4
     if isinstance(node, ast.Name):
@@ -224,7 +238,7 @@ def tree_tex(node, term):
         inner = tree_tex(node.args[0], term)[0]
         if node.func.id == "sqrt":
             return rf"\sqrt{{{inner}}}", 4
-        name = r"\exp" if node.func.id == "exp" else r"\ln"
+        name = {"exp": r"\exp", "cos": r"\cos"}.get(node.func.id, r"\ln")
         return rf"{name}\left({inner}\right)", 3
     if isinstance(node.op, ast.Add):
         return f"{group(node.left, 1)} + {group(node.right, 1)}", 1
@@ -288,6 +302,55 @@ class Equation:
         return f"{name_tex(self.left)} = {body}"
 
 
+class Table:
+    """A published list that a number comes from.
+
+    The page shows the list and marks the row, so that no number just appears.
+    columns: the names of the columns. rows: one list for each row.
+    key:     the column with the number that the script uses. It has the unit
+             of that number.
+    """
+
+    def __init__(self, title, columns, rows, key, source=None):
+        self.title, self.columns, self.source = title, list(columns), source
+        self.rows = [list(row) for row in rows]
+        self.key = self.columns.index(key)
+
+    def row_of(self, number):
+        """The index of the row with this number, or None."""
+        for i, row in enumerate(self.rows):
+            if math.isclose(float(row[self.key]), number, rel_tol=1e-6):
+                return i
+        return None
+
+
+class Rule(Equation):
+    """A step that a function picks, such as a part size from a list.
+
+    choose: takes each name as a number in SI units, and gives a number in
+            `unit`. Raise ValueError if nothing fits.
+    tag:    optional. Takes the number and gives a short name to show beside it.
+    table:  optional. The Table that the function picks from.
+    Sweeps and test values run the function again.
+    """
+
+    def __init__(self, left, names, choose, unit, name, source, assumes=(),
+                 note="", tag=None, table=None):
+        self.left, self.names, self.tag = left, list(names), tag
+        self.table = table
+        self.text = f"{left} = choose({', '.join(self.names)})"
+        self.tree = Choice()
+        self.tree.names, self.tree.choose, self.tree.unit = self.names, choose, unit
+        self.name, self.source, self.where, self.quote = name, source, "", ""
+        self.assumes, self.note = list(assumes), note
+
+    def latex(self):
+        # "table" in place of the names, which can be too wide for a page.
+        inside = (r"\text{table}" if self.table
+                  else ",\\,".join(name_tex(n) for n in self.names))
+        return rf"{name_tex(self.left)} = \mathrm{{choose}}\left({inside}\right)"
+
+
 class Check:
     def __init__(self, label, ok, level, got="", expected="", diff=None,
                  within=None, source=None, quote="", if_not="", equation=None):
@@ -319,6 +382,7 @@ class Value:
         self.link = None        # inputs only: the Value in another script
         self.bounds = None      # inputs only: (low, high) as typed
         self.equation = None    # steps only
+        self.input_table = None  # inputs only: the Table that holds the number
         self.uses = {}          # name in the equation -> Value
         self.used_by = []
         self.checks = []
@@ -339,6 +403,13 @@ class Value:
     @property
     def dims(self):
         return parse_unit(self.unit)[1]
+
+    @property
+    def table(self):
+        """The Table that this number comes from, or None."""
+        if self.link:
+            return None
+        return getattr(self.equation, "table", None) or self.input_table
 
     @property
     def group(self):
@@ -394,6 +465,9 @@ class Value:
 
         In the script: sheet.also = {"mm": ("in", 25.4)}
         """
+        tag = getattr(self.equation, "tag", None)
+        if tag:
+            return f" ({tag(self.shown)})"
         if self.unit not in self.sheet.also:
             return ""
         unit, size = self.sheet.also[self.unit]
@@ -790,7 +864,7 @@ class Sheet(Figures):
         return Value(self, key, symbol, 0.0, unit, label, why)
 
     def input(self, symbol, number, unit, label, why, source=None, quote="",
-              bounds=None, trivial=None):
+              bounds=None, trivial=None, table=None):
         """A starting value. Give no source if your team chose it.
 
         bounds: (low, high) if you do not know the number well.
@@ -798,11 +872,14 @@ class Sheet(Figures):
         trivial: True for a standard value, False for one that the team tunes.
                  Leave it out, and a value with a source and no bounds is
                  standard. The page lists the other values first.
+        table:   the Table that the number is in, if you read it from one.
         """
+        if table and table.row_of(number) is None:
+            raise ValueError(f'{symbol}: {number} is not in the table "{table.title}".')
         scale, _ = parse_unit(unit)
         v = self._new_value(f"in{len(self.inputs)}", symbol, unit, label, why)
         v.source, v.quote, v.scripted = source, quote, number
-        v.trivial, v.ranged = trivial, bool(bounds)
+        v.trivial, v.ranged, v.input_table = trivial, bool(bounds), table
 
         # A newer version of the official values wins over the script. It stops
         # when a person changes this number in the script itself.

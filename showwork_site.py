@@ -151,10 +151,13 @@ def home():
         f"{page.many(len(cards), 'script')}</span></h2>"
         f'<div class="cards">{"".join(cards)}</div>'
         for name, cards in sorted(folders.items()))
+    bring = ('<label class="drop home" id="home-drop"><b>+ Import code</b>'
+             "<span>Drop a script (.py) here, or click to pick it</span>"
+             '<input type="file" accept=".py,.json" multiple hidden></label>')
     return ("<header><h1>Team calculations</h1>"
             '<p class="sub">Open a script to check its math and its sources.</p>'
             '<p><a class="button" href="#/tutorial">New here? Take the tutorial →</a></p>'
-            f"</header>{blocks or '<p>No scripts yet.</p>'}{gone}")
+            f"</header>{bring}{blocks or '<p>No scripts yet.</p>'}{gone}")
 
 
 def chain_map(practice=False):
@@ -188,7 +191,14 @@ def chain_map(practice=False):
     width = max((x for x, _ in spot.values()), default=0) + wide
     height = max((y for _, y in spot.values()), default=0) + tall
 
-    lines, heads, labels = [], [], []
+    titles = [s.title for s in sheets.values()]
+
+    def name_of(script_id):
+        """The title, and the folder too if two pages have the same title."""
+        title = sheets[script_id].title
+        return f"{title} ({script_id})" if titles.count(title) > 1 else title
+
+    lines, heads, labels, moves, used = [], [], [], [], []
     for (a, b), values in passed.items():
         x1, y1 = spot[a][0] + wide, spot[a][1] + tall / 2
         x2, y2 = spot[b][0], spot[b][1] + tall / 2
@@ -196,9 +206,19 @@ def chain_map(practice=False):
         bend = (x2 - x1) / 2
         lines.append(f'<path d="M{x1},{y1} C{x1 + bend},{y1} {x2 - bend},{y2} '
                      f'{x2},{y2}"/>')
-        names = "<br>".join(page.esc(v.label) for v in values)
-        labels.append(f'<div class="passed" style="left:{(x1 + x2) / 2}px;'
-                      f'top:{(y1 + y2) / 2}px">{names}</div>')
+        # One value shows its name. More show a count, and a list under the map.
+        names = ", ".join(v.label for v in values)
+        words = values[0].label if len(values) == 1 else f"{len(values)} values"
+        if len(values) > 1:
+            moves.append(f"<li><b>{page.esc(name_of(a))} → {page.esc(name_of(b))}:</b> "
+                         f"{page.esc(names)}</li>")
+        # The words go in the gap just before the box that takes the values.
+        x, y = x2 - gap_x / 2, (y1 + y2) / 2 if x2 - x1 <= gap_x else y2
+        while any(x == other_x and abs(y - other_y) < 30 for other_x, other_y in used):
+            y += 30
+        used.append((x, y))
+        labels.append(f'<div class="passed" data-tip="{page.esc(names)}" '
+                      f'style="left:{x}px;top:{y}px">{page.esc(words)}</div>')
     boxes = []
     for sid, sheet in sheets.items():
         kind, words = state(sheet)
@@ -208,13 +228,17 @@ def chain_map(practice=False):
             f'<a class="mapbox {kind}" href="#/s/{page.esc(sid)}" '
             f'style="left:{spot[sid][0]}px;top:{spot[sid][1]}px;'
             f'width:{wide}px;height:{tall}px"><b>{page.esc(sheet.title)}</b>'
-            f"<span>{page.dot(kind.split()[0])}{page.esc(words)}</span></a>")
+            + (f"<small>{page.esc(sid)}</small>" if titles.count(sheet.title) > 1 else "")
+            + f"<span>{page.dot(kind.split()[0])}{page.esc(words)}</span></a>")
     broken = "".join(f"<li>{page.esc(sid)}: {page.esc(error)}</li>"
                      for sid, sheet, error in found if not sheet)
     broken = f"<h2>Did not run</h2><ul>{broken}</ul>" if broken else ""
     drawing = (f'<div class="scroll chain"><div class="map" style="width:{width}px;'
                f'height:{height}px"><svg width="{width}" height="{height}">'
                f'{"".join(lines + heads)}</svg>{"".join(labels)}{"".join(boxes)}</div></div>')
+    if moves:
+        drawing += ('<h4 class="sortline">What moves along the arrows</h4>'
+                    f'<ul class="moves">{"".join(moves)}</ul>')
     if practice:
         return drawing + broken
     return ("<header><h1>Map</h1>"
