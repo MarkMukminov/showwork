@@ -29,6 +29,7 @@ A team website that shows the math of each calculation script: each step, each e
 | Archive or delete a page | Open the page. Click **Archive** or **Delete**. The home page lists both, with **Restore**. |
 | See the guesses first | Open **Starting values**. **Judgment calls** come first. **Standard values** stay closed at the bottom. |
 | Look at a plot or a table | Open a script and find **Figures**. Drag a 3D plot to turn it. Click **Show the numbers** to see the table. |
+| Know if the page is old | Look at **Updated** in the top left. If the site changed after that, click **reload** next to it. |
 | Know where you are on a page | Each part of a page is a numbered **station**: 1 Answers, 2 Figures, 3 Experiment, and so on. The map on the left lists them, marks the one you are reading, and jumps to one when you click it. It has three forms. Over 1240 px wide, it shows the full list. From 920 to 1240 px, it shows numbers, and the list opens when you point at it. Under 920 px, a **Parts** tab at the left edge opens the list. |
 | Write notes for an AI | Click **Notes** at the right edge. It stays there as you scroll. Type what must change. Click **Copy all for an AI** to copy your notes, the team comments, and the code. |
 | Report a bug, or ask for a feature | Click **Report** at the bottom right. Post as yourself or as anonymous. **Bugs & ideas** lists all of them, fixed and not fixed. |

@@ -1516,5 +1516,29 @@ class Requirements(Folder):
         self.assertEqual(len(choices["rules"]), 1)
 
 
+class PageAge(unittest.TestCase):
+    """The top left says when the page last changed."""
+
+    def test_the_local_server_reports_the_newest_change(self):
+        import email.utils
+        import functools
+        import http.server
+        import threading
+        import urllib.request
+
+        import run
+        handler = functools.partial(run.Handler, directory=str(HERE))
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        ask = urllib.request.Request(f"http://127.0.0.1:{server.server_port}/?t=1",
+                                     method="HEAD")
+        with urllib.request.urlopen(ask) as reply:
+            said = email.utils.parsedate_to_datetime(reply.headers["Last-Modified"])
+        self.assertAlmostEqual(said.timestamp(), run.newest_change(), delta=1)
+        self.assertIn('id="stamp"', (HERE / "index.html").read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()

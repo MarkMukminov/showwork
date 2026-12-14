@@ -28,7 +28,30 @@ def file_list():
             and "__pycache__" not in p.parts]
 
 
+def newest_change():
+    """The time of the last change to a file that the website uses."""
+    files = [ROOT / "index.html", *ROOT.glob("showwork*.py")]
+    for folder in ("site", "scripts", "records"):
+        files += (ROOT / folder).rglob("*")
+    return max(p.stat().st_mtime for p in files
+               if p.is_file() and "__pycache__" not in p.parts)
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
+    def is_page(self):
+        return self.path.split("?")[0] in ("/", "/index.html")
+
+    def send_head(self):
+        if self.is_page():  # never "not changed": another file can be newer
+            del self.headers["If-Modified-Since"]
+        return super().send_head()
+
+    def send_header(self, name, value):
+        # The page shows this time as "Updated". GitHub sends the publish time.
+        if name == "Last-Modified" and self.is_page():
+            value = self.date_time_string(newest_change())
+        super().send_header(name, value)
+
     def do_GET(self):
         if self.path.split("?")[0] != "/files.json":
             return super().do_GET()

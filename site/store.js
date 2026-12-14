@@ -318,11 +318,47 @@ async function teamList() {
     .filter(p => REPO_FILE.test(p));
 }
 
+// ---------------------------------------------------------------- how old this page is
+
+// The web server gives each file the time of the last publish. The top left
+// shows the time of the page that is open, so a person sees if it is old.
+const loaded = new Date(document.lastModified);
+
+function showStamp(newer = false) {
+  const stamp = document.getElementById('stamp');
+  const day = loaded.toDateString() === new Date().toDateString() ? 'today' :
+    loaded.toLocaleDateString([], {month: 'short', day: 'numeric'});
+  stamp.textContent = `Updated ${day} ${loaded.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}`;
+  stamp.dataset.tip = 'The last time that the site changed, for the page that you see.';
+  if (!newer) return;
+  const button = document.createElement('button');
+  button.textContent = 'Newer version: reload';
+  button.onclick = reloadNew;
+  stamp.append(button);
+}
+
+async function checkVersion() {
+  const r = await fetch(`${location.pathname}?t=${Date.now()}`, {method: 'HEAD'});
+  showStamp(new Date(r.headers.get('last-modified')) - loaded > 1000);
+}
+
+// The browser keeps old files for some minutes. Get them again, then reload.
+async function reloadNew() {
+  const files = [...document.querySelectorAll('script[src^="site/"], link[href^="site/"]')]
+    .map(e => e.getAttribute('src') || e.getAttribute('href'));
+  await Promise.all([location.pathname, ...files]
+    .map(f => fetch(f, {cache: 'reload'}).catch(() => {})));
+  location.reload();
+}
+
+showStamp();
+
 // Look for new work from the team, with no reload.
 let lastLook = Date.now();
 
 async function lookForNews(asked = false) {
   lastLook = Date.now();
+  checkVersion().catch(() => {});  // no internet: the time on screen stays
   let changed = 0;
   try {
     // A record never changes, so read only new ones. A script can change.
