@@ -1371,5 +1371,150 @@ class Import(Folder):
         self.assertEqual(kinds["tutorial/old_charger"], "old script with a template")
 
 
+
+class Requirements(Folder):
+    """A person sets a limit on a value, typed or calculated."""
+
+    CELLS = "t/cells"
+
+    def setUp(self):
+        super().setUp()
+        (self.root / "scripts" / "t").mkdir()
+        (self.root / "scripts" / "t" / "cells.py").write_text(
+            'from showwork import Equation, Sheet, Source\n'
+            'S = Source("Team", "The team.")\n'
+            's = Sheet("Cells")\n'
+            'gap = s.input("gap", 24, "mm", "Annulus gap", why="t")\n'
+            'cell = s.input("cell", 3, "mm", "Cell size", why="t", bounds=(2.5, 4))\n'
+            'n = s.step(Equation("n = gap / cell", "Cells that fit", S), "n", "-",\n'
+            '           "Cells across", why="t", gap=gap, cell=cell)\n'
+            'two = s.step(Equation("a = 2 * n", "Twice", S), "a", "-", "After",\n'
+            '             why="t", n=n)\n'
+            's.results(n, two)\n'
+            's.show()\n')
+
+    def need(self, item, rule, low, **more):
+        fields = {"item": item, "rule": rule, "low": low, "name": "Mark", **more}
+        return self.save("require", fields, script=self.CELLS)
+
+    def sheet(self, trial=None):
+        return Run(self.root, {self.CELLS: trial or {}}).load(self.CELLS)
+
+    def test_a_typed_value_and_a_calculated_value_can_have_a_limit(self):
+        self.need("gap", "max", 30)
+        self.need("n", "min", 10, text="The flow needs them.")
+        sheet = self.sheet()
+        self.assertEqual(sheet.value("gap").status, "pass")
+        self.assertEqual(sheet.value("n").status, "fail")
+        self.assertEqual(showwork_site.state(sheet),
+                         ("fail", "1 requirement not met"))
+        verdict = showwork_page.verdict(sheet, True)
+        self.assertIn("1 requirement not met.", verdict)
+        self.assertIn("at most 30 mm", verdict)  # a met one is in the list too
+        self.assertIn("at least 10", verdict)
+        self.assertLess(verdict.index("at least 10"), verdict.index("at most 30"))
+        self.assertIn("data-require>", verdict)
+
+    def test_a_missed_limit_does_not_make_later_numbers_wrong(self):
+        self.need("n", "min", 10)
+        sheet = self.sheet()
+        n, after = sheet.value("n"), sheet.value("a")
+        self.assertFalse(n.broken)
+        self.assertEqual(after.failed_upstream, [])
+        self.assertNotIn("Do not use", showwork_page.verdict(sheet))
+        self.assertNotIn("DO NOT USE", sheet.summary())
+        self.assertIn("does not meet a requirement", sheet.summary())
+
+    def test_each_rule_and_a_second_unit(self):
+        self.need("gap", "between", 0.9, high=1, unit="inch")
+        self.need("n", "equal", 8)
+        self.need("a", "equal", 17, tol=5)
+        self.need("cell", "equal", 3.2)
+        checks = {v.symbol: v.checks[0] for v in self.sheet().values}
+        self.assertTrue(checks["gap"].ok)
+        self.assertEqual(checks["gap"].got, "24 mm (0.9449 inch)")
+        self.assertTrue(checks["n"].ok)
+        self.assertEqual(checks["n"].expected, "exactly 8")
+        self.assertFalse(checks["a"].ok)  # 16 is 5.9% from 17
+        self.assertFalse(checks["cell"].ok)
+
+    def test_the_uncertain_range_can_miss_a_limit_that_passes(self):
+        self.need("n", "min", 7)
+        check = self.sheet().value("n").checks[0]
+        self.assertTrue(check.ok)
+        self.assertAlmostEqual(check.risk[0], 6)  # 24 / 4
+        self.assertIn("can miss", showwork_page.check_list(self.sheet()))
+
+    def test_a_test_value_changes_the_result(self):
+        self.need("n", "min", 8)
+        self.assertEqual(self.sheet().value("n").status, "pass")
+        self.assertEqual(self.sheet({"gap": 12}).value("n").status, "fail")
+
+    def test_change_and_remove(self):
+        first = self.need("n", "min", 10)
+        self.need("n", "min", 6, replaces=first["id"])
+        checks = self.sheet().value("n").checks
+        self.assertEqual([c.expected for c in checks], ["at least 6"])
+        second = checks[0].requirement["id"]
+        self.save("close", {"target": second, "name": "Mark"}, script=self.CELLS)
+        self.assertEqual(self.sheet().value("n").checks, [])  # the first stays gone
+
+    def test_a_person_can_accept_a_missed_limit(self):
+        self.need("n", "min", 10)
+        label = self.sheet().value("n").checks[0].label
+        self.save("accept", {"item": "n", "check": label, "name": "Mark",
+                             "reason": "Good for a test article."}, script=self.CELLS)
+        n = self.sheet().value("n")
+        self.assertEqual(n.status, "accepted")
+        self.assertFalse(n.leans_on_accept)  # the number was never in doubt
+
+    def test_a_limit_stays_in_view_when_its_value_is_gone(self):
+        self.need("n", "min", 10)
+        path = self.root / "scripts" / "t" / "cells.py"
+        path.write_text(path.read_text().replace('"n", "-",', '"m", "-",'))
+        sheet = self.sheet()
+        self.assertEqual(len(sheet.orphans), 1)
+        self.assertEqual(showwork_site.state(sheet)[0], "fail")
+        listed = showwork_page.check_list(sheet, True)
+        self.assertIn("data-what=\"require\"", listed)
+        self.assertIn("at least 10", listed)
+
+    def test_bad_requests(self):
+        for fields, words in (
+                ({"item": "n", "rule": "min", "low": "", "name": "M"}, "number"),
+                ({"item": "n", "rule": "min", "low": "inf", "name": "M"}, "number"),
+                ({"item": "n", "rule": "no", "low": 1, "name": "M"}, "rule"),
+                ({"item": "n", "rule": "between", "low": 5, "high": 4,
+                  "name": "M"}, "smaller"),
+                ({"item": "n", "rule": "equal", "low": 5, "tol": -1,
+                  "name": "M"}, "negative"),
+                ({"item": "gap", "rule": "min", "low": 1, "unit": "bar",
+                  "name": "M"}, "unit"),
+                ({"item": "n", "rule": "min", "low": 1, "name": ""}, "name")):
+            with self.assertRaisesRegex(ValueError, words):
+                self.save("require", fields, script=self.CELLS)
+
+    def test_a_file_that_a_person_broke_does_not_stop_the_page(self):
+        record = self.need("n", "min", 10)
+        path = next((self.root / "records").rglob(f"*{record['id']}*"))
+        path.write_text(path.read_text().replace('"rule": "min"', '"rule": "??"'))
+        check = self.sheet().value("n").checks[0]
+        self.assertFalse(check.ok)
+        self.assertIn("cannot check", check.if_not)
+
+    def test_the_checks_page_lists_every_script(self):
+        self.need("n", "min", 10)
+        html = showwork_site.checks_page()
+        self.assertIn('data-open="t/cells"', html)
+        self.assertIn("1 requirement not met", html)
+        self.assertIn("checks pass.", html)
+        choices = json.loads(showwork_site.require_choices(self.CELLS))
+        gap = next(v for v in choices["values"] if v["symbol"] == "gap")
+        self.assertIn("inch", gap["units"])
+        self.assertEqual(next(v for v in choices["values"]
+                              if v["symbol"] == "n")["units"], ["-"])
+        self.assertEqual(len(choices["rules"]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

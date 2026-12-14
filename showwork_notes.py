@@ -1,7 +1,8 @@
 """Plain text that a person gives to an AI, to revise a script.
 
 It holds what the team said about a script: open comments, flags, accepted
-checks, and the checks that fail now. It is not an AI. It only collects words.
+checks, requirements, and the checks that fail now. It is not an AI. It only
+collects words.
 """
 from showwork_marks import FLAGS, KINDS
 
@@ -21,7 +22,7 @@ def plain(number):
 
 
 def open_lines(sheet):
-    """One line for each open comment, flag, and accepted check."""
+    """One line for each open comment, flag, requirement, and accepted check."""
     closed = sheet.closed()
     lines = []
     for r in sheet.records:
@@ -58,6 +59,12 @@ def problem_lines(sheet):
             kind = "FAIL" if c.level == "fail" else "WARNING"
             detail = f" Got {c.got}, expected {c.expected}." if c.got or c.expected else ""
             lines.append(f'- {kind}: {c.label} on "{v.label}" ({v.symbol}).{detail}')
+    for _, c in sheet.every_check():
+        if c.requirement:
+            r = c.requirement
+            lines.append(f'- Requirement on {place(sheet, r.get("item", ""))}, '
+                         f'by {r.get("name") or "Anonymous"}: must be '
+                         f'{c.expected or r.get("limit", "")}. {r.get("text", "")}'.rstrip())
     return lines
 
 
@@ -65,8 +72,8 @@ def comments_text(sheet, script_id):
     """The words of the team about one script."""
     out = [f"SCRIPT scripts/{script_id}.py: {sheet.title}"]
     said = open_lines(sheet)
-    out += ["Comments, flags, and accepted checks that nobody closed:"] + said if said \
-        else ["No open comments."]
+    out += (["Comments, flags, requirements, and accepted checks that nobody closed:"]
+            + said if said else ["No open comments."])
     bad = problem_lines(sheet)
     if bad:
         out += ["Checks that fail or warn now:"] + bad

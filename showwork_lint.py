@@ -40,7 +40,8 @@ def check(root, script_id):
         add("ERROR", "There are no steps. Use sheet.step() with an Equation.")
     if not sheet.answers:
         add("WARNING", "No answer is marked. Use sheet.results(...).")
-    if not any(c.diff is not None for v in sheet.values for c in v.checks):
+    if not any(c.diff is not None and not c.requirement
+               for v in sheet.values for c in v.checks):
         add("WARNING", "Nothing is checked. Compare a result with a second "
                        "opinion, with sheet.check().")
 

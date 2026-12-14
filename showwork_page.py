@@ -65,6 +65,11 @@ def is_bad(v):
     return v.status == "fail" or bool(v.failed_upstream)
 
 
+def in_doubt(v):
+    """True if the number itself can be wrong. A requirement does not do this."""
+    return v.broken or bool(v.failed_upstream)
+
+
 def short(x):
     """Three figures, for ranges."""
     return fmt(float(f"{x:.3g}"))
@@ -157,6 +162,10 @@ def team(sheet, item, label, web, v=None):
             buttons += "<button data-sign>Sign off…</button>"
             flag_tip = "Flag: say that this value is wrong or risky."
             buttons += f"<button data-flag>{icon('fail', flag_tip)}Flag…</button>"
+        if v:
+            need_tip = "Require: set a limit that this number must keep."
+            buttons += (f'<button data-require data-tip="{need_tip}">'
+                        "Require…</button>")
         note_tip = "Comment: leave a note or a callout."
         buttons += f"<button data-comment>{icon('note', note_tip)}Comment…</button>"
         if v:
@@ -178,6 +187,10 @@ def badges(sheet, item, v=None):
         for c in v.checks:
             if c.flag:
                 out += f'<em class="tag {c.level}">{icon(c.level)}flagged</em>'
+            elif c.requirement:
+                kind = "pass" if c.ok else "accepted" if c.accepted else "fail"
+                mark = "✗" if kind == "fail" else "✓"
+                out += f'<em class="tag {kind}">{mark} {esc(c.expected or "requirement")}</em>'
         if v.status == "accepted":
             out += f'<em class="tag accepted">{icon("accept")}accepted</em>'
         signs = sheet.signoffs(v)
@@ -245,12 +258,19 @@ def citation(source):
 
 def headline(c):
     """One line that says what a check found."""
+    if c.requirement and c.diff is not None:
+        return f"{c.label}. " + ("Met." if c.ok else f"Not met: it is {c.got}.")
     if c.diff is None:
         return c.label
     if c.ok:
         return f"{c.label}: agrees ({abs(c.diff):.0%} apart)"
     way = "higher" if c.diff > 0 else "lower"
     return f"{c.label}: this run is {abs(c.diff):.0%} {way}"
+
+
+def passing(v, web):
+    return "".join(check_card(c, v if c.requirement else None, web)
+                   for c in v.checks if c.ok)
 
 
 def check_card(c, v=None, web=False):
@@ -275,7 +295,14 @@ def check_card(c, v=None, web=False):
 
     kind = "pass" if c.ok else "accepted" if c.accepted else c.level
     parts = [f"<b>{esc(headline(c))}</b>"]
-    if c.diff is not None:
+    if c.requirement:
+        if c.risk:
+            low, high = c.risk
+            parts.append(f'<p class="note">The starting values are not sure. This number '
+                         f'can be {short(low)} to {short(high)} '
+                         f'{esc(c.requirement["unit"] if c.requirement["unit"] != "-" else "")}, '
+                         "and a part of that range misses the limit.</p>")
+    elif c.diff is not None:
         parts.append(f"<p>This run: {esc(c.got)} · Reference: "
                      f"{esc(c.expected)} · Limit: ±{c.within:.0%}</p>")
     if c.accepted:
@@ -296,8 +323,19 @@ def check_card(c, v=None, web=False):
             tip = "Accept anyway: pass this check on your own judgment."
             buttons = (f'<div class="acts"><button data-accept="{esc(c.label)}">'
                        f'{icon("accept", tip)}Accept anyway…</button></div>')
-    if c.if_not and not c.ok:
+    if c.if_not and (c.requirement or not c.ok):
         parts.append(f"<p>{esc(c.if_not)}</p>")
+    if c.requirement:
+        r = c.requirement
+        parts.append(f'<p class="cite">Requirement by {esc(r.get("name", ""))}, '
+                     f'{esc(r.get("date", ""))}.</p>')
+        if web:
+            change = (f'<button data-require-edit="{esc(r.get("id", ""))}">Change…</button>'
+                      if v is not None else "")
+            own = (f'<button data-resolve="{esc(r.get("id", ""))}" '
+                   'data-what="require">Remove…</button>')
+            buttons = (buttons[:-len("</div>")] + change + own + "</div>" if buttons
+                       else f'<div class="acts">{change}{own}</div>')
     if c.source:
         math = f"<p>{tex(c.equation.latex())}</p>" if c.equation else ""
         parts.append(
@@ -385,7 +423,7 @@ def code_tag(v):
 def code_row(v, sheet, script, web):
     """A number that only the old code computes. No equation shows it."""
     problems = "".join(check_card(c, v, web) for c in v.checks if not c.ok)
-    passes = "".join(check_card(c) for c in v.checks if c.ok)
+    passes = passing(v, web)
     first, last = v.code
     code = (sheet.legacy or {}).get("code", "").split("\n")
     shown = "\n".join(f"{i:>4}  {code[i - 1]}"
@@ -422,7 +460,7 @@ def step_row(v, sheet, script, web):
     status = "fail" if is_bad(v) else v.status
 
     problems = "".join(check_card(c, v, web) for c in v.checks if not c.ok)
-    passes = "".join(check_card(c) for c in v.checks if c.ok)
+    passes = passing(v, web)
     inherited = "".join(
         f'<div class="check fail"><b>This value uses the {esc(u.label.lower())}, '
         'which failed a check.</b> '
@@ -513,6 +551,8 @@ def input_row(v, sheet, script, web):
     bounds = (f"<p><b>Could be</b> {v.bounds[0]} to {v.bounds[1]} "
               f"{esc(unit)}.</p>" if v.bounds else "")
     problems = "".join(check_card(c, v, web) for c in v.checks if not c.ok)
+    problems += "".join(check_card(c, v, web) for c in v.checks
+                        if c.ok and c.requirement)
     used = ", ".join(link(u, f"step {u.number}") for u in unique(v.used_by))
     tag = "" if v.source or v.link else " ours"
     manage = value_actions(v) if web and not sheet.id.startswith("tutorial/") else ""
@@ -653,23 +693,76 @@ def test_bar(sheet):
             f'not change.<ul>{items}</ul><div class="acts">{buttons}</div></div>')
 
 
-def verdict(sheet):
-    found = [(v, c) for v in sheet.values for c in v.checks]
-    bad = sorted(((v, c) for v, c in found if not c.ok and not c.accepted),
-                 key=lambda pair: pair[1].level != "fail")
+def check_state(c):
+    return "pass" if c.ok else "accepted" if c.accepted else c.level
+
+
+MARKS = {"fail": ("✗", "Failed"), "warn": ("!", "Warning"),
+         "accepted": ("✓", "Accepted by a person"), "pass": ("✓", "Passed")}
+
+
+def check_list(sheet, web=False, page_id=""):
+    """Every check of a script in one list: the problems first.
+
+    page_id: give it on a page that is not the script, so a row opens the script.
+    """
+    rank = list(MARKS)
+    rows = ""
+    for v, c in sorted(sheet.every_check(),
+                       key=lambda pair: rank.index(check_state(pair[1]))):
+        kind = check_state(c)
+        what, now, rule = headline(c), "", ""
+        if c.requirement:
+            what, now, rule = v.label if v else c.label, c.got, c.expected
+            if not c.got:
+                rule = c.if_not
+        elif c.diff is not None:
+            what, now = c.label, c.got
+            rule = f"{c.expected} ±{c.within:.0%}"
+        if c.accepted:
+            rule += f" · accepted by {c.accepted.get('name', '')}"
+        risk = ('<em class="tag warn" data-tip="The uncertain starting values can '
+                'make this miss.">can miss</em>' if c.risk else "")
+        if v is None:
+            go = ""
+        elif page_id:
+            go = f' data-open="{esc(page_id)}" data-key="{v.key}"'
+        else:
+            go = f' data-go="{v.key}"'
+        name = (f'<a href="#/s/{esc(page_id)}">{esc(what)}</a>' if page_id
+                else esc(what))
+        mark, words = MARKS[kind]
+        remove = ""
+        if v is None and web:
+            remove = (f'<button class="small" data-resolve="{esc(c.requirement.get("id", ""))}" '
+                      f'data-what="require" data-script="{esc(sheet.id)}">Remove…</button>')
+        rows += (f'<li class="{kind}"{go}><i class="mark {kind}" data-tip="{words}">{mark}</i>'
+                 f'<span class="what">{name} {risk}</span>'
+                 f'<span class="now">{esc(now)}</span>'
+                 f'<span class="rule">{esc(rule)}{remove}</span></li>')
+    return f'<ul class="checklist">{rows}</ul>' if rows else ""
+
+
+def verdict(sheet, web=False):
+    found = sheet.every_check()
+    bad = [(v, c) for v, c in found if not c.ok and not c.accepted]
     accepted = [(v, c) for v, c in found if c.accepted]
-    fails = sum(c.level == "fail" for _, c in bad)
-    warns = len(bad) - fails
+    missed = sum(bool(c.requirement) for _, c in bad)
+    fails = sum(c.level == "fail" and not c.requirement for _, c in bad)
+    warns = len(bad) - fails - missed
     advice = ""
+    unmet = f"{many(missed, 'requirement')} not met." if missed else ""
     if fails:
-        kind, words = "fail", f"{many(fails, 'check')} failed."
-        stop = [v.label.lower() for v in sheet.answers if is_bad(v)]
-        go_on = [v.label.lower() for v in sheet.answers if not is_bad(v)]
+        kind, words = "fail", f"{many(fails, 'check')} failed. {unmet}".strip()
+        stop = [v.label.lower() for v in sheet.answers if in_doubt(v)]
+        go_on = [v.label.lower() for v in sheet.answers if not in_doubt(v)]
         if stop:
             advice += f"<p><b>Do not use:</b> {esc(', '.join(stop))}.</p>"
         if go_on:
             advice += ("<p><b>Not touched by the failure:</b> "
                        f"{esc(', '.join(go_on))}.</p>")
+    elif missed:
+        kind, words = "fail", unmet
     elif warns:
         kind, words = "warn", f"No check failed. Read the {many(warns, 'warning')}."
     elif accepted:
@@ -679,12 +772,8 @@ def verdict(sheet):
         kind, words = "pass", f"All {many(len(found), 'check')} passed."
     else:
         kind, words = "warn", "This script has no checks."
-    items = "".join(
-        f'<li data-go="{v.key}">{icon(c.level) if c.flag else dot(c.level)}'
-        f"{esc(headline(c))} →</li>" for v, c in bad)
-    items += "".join(
-        f'<li data-go="{v.key}">{icon("accept")}{esc(c.label)}: accepted by '
-        f'{esc(c.accepted.get("name", ""))} →</li>' for v, c in accepted)
+    add = ('<button class="small" data-require>+ Add requirement</button>'
+           if web else "")
     signed = sum(any(ok for _, ok in sheet.signoffs(v)) and not v.in_test
                  for v in sheet.values)
     broken = sum(c.label == "Units do not match" for _, c in found)
@@ -692,8 +781,8 @@ def verdict(sheet):
              f"Units agree in {len(sheet.steps) - broken} of "
              f"{len(sheet.steps)} steps. Signed off: {signed} of "
              f"{len(sheet.values)} values (optional).")
-    return (f'<section class="verdict {kind}"><b>{words}</b><ul>{items}</ul>'
-            f'{advice}</section>{open_callouts(sheet)}<p class="trust">{trust}</p>')
+    return (f'<section class="verdict {kind}"><b>{words}</b>{check_list(sheet, web)}'
+            f'{advice}{add}</section>{open_callouts(sheet)}<p class="trust">{trust}</p>')
 
 
 def legacy_note(sheet):
@@ -722,7 +811,7 @@ def result_card(v, sheet, first, official):
     around = sheet.spread(v)
     spread = (f'<span class="range">range {short(around[0])} to '
               f'{short(around[1])}</span>' if around else "")
-    classes = "result" + (" bad" if is_bad(v) else "") + (
+    classes = "result" + (" bad" if in_doubt(v) else " miss" if v.missed else "") + (
         " selected" if first else "")
     warned = not is_bad(v) and any(
         x.status == "warn" for x in v.history() + [v])
@@ -737,6 +826,8 @@ def result_card(v, sheet, first, official):
         if before.text != v.text:
             was = f'<span class="was">official: {esc(before.text)}</span>'
     listed = '<span class="range">from a table</span>' if v.table else ""
+    listed += "".join(f'<span class="range unmet">must be {esc(c.expected)}</span>'
+                      for c in v.missed if c.expected)
     return (f'<button class="{classes}" data-trace="{v.key}">'
             f'<span class="name">{esc(v.label)}</span>'
             f'<span class="value">{fmt(v.shown)}<small>{esc(v.unit_text + v.also_text)}'
@@ -1159,7 +1250,7 @@ def body(sheet, script, web=False, official=None):
     return (header(sheet, script, web) + legacy_note(sheet)
             + (test_bar(sheet) if web else "")
             + '<section class="stn" id="summary" data-title="Checks and callouts">'
-            + verdict(sheet) + "</section>"
+            + verdict(sheet, web) + "</section>"
             + answers + figure_cards(sheet, script) + tools + all_numbers(sheet)
             + station("steps", "Every step, in order",
                       f'<div class="groups" id="walk">{"".join(groups)}</div>',

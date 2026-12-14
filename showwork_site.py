@@ -61,11 +61,14 @@ def load_all(practice=False, deleted=False):
 
 def state(sheet):
     """('fail' | 'warn' | 'accepted' | 'pass', a few words)."""
-    checks = [c for v in sheet.values for c in v.checks]
+    checks = [c for _, c in sheet.every_check()]
     bad = [c for c in checks if not c.ok and not c.accepted]
-    fails = sum(c.level == "fail" for c in bad)
+    fails = sum(c.level == "fail" and not c.requirement for c in bad)
+    missed = sum(bool(c.requirement) for c in bad)
     if fails:
         return "fail", f"{page.many(fails, 'check')} failed"
+    if missed:
+        return "fail", f"{page.many(missed, 'requirement')} not met"
     if bad:
         return "warn", page.many(len(bad), "warning")
     accepted = sum(bool(c.accepted) for c in checks)
@@ -473,7 +476,8 @@ def scan(script_id):
             add(v.line, "code", f"{v.label} = {v.text}")
         else:
             add(v.line, "step", f"{v.label} = {v.text} from {v.equation.text}")
-    checks = [(v, c) for v in sheet.values for c in v.checks if c.diff is not None]
+    checks = [(v, c) for v in sheet.values for c in v.checks
+              if c.diff is not None and not c.requirement]
     for v, c in checks:
         result = ("passes" if c.ok else
                   "fails" if c.level == "fail" else "warning")
@@ -683,6 +687,85 @@ def value_row(v):
             "dims": showwork.dims_text(v.dims)}
 
 
+def require_choices(script_id):
+    """JSON: the values of a page, their units, and its requirements now."""
+    sheet = load(script_id)
+    values = [{"symbol": v.symbol, "label": v.label, "text": v.text,
+               "unit": v.unit, "units": showwork.unit_choices(v)}
+              for v in sheet.values]
+    rules = {c.requirement["id"]: c.requirement
+             for _, c in sheet.every_check() if c.requirement}
+    return json.dumps({"values": values, "rules": rules})
+
+
+def require_part(sheet, records, fields):
+    """The part of a "require" record that says the limit."""
+    v = sheet.value(fields.get("item"))
+    rule = fields.get("rule")
+    if rule not in showwork.RULES:
+        raise ValueError("Pick a rule.")
+    unit = fields.get("unit") or v.unit
+    if unit not in showwork.unit_choices(v):
+        raise ValueError("Pick a unit for this value.")
+    low = as_number(fields.get("low"))
+    if low is None:
+        raise ValueError("Type the number.")
+    part = {"item": v.symbol, "label": v.label, "rule": rule, "low": low,
+            "unit": unit, "text": str(fields.get("text") or "").strip()}
+    high = tol = 0
+    if rule == "between":
+        high = as_number(fields.get("high"))
+        if high is None or high < low:
+            raise ValueError("Type a second number that is not smaller.")
+        part["high"] = high
+    if rule == "equal":
+        tol = as_number(fields.get("tol")) or 0
+        if tol < 0:
+            raise ValueError("The allowed difference cannot be negative.")
+        part["tol"] = tol
+    part["limit"] = showwork.limit_text(rule, low, high, tol, unit)
+    old = fields.get("replaces")
+    if old:
+        if not any(r["id"] == old and r["type"] == "require" for r in records):
+            raise ValueError("That requirement is not there now. Reload the page.")
+        part["replaces"] = old
+    return part
+
+
+def checks_page():
+    """Every check of every script, on one page."""
+    run = new_run()
+    order = ["fail", "warn", "accepted", "pass"]
+    blocks, passed, total, stopped = [], 0, 0, 0
+    for script_id, sheet, error in load_all():
+        if run.status_of(script_id):
+            continue
+        head = (f'<a href="#/s/{page.esc(script_id)}">'
+                f"{page.esc(sheet.title if sheet else script_id)}</a> "
+                f"<small>{page.esc(script_id)}</small>")
+        if not sheet:
+            stopped += 1
+            blocks.append((0, f'<section class="checkpage fail"><h2>{head}</h2>'
+                              "<p>This script did not run.</p></section>"))
+            continue
+        kind, words = state(sheet)
+        found = sheet.every_check()
+        total += len(found)
+        passed += sum(c.ok or bool(c.accepted) for _, c in found)
+        inside = (page.check_list(sheet, True, script_id)
+                  or '<p class="cite">No checks. Open the script to add a requirement.</p>')
+        blocks.append((order.index(kind),
+                       f'<section class="checkpage {kind}"><h2>{head}'
+                       f'<em class="tag {kind}">{words}</em></h2>{inside}</section>'))
+    sum_up = f"{passed} of {page.many(total, 'check')} pass."
+    if stopped:
+        sum_up += f" {page.many(stopped, 'script')} did not run."
+    rows = "".join(block for _, block in sorted(blocks, key=lambda b: b[0]))
+    return (f'<header><h1>Checks</h1><p class="sub">{sum_up}</p>'
+            '<p class="cite">To add a requirement, open a script and click '
+            "“+ Add requirement”.</p></header>" + (rows or "<p>No scripts yet.</p>"))
+
+
 def link_targets():
     """JSON list of [id, title] of each page that can take a number."""
     run = new_run()
@@ -887,7 +970,7 @@ def new_record(kind, script_id, fields, trial="{}"):
     """The file that saves something a person did.
 
     kind: signoff, comment, flag, accept, close, version, quest, claim,
-    found, person, report, fix, upload, link, status, mark, or reason. script_id ""
+    found, person, report, fix, upload, link, status, mark, reason, or require. script_id ""
     is for a person, a report, or a quest with no script.
     Returns JSON: {"path": ..., "content": ..., "record": ...}.
     The browser sends the content to GitHub, and a person commits it.
@@ -957,6 +1040,10 @@ def new_record(kind, script_id, fields, trial="{}"):
         need("name", "Type your name.")
         record.update(item=v.symbol, level=fields["level"], value=v.text,
                       text=need("text", "Say what is wrong."))
+    elif kind == "require":
+        need("name", "Type your name.")
+        record.update(require_part(sheet, records, fields))
+        record["at"] = now.strftime("%f")
     elif kind == "accept":
         v = sheet.value(fields["item"])
         check = next((c for c in v.checks
@@ -969,7 +1056,8 @@ def new_record(kind, script_id, fields, trial="{}"):
                       reason=need("reason", "Say why it is OK."),
                       fingerprint=v.check_mark(check), version=sheet.version_id)
     elif kind == "close":
-        closable = ("flag", "accept", "comment", "quest", "claim", "found")
+        closable = ("flag", "accept", "comment", "quest", "claim", "found",
+                    "require")
         target = next((r for r in records if r["id"] == fields.get("target")
                        and r["type"] in closable), None)
         if not target:

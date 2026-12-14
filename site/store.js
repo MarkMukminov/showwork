@@ -263,14 +263,14 @@ const WORDS = {signoff: 'Sign-off', comment: 'Comment', flag: 'Flag', accept: 'A
   claim: 'Quest claim', found: 'Quest result', person: 'Character claim',
   report: 'Bug or request', fix: 'Report update', upload: 'Script file',
   link: 'Link between scripts', status: 'Page',
-  mark: 'Value moved in the list'};
+  mark: 'Value moved in the list', require: 'Requirement'};
 
 function describe(item) {
   if (item.path.startsWith('scripts/'))
     return `<b>Script file</b> ${esc(item.path)}`;
   return recordsIn(item.content).map(r => {
     const state = r.state === 'active' ? 'restored' : r.state;
-    const about = [r.label || r.title || r.item, state, r.script, r.name].filter(Boolean);
+    const about = [r.label || r.title || r.item, r.limit, state, r.script, r.name].filter(Boolean);
     const more = r.text || r.reason || r.note || '';
     return `<b>${esc(WORDS[r.type] || r.type)}</b> ${esc(about.join(' · '))}` +
       (more ? `<span class="cite">${esc(String(more).slice(0, 140))}</span>` : '');

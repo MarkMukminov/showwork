@@ -18,6 +18,8 @@ A team website that shows the math of each calculation script: each step, each e
 | Comment | Click **Comment** on a value, a section, or a script. Pick a type, such as **Sus**. |
 | Flag a problem | Open a value and click **Flag**. The value and everything after it show your warning or failure. |
 | Pass a failed check | Open the check and click **Accept anyway**. Your name and reason stay on the page. |
+| Set a requirement | Open a script and click **+ Add requirement**. Or open a value and click **Require**. |
+| See all checks | The list at the top of a script shows each check. **Checks** shows all scripts. |
 | Get a missing value | Click **Quests**. Claim one, get the value, and sign off to earn a trophy. |
 | See how scripts connect | Click **Map**. |
 | Import a script | Drop the file on the box on the main page. Or click **Import code** and then **Scan it** next to a script in the library. showwork shows each number, source, equation, and check that it finds. |
@@ -75,6 +77,23 @@ A sign-off expires if the number or its source changes. An accepted check expire
 | Accepted check | Sunglasses | A person passed it. |
 
 **Sus**, **Look at this**, and **Question** stay at the top of the page until someone clicks **Done**.
+
+## Requirements
+
+A requirement is a limit that a value must keep. For example, "cells across the gap: at least 3".
+
+1. Open a script.
+2. Click **+ Add requirement**.
+3. Pick the value. It can be a starting value or a calculated value.
+4. Pick **at least**, **at most**, **between**, or **equal to**, and type the number and the unit.
+
+The list at the top of the script shows each check with a ✓ or a ✗. The problems come first.
+To change or remove a requirement, open its value.
+
+- A missed requirement turns its value red. It does not mark later answers as **Do not use**, because the math is still right.
+- **Can miss** means that the number passes now, but the uncertain starting values can push it past the limit.
+- In test mode, the list uses the test values.
+- Like a flag, a requirement stays on your computer until you click **Share**.
 
 ## Quests
 

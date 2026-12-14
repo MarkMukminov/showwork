@@ -91,6 +91,7 @@ function route() {
   try {
     if (page === 'script') showScript(path.slice(3));
     else if (page === 'map') view.innerHTML = site.chain_map();
+    else if (page === 'checks') view.innerHTML = site.checks_page();
     else if (page === 'import' || page === 'add') showImport();
     else if (page === 'ai') showGuide();
     else if (page === 'quests') view.innerHTML = site.quests();
@@ -249,14 +250,30 @@ view.addEventListener('toggle', e => {
   if (e.target.classList.contains('step') && e.target.open) tour.did('math');
 }, true);
 
+// A row on the Checks page opens its script at that value.
+function openCheck(row) {
+  const {open, key} = row.dataset;
+  addEventListener('hashchange', () => go(key), {once: true});
+  location.hash = `#/s/${open}`;
+}
+
 view.addEventListener('click', e => {
   const button = e.target.closest('button');
-  if (!button) return;
+  if (!button) {
+    const row = e.target.closest('[data-open]');
+    if (row) {
+      e.preventDefault();
+      openCheck(row);
+    }
+    return;
+  }
   const about = button.closest('[data-item]')?.dataset;
   const has = name => button.hasAttribute(name);
   if (has('data-sign')) signDialog(about);
   else if (has('data-comment')) commentDialog(about);
   else if (has('data-flag')) flagDialog(about);
+  else if (has('data-require')) requireDialog(about?.item);
+  else if (has('data-require-edit')) requireDialog(undefined, button.dataset.requireEdit);
   else if (has('data-accept')) acceptDialog(about, button.dataset.accept);
   else if (has('data-resolve'))
     closeDialog(button.dataset.resolve, button.dataset.what, button.dataset.script ?? current);
@@ -396,6 +413,56 @@ function flagDialog(about) {
     });
 }
 
+const RULE_WORDS = [['min', 'at least'], ['max', 'at most'],
+  ['between', 'between'], ['equal', 'equal to']];
+
+// A limit that a value must keep. item: the value that the person clicked.
+// old: the id of the requirement that the person changes.
+function requireDialog(item, old) {
+  const data = JSON.parse(site.require_choices(current));
+  const was = data.rules[old];
+  const picked = was?.item ?? item;
+  const value = symbol => data.values.find(v => v.symbol === symbol) ?? data.values[0];
+  const option = (key, words, on) =>
+    `<option value="${esc(key)}"${on ? ' selected' : ''}>${esc(words)}</option>`;
+  const units = (v, unit) => v.units.map(u =>
+    option(u, u === '-' ? 'no unit' : u, u === unit)).join('');
+  const first = value(picked);
+  const number = (name, label, start) => `<label class="${name}">${label}` +
+    `<input name="${name}" type="number" step="any" value="${esc(start ?? '')}"></label>`;
+  ask(was ? 'Change a requirement' : 'Add a requirement',
+    (picked ? `<p><b>${esc(first.label)}</b> = ${esc(first.text)} now</p>` +
+      `<input type="hidden" name="item" value="${esc(first.symbol)}">`
+      : '<label>Value<select name="item">' +
+        data.values.map(v => option(v.symbol, `${v.label} = ${v.text}`)).join('') +
+        '</select></label>') +
+    '<label>It must be<select name="rule">' +
+    RULE_WORDS.map(([key, words]) => option(key, words, key === was?.rule)).join('') +
+    '</select></label><div class="predict">' +
+    number('low', 'Number', was?.low) + number('high', 'and', was?.high) +
+    number('tol', 'Allowed difference (%)', was?.tol) +
+    `<label>Unit<select name="unit">${units(first, was?.unit ?? first.unit)}</select></label></div>` +
+    `<label>Why (optional)<input name="text" value="${esc(was?.text ?? '')}" autocomplete="off"></label>` +
+    nameBox(),
+    was ? 'Save' : 'Add requirement',
+    f => {
+      remember(f.name);
+      send(site.new_record('require', current,
+        JSON.stringify({...f, replaces: was ? old : ''})));
+    }, !was);
+  const form = dialog.querySelector('form');
+  const update = () => {
+    form.querySelector('label.high').hidden = form.rule.value !== 'between';
+    form.querySelector('label.tol').hidden = form.rule.value !== 'equal';
+  };
+  form.rule.addEventListener('change', update);
+  if (!picked)
+    form.item.addEventListener('change', () => {
+      form.unit.innerHTML = units(value(form.item.value), value(form.item.value).unit);
+    });
+  update();
+}
+
 function acceptDialog(about, check) {
   // Like a sign-off, this must be a choice. The name box starts empty.
   ask('Accept anyway',
@@ -416,6 +483,7 @@ const CLOSE = {
   quest: ['Remove this quest', 'Remove it'],
   claim: ['Drop this claim', 'Drop it'],
   found: ['Reopen this quest', 'Reopen it and take the trophy back'],
+  require: ['Remove this requirement', 'Remove it'],
 };
 
 function closeDialog(target, what, script) {

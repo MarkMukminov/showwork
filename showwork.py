@@ -39,7 +39,8 @@ def _unit(scale, kg=0, m=0, s=0, K=0, mol=0):
 
 UNITS = {
     "kg": _unit(1, kg=1), "g": _unit(1e-3, kg=1),
-    "thou": _unit(25.4e-6, m=1), "deg": _unit(math.pi / 180),
+    "thou": _unit(25.4e-6, m=1), "inch": _unit(25.4e-3, m=1),
+    "deg": _unit(math.pi / 180),
     "m": _unit(1, m=1), "cm": _unit(1e-2, m=1), "mm": _unit(1e-3, m=1),
     "km": _unit(1e3, m=1),
     "s": _unit(1, s=1), "ms": _unit(1e-3, s=1), "h": _unit(3600, s=1),
@@ -363,6 +364,8 @@ class Check:
         self.flag = None            # the record, if a person raised this
         self.accepted = None        # the record, if a person passed this
         self.expired_accept = None  # the record, if the numbers changed since
+        self.requirement = None     # the record, if a person set a limit here
+        self.risk = None            # (low, high) if the uncertain range misses it
 
 
 class Value:
@@ -530,8 +533,24 @@ class Value:
     @property
     def leans_on_accept(self):
         """True if a person passed a check on this value or an earlier one."""
-        return any(v.status == "accepted" or v.from_accepted
+        return any(v.from_accepted or (v.status == "accepted" and any(
+                       c.accepted and not c.requirement for c in v.checks))
                    for v in self.history() + [self])
+
+    @property
+    def broken(self):
+        """True if the number itself is in doubt.
+
+        A requirement that the number misses does not make the math wrong.
+        """
+        return any(c.level == "fail" and not c.ok and not c.accepted
+                   and not c.requirement for c in self.checks)
+
+    @property
+    def missed(self):
+        """The requirements that this value does not meet now."""
+        return [c for c in self.checks
+                if c.requirement and not c.ok and not c.accepted]
 
     def check_mark(self, check):
         """This code changes when the numbers of a check change.
@@ -545,7 +564,7 @@ class Value:
     @property
     def failed_upstream(self):
         """Earlier values that failed a check and feed this value."""
-        return [v for v in self.history() if v.status == "fail"]
+        return [v for v in self.history() if v.broken]
 
     @property
     def in_test(self):
@@ -566,6 +585,63 @@ class Section:
         self.title, self.question, self.steps = title, question, []
 
 
+# ---------------------------------------------------- requirements of a team
+
+RULES = ("min", "max", "between", "equal")
+
+
+def unit_choices(v):
+    """The units that a person can write a limit for this value in."""
+    if v.dims == NO_DIMS:
+        return [v.unit]
+    return [v.unit] + [u for u, (_, dims) in UNITS.items()
+                       if dims == v.dims and u != v.unit]
+
+
+def limit_text(rule, low, high, tol, unit):
+    """'at least 30 mm': the limit in words."""
+    end = "" if unit == "-" else f" {unit}"
+    if rule == "between":
+        return f"{low:.10g} to {high:.10g}{end}"
+    if rule == "equal":
+        return (f"{low:.10g}{end} ±{tol:.10g}%" if tol
+                else f"exactly {low:.10g}{end}")
+    return f"{'at least' if rule == 'min' else 'at most'} {low:.10g}{end}"
+
+
+def requirement(v, record):
+    """The check that one requirement of the team makes on a value now.
+
+    record: {"rule", "low", "high", "tol", "unit", "text"}. It can be wrong,
+    because a person can edit the file. Then this raises.
+    """
+    rule, unit = record["rule"], record["unit"]
+    if rule not in RULES:
+        raise ValueError("This page does not know the rule.")
+    scale, dims = parse_unit(unit)
+    if dims != v.dims:
+        raise ValueError("The unit of this value changed.")
+    low = float(record["low"])
+    high = float(record["high"]) if rule == "between" else low
+    tol = float(record.get("tol") or 0) if rule == "equal" else 0.0
+    off = abs(low) * tol / 100
+    bottom, top = {"min": (low, math.inf), "max": (-math.inf, low),
+                   "between": (low, high), "equal": (low - off, low + off)}[rule]
+    now = v.si / scale
+    slack = 1e-9 * max(abs(low), abs(high))  # rounding of the computer
+    ok = bottom - slack <= now <= top + slack
+    edge = bottom if now < bottom else top
+    diff = 0.0 if ok else (now - edge) / (abs(edge) or 1)
+    text = limit_text(rule, low, high, tol, unit)
+    shown = unit == v.unit or (unit == "inch" and " in)" in v.text)
+    got = v.text if shown else f"{v.text} ({fmt(now)} {unit})"
+    check = Check(f"{v.label}: {text}", ok, "fail", got=got, expected=text,
+                  diff=diff, if_not=str(record.get("text", "")))
+    check.requirement = record
+    check.bottom, check.top = bottom - slack, top + slack
+    return check
+
+
 # ---------------------------------------------------------------- a run
 
 _loading = None  # [run, script id, sheet] while a script runs
@@ -574,9 +650,10 @@ _loading = None  # [run, script id, sheet] while a script runs
 # "upload" holds a new version of a script. "link" feeds one script from another.
 # "status" archives or deletes a page. "mark" sorts a starting value.
 # "reason" replaces the text that says why a value is what it is.
+# "require" sets a limit that a value of the script must keep.
 RECORD_TYPES = ("signoff", "comment", "version", "flag", "accept", "close",
                 "quest", "claim", "found", "person", "report", "fix",
-                "upload", "link", "status", "mark", "reason")
+                "upload", "link", "status", "mark", "reason", "require")
 
 SCRIPT_ID = re.compile(r"[\w-]+(/[\w-]+)*")
 
@@ -767,6 +844,7 @@ class Sheet(Figures):
         self.title, self.subtitle = title, subtitle
         self.inputs, self.sections, self.answers = [], [], []
         self.figures, self.printed = [], ""
+        self.orphans = []  # requirements that the page cannot check now
         self.legacy = None  # old scripts: {"file", "code", "error"}
         self.run, self.id, self.records = None, "", []
         if _loading:
@@ -792,6 +870,11 @@ class Sheet(Figures):
     @property
     def version_number(self):
         return len(self.versions) + 1
+
+    def every_check(self):
+        """(value, check) for each check. value is None if the value is gone."""
+        return ([(v, c) for v in self.values for c in v.checks]
+                + [(None, c) for c in self.orphans])
 
     def value(self, symbol):
         for v in self.values:
@@ -843,6 +926,12 @@ class Sheet(Figures):
                          if_not=str(r.get("text", "")))
             flag.flag = r
             v.checks.append(flag)
+        # A requirement is a limit that a person wrote on the website.
+        replaced = {r.get("replaces") for r in self.records
+                    if r["type"] == "require"}
+        for r in sorted((r for r in live if r["type"] == "require"), key=order):
+            if r["id"] not in replaced:
+                self._require(values.get(r.get("item")), r)
         # An accept counts only for the same numbers, in the same version.
         for r in live:
             v = values.get(r.get("item"))
@@ -856,6 +945,31 @@ class Sheet(Figures):
                     c.accepted = r
                 else:
                     c.expired_accept = r
+
+    def _require(self, v, record):
+        """Put one requirement of the team on a value."""
+        try:
+            if v is None:
+                raise ValueError("The script has no value "
+                                 f"'{record.get('item')}' now.")
+            check = requirement(v, record)
+        except Exception as error:  # never drop a requirement without a word
+            check = Check(f"{record.get('label') or record.get('item')}: "
+                          f"{record.get('limit', 'a requirement')}", False, "fail",
+                          if_not=f"The page cannot check this. {error}")
+            check.requirement = record
+            (v.checks if v else self.orphans).append(check)
+            return
+        try:  # does the uncertain range of the starting values cross the limit?
+            around = self.spread(v) if check.ok else None
+        except (ArithmeticError, ValueError):
+            around = None
+        if around:
+            times = parse_unit(v.unit)[0] / parse_unit(record["unit"])[0]
+            low, high = sorted(x * times for x in around)
+            if low < check.bottom or high > check.top:
+                check.risk = (low, high)
+        v.checks.append(check)
 
     def _new_value(self, key, symbol, unit, label, why):
         if any(v.symbol == symbol for v in self.values):
@@ -928,7 +1042,7 @@ class Sheet(Figures):
         """Attach a value of another script, with its failures and warnings."""
         v.link = theirs
         chain = theirs.history() + [theirs]
-        if theirs.status == "fail" or theirs.failed_upstream:
+        if theirs.broken or theirs.failed_upstream:
             v.checks.append(Check(
                 f"{v.label} comes from a failed check", False, "fail",
                 if_not=f"“{other.title}” failed a check that changes this "
@@ -1139,25 +1253,26 @@ class Sheet(Figures):
         width = max((len(v.label) for v in self.answers), default=0)
         for v in self.answers:
             flag = ("   <- DO NOT USE: failed check"
-                    if v.status == "fail" or v.failed_upstream else "")
+                    if v.broken or v.failed_upstream else
+                    "   <- does not meet a requirement" if v.missed else "")
             around = self.spread(v)
             likely = (f"   (range {around[0]:.3g} to {around[1]:.3g})"
                       if around else "")
             lines.append(f"  {v.label:<{width}}  {v.text}{likely}{flag}")
         lines.append("")
-        for v in self.values:
-            for c in v.checks:
-                if c.ok:
-                    continue
-                where = f"step {v.number}" if v.number else "input"
-                detail = (f": {c.got}, expected {c.expected} ({c.diff:+.0%})"
-                          if c.diff is not None else f": {c.if_not}")
-                kind = c.level.upper()
-                if c.accepted:
-                    kind = "ACCEPTED"
-                    detail += (f"   by {c.accepted.get('name', '')}: "
-                               f"{c.accepted.get('reason', '')}")
-                lines.append(f"  {kind}  {where}  {c.label}{detail}")
+        for v, c in self.every_check():
+            if c.ok:
+                continue
+            where = f"step {v.number}" if v and v.number else "input"
+            detail = (f": it is {c.got}" if c.requirement and c.got else
+                      f": {c.got}, expected {c.expected} ({c.diff:+.0%})"
+                      if c.diff is not None else f": {c.if_not}")
+            kind = c.level.upper()
+            if c.accepted:
+                kind = "ACCEPTED"
+                detail += (f"   by {c.accepted.get('name', '')}: "
+                           f"{c.accepted.get('reason', '')}")
+            lines.append(f"  {kind}  {where}  {c.label}{detail}")
         return "\n".join(lines)
 
     def show(self, path=None):

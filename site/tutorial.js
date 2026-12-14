@@ -503,5 +503,5 @@ document.addEventListener('click', e => {
   if (!onTutorial()) return;
   if (e.target.closest('a[download="ebike.py"]')) tour.did('import:download');
   if (e.target.closest('#summary .callouts .chip')) tour.did('callout');
-  if (e.target.closest('#summary .verdict li')) tour.did('check');
+  if (e.target.closest('#summary .verdict li.fail, #summary .verdict li.warn')) tour.did('check');
 });
