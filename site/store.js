@@ -263,7 +263,8 @@ const WORDS = {signoff: 'Sign-off', comment: 'Comment', flag: 'Flag', accept: 'A
   claim: 'Quest claim', found: 'Quest result', person: 'Character claim',
   report: 'Bug or request', fix: 'Report update', upload: 'Script file',
   link: 'Link between scripts', status: 'Page',
-  mark: 'Value moved in the list', require: 'Requirement'};
+  mark: 'Value moved in the list', require: 'Requirement',
+  tune: 'Check from the script'};
 
 function describe(item) {
   if (item.path.startsWith('scripts/'))

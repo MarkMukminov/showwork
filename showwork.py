@@ -366,6 +366,10 @@ class Check:
         self.expired_accept = None  # the record, if the numbers changed since
         self.requirement = None     # the record, if a person set a limit here
         self.risk = None            # (low, high) if the uncertain range misses it
+        self.reference = None       # set for a check of the script (SI units)
+        self.edited = None          # the record, if a person changed that check
+        self.script_limit = ""      # what the script says, before the change
+        self.title = ""             # a name to show, if not the label
 
 
 class Value:
@@ -651,9 +655,10 @@ _loading = None  # [run, script id, sheet] while a script runs
 # "status" archives or deletes a page. "mark" sorts a starting value.
 # "reason" replaces the text that says why a value is what it is.
 # "require" sets a limit that a value of the script must keep.
+# "tune" changes, removes, or restores a check of the script.
 RECORD_TYPES = ("signoff", "comment", "version", "flag", "accept", "close",
                 "quest", "claim", "found", "person", "report", "fix",
-                "upload", "link", "status", "mark", "reason", "require")
+                "upload", "link", "status", "mark", "reason", "require", "tune")
 
 SCRIPT_ID = re.compile(r"[\w-]+(/[\w-]+)*")
 
@@ -845,6 +850,7 @@ class Sheet(Figures):
         self.inputs, self.sections, self.answers = [], [], []
         self.figures, self.printed = [], ""
         self.orphans = []  # requirements that the page cannot check now
+        self.removed = []  # (value, check, record): checks that a person removed
         self.legacy = None  # old scripts: {"file", "code", "error"}
         self.run, self.id, self.records = None, "", []
         if _loading:
@@ -916,6 +922,7 @@ class Sheet(Figures):
             if symbol in values and str(r.get("text", "")).strip():
                 values[symbol].why = str(r["text"]).strip()
                 values[symbol].reworded = r
+        self._tune_checks()
         # A flag acts like a check that a person wrote. It stays until closed.
         for r in live:
             v = values.get(r.get("item"))
@@ -946,8 +953,43 @@ class Sheet(Figures):
                 else:
                     c.expired_accept = r
 
+    def _tune_checks(self):
+        """A person can change or remove a check of the script on the website.
+
+        The newest record for a check wins.
+        """
+        newest = {}
+        for r in sorted((r for r in self.records if r["type"] == "tune"), key=order):
+            newest[r.get("item"), r.get("check")] = r
+        for v in self.values:
+            for i, c in reversed(list(enumerate(v.checks))):
+                r = newest.get((v.symbol, c.label))
+                if not r or c.reference is None:
+                    continue
+                said = f"{c.expected} ±{c.within * 100:.3g}%"
+                if not r.get("on", True):
+                    del v.checks[i]
+                    self.removed.insert(0, (v, c, r))
+                    continue
+                if r.get("rule") and not c.equation:  # a new limit of the team
+                    new = self._limit(v, r)
+                    new.title, new.label = new.label, c.label
+                    new.reference, new.line = c.reference, c.line
+                    new.source, new.quote = c.source, c.quote
+                    v.checks[i] = c = new
+                elif isinstance(r.get("tol"), (int, float)) and r["tol"] >= 0:
+                    c.within = r["tol"] / 100
+                    c.ok = abs(c.diff) <= c.within + 1e-12
+                else:
+                    continue  # restored: the script's own check
+                c.edited, c.script_limit = r, said
+
     def _require(self, v, record):
         """Put one requirement of the team on a value."""
+        (v.checks if v else self.orphans).append(self._limit(v, record))
+
+    def _limit(self, v, record):
+        """The check for one limit that a person wrote. It never raises."""
         try:
             if v is None:
                 raise ValueError("The script has no value "
@@ -958,8 +1000,7 @@ class Sheet(Figures):
                           f"{record.get('limit', 'a requirement')}", False, "fail",
                           if_not=f"The page cannot check this. {error}")
             check.requirement = record
-            (v.checks if v else self.orphans).append(check)
-            return
+            return check
         try:  # does the uncertain range of the starting values cross the limit?
             around = self.spread(v) if check.ok else None
         except (ArithmeticError, ValueError):
@@ -969,7 +1010,7 @@ class Sheet(Figures):
             low, high = sorted(x * times for x in around)
             if low < check.bottom or high > check.top:
                 check.risk = (low, high)
-        v.checks.append(check)
+        return check
 
     def _new_value(self, key, symbol, unit, label, why):
         if any(v.symbol == symbol for v in self.values):
@@ -1162,6 +1203,7 @@ class Sheet(Figures):
             diff=diff, within=within, source=source, quote=quote,
             if_not=if_not, equation=equation)
         result.line = sys._getframe(1).f_lineno
+        result.reference = reference
         value.checks.append(result)
 
     def results(self, *values):
@@ -1273,6 +1315,9 @@ class Sheet(Figures):
                 detail += (f"   by {c.accepted.get('name', '')}: "
                            f"{c.accepted.get('reason', '')}")
             lines.append(f"  {kind}  {where}  {c.label}{detail}")
+        for v, c, r in self.removed:
+            lines.append(f"  REMOVED  step {v.number or '-'}  {c.label}"
+                         f"   by {r.get('name', '')}")
         return "\n".join(lines)
 
     def show(self, path=None):

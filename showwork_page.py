@@ -259,7 +259,7 @@ def citation(source):
 def headline(c):
     """One line that says what a check found."""
     if c.requirement and c.diff is not None:
-        return f"{c.label}. " + ("Met." if c.ok else f"Not met: it is {c.got}.")
+        return f"{c.title or c.label}. " + ("Met." if c.ok else f"Not met: it is {c.got}.")
     if c.diff is None:
         return c.label
     if c.ok:
@@ -304,7 +304,7 @@ def check_card(c, v=None, web=False):
                          "and a part of that range misses the limit.</p>")
     elif c.diff is not None:
         parts.append(f"<p>This run: {esc(c.got)} · Reference: "
-                     f"{esc(c.expected)} · Limit: ±{c.within:.0%}</p>")
+                     f"{esc(c.expected)} · Limit: ±{c.within * 100:.3g}%</p>")
     if c.accepted:
         a = c.accepted
         parts.append(
@@ -325,7 +325,11 @@ def check_card(c, v=None, web=False):
                        f'{icon("accept", tip)}Accept anyway…</button></div>')
     if c.if_not and (c.requirement or not c.ok):
         parts.append(f"<p>{esc(c.if_not)}</p>")
-    if c.requirement:
+    if c.edited:
+        parts.append(f'<p class="cite">Edited on the page by {esc(c.edited.get("name", ""))}, '
+                     f'{esc(c.edited.get("date", ""))}. The script says “{esc(c.label)}”: '
+                     f'{esc(c.script_limit)}.</p>')
+    if c.requirement and c.reference is None:
         r = c.requirement
         parts.append(f'<p class="cite">Requirement by {esc(r.get("name", ""))}, '
                      f'{esc(r.get("date", ""))}.</p>')
@@ -335,8 +339,10 @@ def check_card(c, v=None, web=False):
                        else f'<div class="acts">{own}</div>')
     if c.source:
         math = f"<p>{tex(c.equation.latex())}</p>" if c.equation else ""
+        words = ("Where the numbers of the script come from" if c.edited
+                 else "Where the reference comes from")
         parts.append(
-            '<details class="inner"><summary>Where the reference comes from'
+            f'<details class="inner"><summary>{words}'
             f"</summary>{math}<p>{source_line(c.source)}</p>"
             f"{quotation(c.quote)}{citation(c.source)}</details>")
     return f'<div class="check {kind}"{about}>{"".join(parts)}{buttons}</div>'
@@ -708,6 +714,14 @@ def require_buttons(c, script_id="", can_edit=True, style=""):
     return f'{edit}<button data-resolve="{ident}" data-what="require"{extra}>Delete</button>'
 
 
+def check_buttons(v, c, script_id):
+    """Edit and Delete for one check of the script."""
+    about = (f'class="small" data-item="{esc(v.symbol)}" data-check="{esc(c.label)}" '
+             f'data-script="{esc(script_id)}" data-name="{esc(c.title or c.label)}"')
+    return (f"<button data-check-edit {about}>Edit</button>"
+            f"<button data-check-drop {about}>Delete</button>")
+
+
 def check_list(sheet, web=False, page_id=""):
     """Every check of a script in one list: the problems first.
 
@@ -715,6 +729,7 @@ def check_list(sheet, web=False, page_id=""):
     """
     rank = list(MARKS)
     rows = ""
+    practice = sheet.id.startswith("tutorial/")  # the story needs its checks
     for v, c in sorted(sheet.every_check(),
                        key=lambda pair: rank.index(check_state(pair[1]))):
         kind = check_state(c)
@@ -725,7 +740,7 @@ def check_list(sheet, web=False, page_id=""):
                 rule = c.if_not
         elif c.diff is not None:
             what, now = c.label, c.got
-            rule = f"{c.expected} ±{c.within:.0%}"
+            rule = f"{c.expected} ±{c.within * 100:.3g}%"
         if c.accepted:
             rule += f" · accepted by {c.accepted.get('name', '')}"
         risk = ('<em class="tag warn" data-tip="The uncertain starting values can '
@@ -738,17 +753,28 @@ def check_list(sheet, web=False, page_id=""):
             go = f' data-go="{v.key}"'
         name = (f'<a href="#/s/{esc(page_id)}">{esc(what)}</a>' if page_id
                 else esc(what))
+        if c.edited:
+            name += f' <em class="tag" data-tip="The script says {esc(c.label)}: {esc(c.script_limit)}">edited</em>'
         mark, words = MARKS[kind]
         acts = ""
-        if c.requirement and web:
-            acts = (f'<span class="rowacts">{require_buttons(c, sheet.id, v is not None, "small")}'
-                    "</span>")
+        if web and c.reference is not None:
+            acts = "" if practice else check_buttons(v, c, sheet.id)
+        elif web and c.requirement:
+            acts = require_buttons(c, sheet.id, v is not None, "small")
+        if acts:
+            acts = f'<span class="rowacts">{acts}</span>'
         rows += (f'<li class="{kind}"{go}><i class="mark {kind}" data-tip="{words}">{mark}</i>'
                  f'<span class="what">{name} {risk}</span>'
                  f'<span class="now">{esc(now)}</span>'
                  f'<span class="rule">{esc(rule)}</span>{acts}</li>')
-    needs = page_id or any(c.requirement for _, c in sheet.every_check())
-    editable = " editable" if web and needs else ""
+    for v, c, r in sheet.removed:
+        back = (f'<span class="rowacts"><button class="small" data-check-back data-item="{esc(v.symbol)}" '
+                f'data-check="{esc(c.label)}" data-script="{esc(sheet.id)}">Restore</button></span>'
+                if web else "")
+        rows += (f'<li class="removed"><i class="mark">–</i><span class="what">{esc(c.label)}</span>'
+                 f'<span class="now"></span><span class="rule">removed by {esc(r.get("name") or "someone")}'
+                 f"</span>{back}</li>")
+    editable = " editable" if web and (page_id or "rowacts" in rows) else ""
     return f'<ul class="checklist{editable}">{rows}</ul>' if rows else ""
 
 
@@ -781,6 +807,8 @@ def verdict(sheet, web=False):
         kind, words = "pass", f"All {many(len(found), 'check')} passed."
     else:
         kind, words = "warn", "This script has no checks."
+    if sheet.removed:
+        words += f" {many(len(sheet.removed), 'check')} removed."
     add = ('<button class="small" data-require>+ Add requirement</button>'
            if web else "")
     signed = sum(any(ok for _, ok in sheet.signoffs(v)) and not v.in_test

@@ -74,9 +74,10 @@ def state(sheet):
     accepted = sum(bool(c.accepted) for c in checks)
     if accepted:
         return "accepted", f"{page.many(accepted, 'check')} accepted by hand"
+    gone = f", {len(sheet.removed)} removed" if sheet.removed else ""
     if checks:
-        return "pass", "All checks passed"
-    return "warn", "No checks"
+        return "pass", f"All checks passed{gone}"
+    return "warn", f"No checks{gone}"
 
 
 def callout_counts(sheet):
@@ -477,7 +478,8 @@ def scan(script_id):
         else:
             add(v.line, "step", f"{v.label} = {v.text} from {v.equation.text}")
     checks = [(v, c) for v in sheet.values for c in v.checks
-              if c.diff is not None and not c.requirement]
+              if c.diff is not None and (c.reference is not None or not c.requirement)]
+    checks += [(v, c) for v, c, _ in sheet.removed]
     for v, c in checks:
         result = ("passes" if c.ok else
                   "fails" if c.level == "fail" else "warning")
@@ -695,12 +697,11 @@ def require_choices(script_id):
               for v in sheet.values]
     rules = {c.requirement["id"]: c.requirement
              for _, c in sheet.every_check() if c.requirement}
-    return json.dumps({"values": values, "rules": rules})
+    return json.dumps({"values": values, "rules": rules, "checks": script_checks(sheet)})
 
 
-def require_part(sheet, records, fields):
-    """The part of a "require" record that says the limit."""
-    v = sheet.value(fields.get("item"))
+def limit_part(v, fields):
+    """The rule, the numbers, and the unit of a limit that a person typed."""
     rule = fields.get("rule")
     if rule not in showwork.RULES:
         raise ValueError("Pick a rule.")
@@ -710,8 +711,7 @@ def require_part(sheet, records, fields):
     low = as_number(fields.get("low"))
     if low is None:
         raise ValueError("Type the number.")
-    part = {"item": v.symbol, "label": v.label, "rule": rule, "low": low,
-            "unit": unit, "text": str(fields.get("text") or "").strip()}
+    part = {"rule": rule, "low": low, "unit": unit}
     high = tol = 0
     if rule == "between":
         high = as_number(fields.get("high"))
@@ -724,12 +724,77 @@ def require_part(sheet, records, fields):
             raise ValueError("The allowed difference cannot be negative.")
         part["tol"] = tol
     part["limit"] = showwork.limit_text(rule, low, high, tol, unit)
+    return part
+
+
+def require_part(sheet, records, fields):
+    """The part of a "require" record that says the value and the limit."""
+    v = sheet.value(fields.get("item"))
+    part = {"item": v.symbol, "label": v.label, **limit_part(v, fields),
+            "text": str(fields.get("text") or "").strip()}
     old = fields.get("replaces")
     if old:
         if not any(r["id"] == old and r["type"] == "require" for r in records):
             raise ValueError("That requirement is not there now. Reload the page.")
         part["replaces"] = old
     return part
+
+
+def script_check(sheet, symbol, label):
+    """(value, check) for one check of the script, removed or not."""
+    v = sheet.value(symbol)
+    for c in v.checks:
+        if c.label == label and c.reference is not None:
+            return v, c
+    for x, c, _ in sheet.removed:
+        if x is v and c.label == label:
+            return v, c
+    raise ValueError("That check is not there now. Reload the page.")
+
+
+def tune_part(sheet, fields):
+    """The part of a "tune" record: what happens to a check of the script."""
+    v, c = script_check(sheet, fields.get("item"), fields.get("check"))
+    what = fields.get("what")
+    states = {"remove": "removed", "restore": "restored", "edit": "edited"}
+    if what not in states:
+        raise ValueError("Pick what to do with the check.")
+    part = {"item": v.symbol, "check": c.label, "label": c.label,
+            "on": what != "remove", "state": states[what],
+            "text": str(fields.get("text") or "").strip()}
+    if what == "edit" and fields.get("rule"):
+        if c.equation:
+            raise ValueError("The script computes this reference. "
+                             "You can change only the allowed difference.")
+        part.update(limit_part(v, fields))
+    elif what == "edit":
+        tol = as_number(fields.get("tol"))
+        if tol is None or tol < 0:
+            raise ValueError("Type the allowed difference. It cannot be negative.")
+        part.update(tol=tol, limit=f"±{tol:.6g}%")
+    return part
+
+
+def script_checks(sheet):
+    """What the edit box shows for each check of the script."""
+    found = []
+    for v in sheet.values:
+        for c in v.checks:
+            if c.reference is None:
+                continue
+            entry = {"item": v.symbol, "check": c.label, "label": v.label,
+                     "text": v.text, "equation": bool(c.equation),
+                     "edited": bool(c.edited)}
+            if c.requirement:  # already a limit of the team
+                entry.update({k: c.requirement.get(k)
+                              for k in ("rule", "low", "high", "tol", "unit")})
+            else:
+                scale = showwork.parse_unit(v.unit)[0]
+                entry.update(rule="equal", unit=v.unit, expected=c.expected,
+                             low=float(f"{c.reference / scale:.10g}"),
+                             tol=float(f"{c.within * 100:.6g}"))
+            found.append(entry)
+    return found
 
 
 def checks_page():
@@ -970,7 +1035,7 @@ def new_record(kind, script_id, fields, trial="{}"):
     """The file that saves something a person did.
 
     kind: signoff, comment, flag, accept, close, version, quest, claim,
-    found, person, report, fix, upload, link, status, mark, reason, or require. script_id ""
+    found, person, report, fix, upload, link, status, mark, reason, require, or tune. script_id ""
     is for a person, a report, or a quest with no script.
     Returns JSON: {"path": ..., "content": ..., "record": ...}.
     The browser sends the content to GitHub, and a person commits it.
@@ -1043,6 +1108,10 @@ def new_record(kind, script_id, fields, trial="{}"):
     elif kind == "require":
         need("name", "Type your name.")
         record.update(require_part(sheet, records, fields))
+        record["at"] = now.strftime("%f")
+    elif kind == "tune":
+        need("name", "Type your name.")
+        record.update(tune_part(sheet, fields))
         record["at"] = now.strftime("%f")
     elif kind == "accept":
         v = sheet.value(fields["item"])

@@ -1551,5 +1551,93 @@ class PageAge(unittest.TestCase):
         self.assertIn('id="stamp"', (HERE / "index.html").read_text(encoding="utf-8"))
 
 
+class ScriptChecks(Folder):
+    """A person edits, removes, and restores a check that the script makes."""
+
+    MIX = "t/mix"
+
+    def setUp(self):
+        super().setUp()
+        (self.root / "scripts" / "t").mkdir()
+        (self.root / "scripts" / "t" / "mix.py").write_text(
+            'from showwork import Equation, Sheet, Source\n'
+            'S = Source("Team", "The team.")\n'
+            's = Sheet("Mix")\n'
+            'a = s.input("a", 2, "-", "A", why="t")\n'
+            'phi = s.step(Equation("p = a * 0.7", "Ratio", S), "p", "-", "Ratio",\n'
+            '             why="t", a=a)\n'
+            's.check(phi, "Inside 1.3 to 1.5", 1.4, within=0.1 / 1.4, unit="-")\n'
+            's.check(phi, "Same by hand", Equation("r = 0.7 * a", "Again", S),\n'
+            '        within=0.001, a=a)\n'
+            's.results(phi)\n'
+            's.show()\n')
+
+    def tune(self, check, what, **more):
+        fields = {"item": "p", "check": check, "what": what, "name": "Mark", **more}
+        return self.save("tune", fields, script=self.MIX)
+
+    def sheet(self):
+        return Run(self.root).load(self.MIX)
+
+    def checks(self):
+        return {c.label: c for c in self.sheet().value("p").checks}
+
+    def test_each_script_check_has_edit_and_delete(self):
+        listed = showwork_page.check_list(self.sheet(), True)
+        self.assertEqual(listed.count("data-check-edit"), 2)
+        self.assertEqual(listed.count("data-check-drop"), 2)
+        self.assertIn("1.4 ±7.14%", listed)
+        self.assertIn("±0.1%", listed)  # not "±0%"
+        self.assertNotIn("<button", showwork_page.check_list(self.sheet()))
+
+    def test_remove_says_so_and_restore_brings_it_back(self):
+        self.tune("Inside 1.3 to 1.5", "remove")
+        sheet = self.sheet()
+        self.assertEqual(list(self.checks()), ["Same by hand"])
+        self.assertIn("1 check removed", showwork_page.verdict(sheet, True))
+        self.assertIn("1 removed", showwork_site.state(sheet)[1])
+        self.assertIn("data-check-back", showwork_page.check_list(sheet, True))
+        self.assertIn("REMOVED", sheet.summary())
+        self.tune("Inside 1.3 to 1.5", "restore")
+        self.assertEqual(len(self.checks()), 2)
+        self.assertEqual(self.sheet().removed, [])
+
+    def test_a_new_limit_is_a_requirement_of_the_team(self):
+        self.tune("Inside 1.3 to 1.5", "edit", rule="between", low=1.5, high=1.6)
+        check = self.checks()["Inside 1.3 to 1.5"]
+        self.assertFalse(check.ok)
+        self.assertEqual(check.expected, "1.5 to 1.6")
+        sheet = self.sheet()
+        self.assertFalse(sheet.value("p").broken)  # the math is still right
+        self.assertEqual(showwork_site.state(sheet), ("fail", "1 requirement not met"))
+        listed = showwork_page.check_list(sheet, True)
+        self.assertIn("edited", listed)
+        self.assertIn("data-check-edit", listed)
+        card = showwork_page.check_card(check, sheet.value("p"), True)
+        self.assertIn("1.4 ±7.14%", card)  # what the script says stays in view
+        self.assertNotIn("data-require-edit", card)
+        self.tune("Inside 1.3 to 1.5", "restore")
+        self.assertTrue(self.checks()["Inside 1.3 to 1.5"].ok)
+
+    def test_an_equation_check_keeps_its_equation(self):
+        with self.assertRaisesRegex(ValueError, "allowed difference"):
+            self.tune("Same by hand", "edit", rule="min", low=1)
+        self.tune("Same by hand", "edit", tol=5)
+        check = self.checks()["Same by hand"]
+        self.assertEqual(check.within, 0.05)
+        self.assertIsNotNone(check.equation)
+        choices = json.loads(showwork_site.require_choices(self.MIX))["checks"]
+        self.assertEqual([c["equation"] for c in choices], [False, True])
+
+    def test_bad_requests(self):
+        for check, what, more, words in (
+                ("No such check", "remove", {}, "not there"),
+                ("Same by hand", "edit", {"tol": -1}, "negative"),
+                ("Same by hand", "burn", {}, "Pick"),
+                ("Same by hand", "remove", {"name": ""}, "name")):
+            with self.assertRaisesRegex(ValueError, words):
+                self.tune(check, what, **more)
+
+
 if __name__ == "__main__":
     unittest.main()

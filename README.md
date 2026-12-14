@@ -91,6 +91,12 @@ A requirement is a limit that a value must keep. For example, "cells across the 
 The list at the top of the script shows each check with a ✓ or a ✗. The problems come first.
 To edit or delete a requirement, click **Edit** or **Delete** on its line in the list.
 
+The checks from the script code have the same two buttons.
+
+- **Edit** changes the limit on the page. The script file does not change, and the line says **edited**.
+- If a check compares with an equation, you can change only the allowed difference.
+- **Delete** switches the check off. The line stays at the bottom with **Restore**, and the top of the page counts it.
+
 - A missed requirement turns its value red. It does not mark later answers as **Do not use**, because the math is still right.
 - **Can miss** means that the number passes now, but the uncertain starting values can push it past the limit.
 - In test mode, the list uses the test values.

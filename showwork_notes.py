@@ -59,7 +59,13 @@ def problem_lines(sheet):
             kind = "FAIL" if c.level == "fail" else "WARNING"
             detail = f" Got {c.got}, expected {c.expected}." if c.got or c.expected else ""
             lines.append(f'- {kind}: {c.label} on "{v.label}" ({v.symbol}).{detail}')
-    for _, c in sheet.every_check():
+    for v, c, r in sheet.removed:
+        lines.append(f'- Removed check "{c.label}" on {place(sheet, v.symbol)}, '
+                     f'by {r.get("name") or "Anonymous"}. {r.get("text", "")}'.rstrip())
+    for v, c in sheet.every_check():
+        if c.edited and not c.requirement:
+            lines.append(f'- Edited check "{c.label}" on {place(sheet, v.symbol)}: '
+                         f'allowed difference {c.within * 100:.3g}%.')
         if c.requirement:
             r = c.requirement
             lines.append(f'- Requirement on {place(sheet, r.get("item", ""))}, '

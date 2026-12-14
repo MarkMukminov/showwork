@@ -273,6 +273,9 @@ view.addEventListener('click', e => {
   else if (has('data-comment')) commentDialog(about);
   else if (has('data-flag')) flagDialog(about);
   else if (has('data-require')) requireDialog(about?.item);
+  else if (has('data-check-edit')) checkDialog(button.dataset);
+  else if (has('data-check-drop')) checkState('remove', button.dataset);
+  else if (has('data-check-back')) checkState('restore', button.dataset);
   else if (has('data-require-edit'))
     requireDialog(undefined, button.dataset.requireEdit, button.dataset.script ?? current);
   else if (has('data-accept')) acceptDialog(about, button.dataset.accept);
@@ -419,9 +422,10 @@ const RULE_WORDS = [['min', 'at least'], ['max', 'at most'],
 
 // A limit that a value must keep. item: the value that the person clicked.
 // old: the id of the requirement that the person edits.
-function requireDialog(item, old, script = current) {
+// tune: a check of the script that the person edits.
+function requireDialog(item, old, script = current, tune = null) {
   const data = JSON.parse(site.require_choices(script));
-  const was = data.rules[old];
+  const was = tune ?? data.rules[old];
   const picked = was?.item ?? item;
   const value = symbol => data.values.find(v => v.symbol === symbol) ?? data.values[0];
   const option = (key, words, on) =>
@@ -431,7 +435,8 @@ function requireDialog(item, old, script = current) {
   const first = value(picked);
   const number = (name, label, start) => `<label class="${name}">${label}` +
     `<input name="${name}" type="number" step="any" value="${esc(start ?? '')}"></label>`;
-  ask(was ? 'Edit the requirement' : 'Add a requirement',
+  ask(tune ? 'Edit the check' : was ? 'Edit the requirement' : 'Add a requirement',
+    (tune ? fromScript(tune) : '') +
     (picked ? `<p><b>${esc(first.label)}</b> = ${esc(first.text)} now</p>` +
       `<input type="hidden" name="item" value="${esc(first.symbol)}">`
       : '<label>Value<select name="item">' +
@@ -448,10 +453,22 @@ function requireDialog(item, old, script = current) {
     was ? 'Save' : 'Add requirement',
     f => {
       remember(f.name);
-      send(site.new_record('require', script,
-        JSON.stringify({...f, replaces: was ? old : ''})));
+      send(tune
+        ? site.new_record('tune', script,
+          JSON.stringify({...f, check: tune.check, what: 'edit'}))
+        : site.new_record('require', script,
+          JSON.stringify({...f, replaces: was ? old : ''})));
     }, !was);
   const form = dialog.querySelector('form');
+  if (tune) useScriptButton(form, tune, script);
+  // "equal to 1.4, 7%" becomes "between 1.3 and 1.5"
+  form.rule.addEventListener('change', () => {
+    const x = Number(form.low.value), off = Math.abs(x) * Number(form.tol.value) / 100;
+    if (form.rule.value === 'between' && !form.high.value && off) {
+      form.low.value = Number((x - off).toPrecision(5));
+      form.high.value = Number((x + off).toPrecision(5));
+    }
+  });
   const update = () => {
     form.querySelector('label.high').hidden = form.rule.value !== 'between';
     form.querySelector('label.tol').hidden = form.rule.value !== 'equal';
@@ -462,6 +479,58 @@ function requireDialog(item, old, script = current) {
       form.unit.innerHTML = units(value(form.item.value), value(form.item.value).unit);
     });
   update();
+}
+
+const fromScript = tune =>
+  `<p class="cite">“${esc(tune.check)}”, a check from the script.</p>`;
+
+// In the edit box of a changed check: go back to what the script says.
+function useScriptButton(form, tune, script) {
+  if (!tune.edited) return;
+  form.querySelector('h3').insertAdjacentHTML('afterend',
+    '<p><button type="button" class="small" data-script-numbers>Use the script’s numbers</button></p>');
+  form.querySelector('[data-script-numbers]').onclick = () => {
+    try {
+      send(site.new_record('tune', script, JSON.stringify({item: tune.item, check: tune.check,
+        what: 'restore', name: form.querySelector('[name="name"]').value})));
+    } catch (e) {
+      form.querySelector('.err').textContent = why(e);
+    }
+  };
+}
+
+// Edit a check of the script. One that compares with an equation keeps it.
+function checkDialog({item, check, script = current}) {
+  const tune = JSON.parse(site.require_choices(script)).checks
+    .find(c => c.item === item && c.check === check);
+  if (!tune.equation) return requireDialog(item, undefined, script, tune);
+  ask('Edit the check',
+    fromScript(tune) + `<p><b>${esc(tune.label)}</b> = ${esc(tune.text)} now</p>` +
+    '<p class="cite">The script computes the number to compare with from an equation. ' +
+    'You can change the allowed difference.</p>' +
+    `<label>Allowed difference (%)<input name="tol" type="number" step="any" min="0" value="${esc(tune.tol ?? '')}"></label>` +
+    nameBox(),
+    'Save',
+    f => {
+      remember(f.name);
+      send(site.new_record('tune', script, JSON.stringify({...f, item, check, what: 'edit'})));
+    }, false);
+  useScriptButton(dialog.querySelector('form'), tune, script);
+}
+
+function checkState(what, {item, check, name, script = current}) {
+  const remove = what === 'remove';
+  ask(remove ? 'Delete this check' : 'Restore this check',
+    `<p><b>${esc(name || check)}</b></p>` +
+    `<p class="cite">${remove
+      ? 'The script stays the same. The page does not count this check until you restore it.'
+      : 'The check comes back with the numbers from the script.'}</p>` +
+    nameBox() + '<label>Note (optional)<input name="text"></label>',
+    remove ? 'Delete it' : 'Restore it',
+    f => {
+      remember(f.name);
+      send(site.new_record('tune', script, JSON.stringify({...f, item, check, what})));
+    });
 }
 
 function acceptDialog(about, check) {
