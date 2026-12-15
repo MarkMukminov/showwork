@@ -1641,7 +1641,7 @@ class ScriptChecks(Folder):
                 self.tune(check, what, **more)
 
 
-class CsvNumbers(Folder):
+class CsvBase(Folder):
     """A module that the browser cannot run: a CSV file gives its numbers."""
 
     SCRIPT = (
@@ -1668,6 +1668,8 @@ class CsvNumbers(Folder):
         (self.root / "scripts" / "t" / "solve.py").write_text(self.SCRIPT)
         self.numbers = self.root / "scripts" / "t" / "solve.csv"
 
+
+class CsvNumbers(CsvBase):
     def test_the_browser_gets_each_module(self):
         root = Path(__file__).resolve().parent
         listed = (root / "site" / "app.js").read_text(encoding="utf-8")
@@ -1714,6 +1716,125 @@ class CsvNumbers(Folder):
         self.assertEqual(names, ["solve.py", "solve.csv"])
 
 
+class EditedWords(Folder):
+    """A click on words of a script edits them. The script file never changes."""
+
+    MIX = "t/mix"
+    SCRIPT = (
+        'from showwork import Equation, Sheet, Source\n'
+        'S = Source("Team run", "The run of the team.")\n'
+        's = Sheet("Mix", "A small mix.")\n'
+        'a = s.input("a", 2, "-", "Amount", why="We chose it.", source=S, quote="Use two.")\n'
+        's.section("Ratio", "How rich is it?")\n'
+        'p = s.step(Equation("p = a * 0.7", "Ratio rule", S), "p", "-", "Mix ratio",\n'
+        '           why="From the amount.", a=a)\n'
+        's.check(p, "Inside the band", 1.4, within=0.1, unit="-", source=S,\n'
+        '        if_not="Look again.")\n'
+        's.plot("Ratio at each amount", x=a, y=p, over=(1, 3))\n'
+        's.results(p)\n'
+        's.show()\n')
+
+    def setUp(self):
+        super().setUp()
+        (self.root / "scripts" / "t").mkdir()
+        self.path = self.root / "scripts" / "t" / "mix.py"
+        self.path.write_text(self.SCRIPT)
+
+    def change(self, slot, old, text, script=MIX):
+        fields = {"slot": slot, "old": old, "text": text, "name": "Ana"}
+        return self.save("words", fields, script=script)
+
+    def page(self, script=MIX):
+        return showwork_page.body(self.load(script), f"scripts/{script}.py", True)
+
+    def test_each_word_of_the_script_can_be_clicked(self):
+        page = self.page()
+        for slot, old in (("title", "Mix"), ("subtitle", "A small mix."),
+                          ("label:a", "Amount"), ("why:a", "We chose it."),
+                          ("source", "Team run"), ("source", "The run of the team."),
+                          ("quote", "Use two."), ("section", "Ratio"),
+                          ("question", "How rich is it?"), ("eq", "Ratio rule"),
+                          ("check:p", "Inside the band"), ("figure", "Ratio at each amount")):
+            self.assertIn(f'data-w="{slot}" data-old="{old}"', page, slot)
+
+    def test_an_edit_shows_and_the_original_comes_back(self):
+        self.change("title", "Mix", "Fuel <mix>")
+        self.change("label:p", "Mix ratio", "Phi")
+        sheet = self.load(self.MIX)
+        self.assertEqual((sheet.title, sheet.value("p").label), ("Fuel <mix>", "Phi"))
+        page = self.page()
+        self.assertIn("Fuel &lt;mix&gt;", page)
+        self.assertNotIn("<mix>", page)
+        self.assertIn("The script says: Mix ratio", page)
+        self.assertEqual(self.path.read_text(), self.SCRIPT)
+        self.change("title", "Mix", "")
+        self.change("label:p", "Mix ratio", "Mix ratio")  # typing it again also restores
+        sheet = self.load(self.MIX)
+        self.assertEqual((sheet.title, sheet.value("p").label), ("Mix", "Mix ratio"))
+        self.assertNotIn("edited", self.page())
+
+    def test_keys_stay_so_that_records_still_count(self):
+        sheet = self.load(self.MIX)
+        v = sheet.value("a")
+        self.save("signoff", {"item": "a", "name": "Ben"}, script=self.MIX)
+        self.save("comment", {"item": "section:Ratio", "kind": "note", "text": "ok",
+                              "name": "Ben"}, script=self.MIX)
+        self.change("source", "The run of the team.", "Another text.")
+        self.change("quote", "Use two.", "Use 2.")
+        self.change("section", "Ratio", "The ratio")
+        self.change("check:p", "Inside the band", "In the band")
+        now = self.load(self.MIX)
+        self.assertEqual(now.value("a").fingerprint, v.fingerprint)
+        self.assertEqual([ok for _, ok in now.signoffs(now.value("a"))], [True])
+        check = now.value("p").checks[0]
+        self.assertEqual((check.label, check.title), ("Inside the band", "In the band"))
+        self.assertEqual(now.sections[0].title, "Ratio")
+        self.assertEqual(len(now.comments("section:Ratio")), 1)
+        page = self.page()
+        for words in ("Another text.", "Use 2.", "The ratio", "In the band"):
+            self.assertIn(words, page)
+
+    def test_an_edit_lasts_while_the_script_has_the_words(self):
+        self.change("label:a", "Amount", "Fuel amount")
+        self.path.write_text(self.SCRIPT.replace('"We chose it."', '"New reason."'))
+        self.assertEqual(self.load(self.MIX).value("a").label, "Fuel amount")
+        self.path.write_text(self.SCRIPT.replace('"Amount"', '"Charge"'))
+        self.assertEqual(self.load(self.MIX).value("a").label, "Charge")
+
+    def test_a_figure_and_a_linked_page_follow_a_new_name(self):
+        (self.root / "scripts" / "t" / "next.py").write_text(
+            'from showwork import Sheet\ns = Sheet("Next")\n'
+            's.use("mix", "p", why="t")\ns.show()\n')
+        self.change("label:p", "Mix ratio", "Phi")
+        self.assertIn('"y_label": "Phi"', self.page())
+        self.assertEqual(self.load("t/next").value("p").label, "Phi")
+        # A click on the borrowed name edits it on the page that names it.
+        self.assertIn('data-old="Mix ratio" data-script="t/mix"', self.page("t/next"))
+        self.change("label:p", "Mix ratio", "Ratio in", script="t/next")
+        self.assertEqual(self.load("t/next").value("p").label, "Ratio in")
+        self.assertEqual(self.load(self.MIX).value("p").label, "Phi")
+
+    def test_the_csv_source_can_be_edited(self):
+        folder = self.root / "scripts" / "t"
+        (folder / "solve.py").write_text(CsvNumbers.SCRIPT)
+        (folder / "solve.csv").write_text(CsvNumbers.CSV)
+        self.change("csv", "Fake 9.1", "Fake solver, version 9.1", script="t/solve")
+        page = self.page("t/solve")
+        self.assertEqual(page.count(">Fake solver, version 9.1</span>"), 2)  # banner and row
+
+    def test_bad_requests(self):
+        for slot, old, text, words in (
+                ("number", "2", "3", "cannot edit"),
+                ("label:zz", "x", "y", "no value"),
+                ("title", "Mix", "Mix", "Nothing changed"),
+                ("title", "Mix", "x" * 3000, "too long")):
+            with self.assertRaisesRegex(ValueError, words):
+                self.change(slot, old, text)
+
+    def test_the_tutorial_keeps_its_words(self):
+        self.assertNotIn("data-w=", showwork_site.tutorial())
+
+
 class SolverMap(unittest.TestCase):
     """The map of a number comes from the lines of the script."""
 
@@ -1746,6 +1867,38 @@ class SolverMap(unittest.TestCase):
         drawn = showwork_map.build(self.CODE, (0, 0), 12)
         self.assertIn("min(p * 2", drawn["line"])
         self.assertIsNone(showwork_map.build(self.CODE, (0, 0), 0))
+
+
+class OutOfDate(CsvBase):
+    """A number from the CSV file turns red when a value that feeds it changes."""
+
+    def setUp(self):
+        super().setUp()
+        self.numbers.write_text(self.CSV)
+
+    def test_a_test_value_fails_what_depends_on_it(self):
+        sheet = Run(self.root, {"t/solve": {"x": 5}}).load("t/solve")
+        for symbol in ("y", "z"):
+            self.assertTrue(showwork_page.is_bad(sheet.value(symbol)), symbol)
+        page = showwork_page.body(sheet, "scripts/t/solve.py", True)
+        for words in ("is out of date", 'class="step bad"', "Do not use", "(out of date)"):
+            self.assertIn(words, page)
+
+    def test_the_values_of_the_script_stay_good(self):
+        sheet = Run(self.root).load("t/solve")
+        self.assertFalse(showwork_page.is_bad(sheet.value("z")))
+
+    def test_a_value_that_does_not_feed_it_stays_good(self):
+        (self.root / "scripts" / "t" / "solve.py").write_text(self.SCRIPT.replace(
+            'r = analyze', 'w = sheet.input("w", 1, "-", "Other", why="t")\nr = analyze'))
+        sheet = Run(self.root, {"t/solve": {"w": 5}}).load("t/solve")
+        self.assertFalse(showwork_page.is_bad(sheet.value("y")))
+
+    def test_a_chart_of_it_is_refused(self):
+        ref = Run(self.root).load("t/solve").value("x").ref
+        ask = {"output": "z", "ranges": [{"ref": ref, "low": 1, "high": 3}]}
+        with self.assertRaisesRegex(ValueError, "cannot compute"):
+            showwork_site.sweep("t/solve", "{}", json.dumps(ask))
 
 
 if __name__ == "__main__":

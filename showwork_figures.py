@@ -220,7 +220,9 @@ class Figures:
                 columns[head(v)] = [self.at(v, {x: p}) for p in at]
         if not isinstance(columns, dict) or not columns:
             raise ValueError(f"table '{title}': give {{'Name': [numbers]}}.")
+        taken = 0
         if getattr(self, "csv", None) is not None:
+            taken = sum(f"{title} | {name}" in self.csv for name in columns)
             columns = self._from_csv(title, columns)
             if columns is None:
                 return
@@ -236,7 +238,8 @@ class Figures:
             return "" if n is None else n
 
         keep = _keep(lengths.pop())
-        self._add("table", title, note, line, traced=traced, columns=list(data),
+        marks = {"from_csv": True} if getattr(self, "csv", None) is not None and taken else {}
+        self._add("table", title, note, line, traced=traced, columns=list(data), **marks,
                   rows=[[cell(data[name][i]) for name in data] for i in keep])
 
 

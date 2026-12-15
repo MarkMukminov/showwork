@@ -20,5 +20,6 @@ function drawFigures(root) {
             [l.x_label, l.y_label], l.x.map((x, i) => [x, l.y[i]]), `${f.title} ${l.name}`)).join('') +
           '</details>' : '');
     }
+    if (typeof markWords === 'function') markWords(card, f);
   }
 }

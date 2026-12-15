@@ -264,7 +264,7 @@ const WORDS = {signoff: 'Sign-off', comment: 'Comment', flag: 'Flag', accept: 'A
   report: 'Bug or request', fix: 'Report update', upload: 'Script file',
   link: 'Link between scripts', status: 'Page',
   mark: 'Value moved in the list', require: 'Requirement',
-  tune: 'Check from the script'};
+  tune: 'Check from the script', words: 'Edited words', reason: 'Reason'};
 
 function describe(item) {
   if (item.path.startsWith('scripts/'))

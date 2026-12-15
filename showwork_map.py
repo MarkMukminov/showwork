@@ -325,6 +325,55 @@ def text_inputs(code, functions, module, caller, at):
     return found
 
 
+def feeds(code, at):
+    """The symbols of the starting values that feed the line `at`.
+
+    None if the script does not show it. Then the caller takes all of them.
+    """
+    try:
+        module = ast.parse(code or "")
+    except SyntaxError:
+        return None
+    known = {}  # variable -> symbols of starting values that it holds
+
+    def read(node):
+        found = set()
+        for n in ast.walk(node):
+            if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load):
+                found |= known.get(n.id, set())
+        return found
+
+    def walk(body):
+        for node in body:
+            if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                continue
+            inner = [n for name in ("body", "orelse", "finalbody")
+                     for n in getattr(node, name, []) or []]
+            if inner:
+                if isinstance(node, ast.For):
+                    for n in ast.walk(node.target):
+                        if isinstance(n, ast.Name):
+                            known[n.id] = read(node.iter)
+                got = walk(inner)
+                if got is not None:
+                    return got
+                continue
+            if node.lineno <= at <= node.end_lineno:
+                return read(node)
+            if isinstance(node, ast.Assign):
+                held, value = read(node.value), node.value
+                if (isinstance(value, ast.Call) and dotted(value.func)[-1:] == ["input"]
+                        and value.args and isinstance(value.args[0], ast.Constant)):
+                    held = {value.args[0].value}
+                for target in node.targets:
+                    for n in ast.walk(target):
+                        if isinstance(n, ast.Name):
+                            known[n.id] = held
+        return None
+
+    return walk(module.body) or None
+
+
 def build(code, lines, at):
     """What the map shows: {"steps": [...], "texts": [...], "line": str}.
 

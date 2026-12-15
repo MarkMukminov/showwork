@@ -370,6 +370,7 @@ class Check:
         self.edited = None          # the record, if a person changed that check
         self.script_limit = ""      # what the script says, before the change
         self.title = ""             # a name to show, if not the label
+        self.home, self.symbol = None, ""  # where the words can be edited
 
 
 class Value:
@@ -379,6 +380,9 @@ class Value:
         self.sheet = sheet
         self.key, self.symbol, self.si, self.unit = key, symbol, si, unit
         self.label, self.why = label, why
+        self.said_label, self.said_why = label, why  # as the script says
+        self.borrowed = None    # the value of another script that names it
+        self.stale = False      # the number is for other starting values
         self.source = None      # inputs only
         self.quote = ""         # inputs only
         self.given = None       # inputs only: the number in use
@@ -659,7 +663,7 @@ _loading = None  # [run, script id, sheet] while a script runs
 # "tune" changes or deletes a check of the script, or brings back its numbers.
 RECORD_TYPES = ("signoff", "comment", "version", "flag", "accept", "close",
                 "quest", "claim", "found", "person", "report", "fix",
-                "upload", "link", "status", "mark", "reason", "require", "tune")
+                "upload", "link", "status", "mark", "reason", "require", "tune", "words")
 
 SCRIPT_ID = re.compile(r"[\w-]+(/[\w-]+)*")
 
@@ -885,6 +889,8 @@ class Sheet(Figures):
 
     def __init__(self, title, subtitle=""):
         self.title, self.subtitle = title, subtitle
+        self.said_title, self.said_subtitle = title, subtitle
+        self.edits = {}  # words that the team changed, see showwork_words
         self.inputs, self.sections, self.answers = [], [], []
         self.figures, self.printed = [], ""
         self.orphans = []  # requirements that the page cannot check now
@@ -949,8 +955,59 @@ class Sheet(Figures):
         """{id of a record: the record that closed it}."""
         return {r.get("target"): r for r in self.records if r["type"] == "close"}
 
+    def say(self, slot, said):
+        """The words to show in place of words of the script."""
+        record = self.edits.get((slot, said))
+        return record["text"].strip() if record else said
+
+    def _moved(self, v):
+        """True if a starting value differs from the number of the script."""
+        scripted = getattr(v, "scripted", None)
+        if scripted is None:  # it comes from another script
+            return any(x.trial or x.replaced or x.stale for x in [v.link] + v.link.history(across=True)
+                       ) if v.link else False
+        return not math.isclose(v.si, scripted * parse_unit(v.unit)[0], rel_tol=1e-9)
+
+    def _mark_stale(self):
+        """Fail each number that the browser cannot compute for the values in use.
+
+        This is a number from a CSV file, or from old code. It stays the same
+        when a starting value changes, so it is wrong then. The failed check
+        also turns red each value that uses it.
+        """
+        for v in self.steps:
+            if not v.code or not (v.saved or self.legacy):
+                continue
+            if v.uses:  # the script says what goes in
+                pool = v.history(across=True)
+                inputs = [x for x in self.inputs if x in pool]
+            else:  # read it from the script, or take every starting value
+                import showwork_map
+                names = None if self.legacy else showwork_map.feeds(
+                    self.code_text, getattr(v, "at", 0))
+                inputs = [x for x in self.inputs if names is None or x.symbol in names]
+            changed = [x for x in inputs if self._moved(x)]
+            if not changed:
+                continue
+            v.stale = True
+            were = ", ".join(
+                f"{x.label} = {x.scripted} {x.unit_text}".strip()
+                if getattr(x, "scripted", None) is not None else x.label for x in changed)
+            v.checks.append(Check(
+                f"{v.label} is out of date", False, "fail",
+                if_not=f"The browser cannot compute this number. It is still for {were}. "
+                       "Put the new value in the script, and run it on your computer. "
+                       "Then upload the script and its CSV file."))
+        if not any(v.stale for v in self.steps):
+            return
+        for figure in self.figures:
+            if figure.get("from_csv"):
+                figure["title"] += " (out of date)"
+                figure["stale"] = True
+
     def apply_team_marks(self):
         """Put the team's flags and accepted checks on the values."""
+        self._mark_stale()
         closed = self.closed()
         live = [r for r in self.records if r["id"] not in closed]
         values = {v.symbol: v for v in self.values}
@@ -995,6 +1052,9 @@ class Sheet(Figures):
                     c.accepted = r
                 else:
                     c.expired_accept = r
+        # Last, because the records above use the words of the script.
+        import showwork_words
+        showwork_words.apply(self)
 
     def _tune_checks(self):
         """A person can change or delete a check of the script on the website.
@@ -1154,7 +1214,8 @@ class Sheet(Figures):
             posixpath.normpath(posixpath.join(folder, script)))
         theirs = other.value(symbol)
         v = self._new_value(f"in{len(self.inputs)}", symbol, theirs.unit,
-                            label or theirs.label, why)
+                            label or theirs.said_label, why)
+        v.borrowed = None if label else theirs
         v.si = theirs.si
         v.line = sys._getframe(1).f_lineno
         self._take(v, theirs, other)
@@ -1383,8 +1444,11 @@ class Sheet(Figures):
 
     def saved_from(self):
         """Where the numbers of the CSV file come from, in its own words."""
-        said = dict.fromkeys(s for _, _, s in (self.csv or {}).values() if s)
-        return "; ".join(said) or "a CSV file with no source"
+        return "; ".join(self.csv_sources()) or "a CSV file with no source"
+
+    def csv_sources(self):
+        """Each source in the CSV file, one time."""
+        return list(dict.fromkeys(s for _, _, s in (self.csv or {}).values() if s))
 
     def show(self, path=None):
         """Write the page, print a summary, and open the page.

@@ -17,6 +17,7 @@ import showwork_lint
 import showwork_notes
 import showwork_quests as quest_list
 import showwork_reports as bugs
+import showwork_words
 from showwork import fmt, parse_unit
 from showwork_characters import CHARACTERS
 
@@ -614,6 +615,15 @@ def sweep(script_id, trial, request, points=41):
         if not low < high:
             raise ValueError(f"{v.label}: the low end must be below the high end.")
 
+    # a number that the browser cannot compute does not move on a chart
+    fixed = [x for x in [out] + out.history() if x.code and (x.saved or sheet.legacy)]
+    for x in fixed:
+        pool = x.history(across=True) if x.uses else None
+        for v, _, _ in ranges:
+            if pool is None or v in pool:
+                raise ValueError(f"The browser cannot draw this. {x.label} depends on "
+                                 f"{v.label.lower()}, and the browser cannot compute it.")
+
     def spaced(low, high, count):
         return [low + (high - low) * i / (count - 1) for i in range(count)]
 
@@ -1032,7 +1042,8 @@ def new_record(kind, script_id, fields, trial="{}"):
     """The file that saves something a person did.
 
     kind: signoff, comment, flag, accept, close, version, quest, claim,
-    found, person, report, fix, upload, link, status, mark, reason, require, or tune. script_id ""
+    found, person, report, fix, upload, link, status, mark, reason, require, tune, or words.
+    script_id ""
     is for a person, a report, or a quest with no script.
     Returns JSON: {"path": ..., "content": ..., "record": ...}.
     The browser sends the content to GitHub, and a person commits it.
@@ -1110,6 +1121,9 @@ def new_record(kind, script_id, fields, trial="{}"):
         need("name", "Type your name.")
         record.update(tune_part(sheet, fields))
         record["at"] = now.strftime("%f")
+    elif kind == "words":
+        record.update(showwork_words.part(sheet, fields))
+        record["at"] = now.strftime("%f")  # the latest one wins
     elif kind == "accept":
         v = sheet.value(fields["item"])
         check = next((c for c in v.checks

@@ -17,6 +17,7 @@ A team website that shows the math of each calculation script: each step, each e
 | Sign off | Open a value and click **Sign off**. This is optional. Nothing needs it. |
 | Comment | Click **Comment** on a value, a section, or a script. Pick a type, such as **Sus**. |
 | Flag a problem | Open a value and click **Flag**. The value and everything after it show your warning or failure. |
+| Edit words | On a script page, click words that come from the script or its CSV file, such as a title, a name, or a source. **Enter** saves. **Escape** cancels. Edited words have a blue dotted line. |
 | Pass a failed check | Open the check and click **Accept anyway**. Your name and reason stay on the page. |
 | Set a requirement | Open a script and click **+ Add requirement**. Or open a value and click **Require**. |
 | See all checks | The list at the top of a script shows each check. **Checks** shows all scripts. |
@@ -234,6 +235,7 @@ For the right column, use checks (`sheet.check`) and sign-offs by people.
 | `records/` | What people saved: sign-offs, comments, flags, quests, reports, old versions. One file for each, or one bundle file from **Share**. |
 | `showwork.py` | The math: units, equations, checks, chains. |
 | `showwork_page.py` | The layout of a script page. |
+| `showwork_words.py` | Words that a person edits on the page. |
 | `showwork_figures.py` | Plots, 3D plots, and tables. |
 | `showwork_legacy.py` | Old scripts that use a template. |
 | `showwork_lint.py`, `lint.py` | The script checker. |
