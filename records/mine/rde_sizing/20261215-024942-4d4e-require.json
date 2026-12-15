@@ -1,0 +1,15 @@
+{
+ "type": "require",
+ "id": "20261215-024942-4d4e",
+ "script": "mine/rde_sizing",
+ "date": "2026-12-14",
+ "name": "Mark",
+ "item": "mdot",
+ "label": "Total mass flow",
+ "rule": "max",
+ "low": 1.0,
+ "unit": "kg/s",
+ "limit": "at most 1 kg/s",
+ "text": "We're not rich",
+ "at": "254425"
+}

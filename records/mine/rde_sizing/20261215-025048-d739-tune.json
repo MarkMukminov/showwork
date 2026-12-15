@@ -1,0 +1,14 @@
+{
+ "type": "tune",
+ "id": "20261215-025048-d739",
+ "script": "mine/rde_sizing",
+ "date": "2026-12-14",
+ "name": "Mark",
+ "item": "OF",
+ "check": "Same ratio as the CEA run",
+ "label": "Same ratio as the CEA run",
+ "on": false,
+ "state": "removed",
+ "text": "",
+ "at": "570882"
+}

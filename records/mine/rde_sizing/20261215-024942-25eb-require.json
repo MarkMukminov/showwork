@@ -1,0 +1,15 @@
+{
+ "type": "require",
+ "id": "20261215-024942-25eb",
+ "script": "mine/rde_sizing",
+ "date": "2026-12-14",
+ "name": "Mark",
+ "item": "cell",
+ "label": "Detonation cell size",
+ "rule": "max",
+ "low": 4.0,
+ "unit": "mm",
+ "limit": "at most 4 mm",
+ "text": "Because we're making our gap ~5mm",
+ "at": "283198"
+}

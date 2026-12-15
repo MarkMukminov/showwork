@@ -1,0 +1,15 @@
+{
+ "type": "require",
+ "id": "20261215-024942-8f95",
+ "script": "mine/rde_sizing",
+ "date": "2026-12-14",
+ "name": "Mark",
+ "item": "phi",
+ "label": "Equivalence ratio",
+ "rule": "min",
+ "low": 1.3,
+ "unit": "-",
+ "limit": "at least 1.3",
+ "text": "Fuel rich for cooling",
+ "at": "227694"
+}

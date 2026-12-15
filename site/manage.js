@@ -42,7 +42,8 @@ function saveScripts(version = '') {
 // A wide dialog is wide only while it is open.
 document.getElementById('dialog').addEventListener('close', e => e.target.classList.remove('wide'));
 
-function uploadDialog(id) {
+// dropped: files that the person already picked, from the Import page.
+function uploadDialog(id, dropped) {
   const files = JSON.parse(site.download(id));
   const code = files.find(([name]) => name.endsWith('.py'))?.[1] || '';
   const template = files.find(([name]) => /\.(json|csv)$/.test(name));
@@ -133,6 +134,7 @@ function uploadDialog(id) {
     }
   };
   dialog.showModal();
+  if (dropped) take(dropped);
 }
 
 // What the new file changes, before a person agrees.

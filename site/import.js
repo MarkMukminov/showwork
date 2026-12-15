@@ -172,8 +172,34 @@ const secondFile = f => f.name.endsWith('.json') ||
 const notUsed = names => `showwork did not use ${names}. A CSV file of numbers ` +
   'starts with the line name,value,unit,source.';
 
-// files: [{name, text}]
-async function importFiles(files) {
+const plainCode = text => text.replace(/\r\n/g, '\n').trimEnd();
+
+// The page that already holds this script: the same file name, or the same title.
+function samePage(code) {
+  const stem = name => name.replace(/_\d+$/, '');
+  const title = /\bSheet\(\s*(["'])(.*?)\1/.exec(code.text)?.[2];
+  const pages = JSON.parse(site.library()).filter(([id, name, kind]) => kind !== 'practice' &&
+    (stem(id.split('/').pop()) === stem(cleanName(code.name)) || name === title));
+  const same = ([id]) => plainCode(JSON.parse(site.download(id))[0]?.[1] || '') === plainCode(code.text);
+  const exact = pages.find(same);
+  const page = exact || pages.find(([id]) => id.startsWith('mine/')) || pages[0];
+  return page && {id: page[0], title: page[1], exact: !!exact};
+}
+
+// A person decides between a new version and a second page.
+function askSecond(there, files) {
+  const into = view.querySelector('#import-result');
+  into.innerHTML = `<div class="check warn"><b>You already have this page: ${esc(there.title)}.</b>` +
+    `<p class="cite">scripts/${esc(there.id)}.py</p><div class="acts">` +
+    '<button class="primary" data-version>Make this a new version of it</button>' +
+    '<button class="small" data-second>Make a second page</button></div></div>';
+  into.querySelector('[data-version]').onclick = () => uploadDialog(there.id,
+    files.map(f => ({name: f.name, size: f.text.length, text: async () => f.text})));
+  into.querySelector('[data-second]').onclick = () => importFiles(files, true);
+}
+
+// files: [{name, text}]. second: the person wants a second page.
+async function importFiles(files, second = false) {
   const into = view.querySelector('#import-result');
   const code = files.find(f => f.name.endsWith('.py'));
   const template = files.find(secondFile);
@@ -185,7 +211,9 @@ async function importFiles(files) {
     return notReady(code);
   // An exact copy of a practice script stays practice. It is never shared.
   const practice = practiceId(code, template);
-  const id = practice || `mine/${freeName(cleanName(code.name), code.text)}`;
+  const there = !practice && !second && samePage(code);
+  if (there && !there.exact) return askSecond(there, files);
+  const id = practice || (there ? there.id : `mine/${freeName(cleanName(code.name), code.text)}`);
   into.innerHTML = '<p class="cite">Reading the file…</p>';
   await loadPackages(code.text);
   let added = null;  // the record that holds the new script
