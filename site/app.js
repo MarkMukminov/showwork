@@ -106,9 +106,10 @@ function route() {
   for (const a of document.querySelectorAll('nav a[data-page]'))
     a.classList.toggle('on', a.dataset.page === (page === 'script' ? 'home' : page));
   if (dialog.open) dialog.close();
+  document.body.classList.toggle('onmap', page === 'map');
   try {
     if (page === 'script') showScript(path.slice(3));
-    else if (page === 'map') view.innerHTML = site.chain_map();
+    else if (page === 'map') { view.innerHTML = site.chain_map(); fitMap(); }
     else if (page === 'checks') view.innerHTML = site.checks_page();
     else if (page === 'import' || page === 'add') showImport();
     else if (page === 'ai') showGuide();
@@ -131,6 +132,20 @@ function route() {
   scrollTo(0, 0);
   document.body.dataset.ready = page;
 }
+
+// The whole map in one window: scale it to the space below the title.
+function fitMap() {
+  const box = view.querySelector('.chain'), map = box?.querySelector('.map');
+  if (!map || pageName() !== 'map') return;
+  const wide = parseFloat(map.style.width), tall = parseFloat(map.style.height);
+  const room = Math.max(320, innerHeight - (box.getBoundingClientRect().top + scrollY) - 20);
+  box.style.height = `${room}px`;  // first: the height can bring a scrollbar
+  const across = box.clientWidth;
+  const k = Math.min((across - 8) / wide, (room - 8) / tall, 1.8);
+  map.style.transform = `scale(${k})`;
+  map.style.margin = `${(room - tall * k) / 2}px 0 0 ${(across - wide * k) / 2}px`;
+}
+addEventListener('resize', fitMap);
 
 // ---------------------------------------------------------------- one script
 

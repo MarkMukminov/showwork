@@ -175,6 +175,17 @@ def chain_map(practice=False):
             if v.link:
                 passed.setdefault((v.link.sheet.id, script_id), []).append(v)
 
+    # An archived page leaves the map, unless a page on the map takes its numbers.
+    shown = {sid for sid in sheets if not run.status_of(sid)}
+    while True:
+        more = {a for a, b in passed if b in shown and a in sheets} - shown
+        if not more:
+            break
+        shown |= more
+    sheets = {sid: s for sid, s in sheets.items() if sid in shown}
+    passed = {(a, b): values for (a, b), values in passed.items()
+              if a in shown and b in shown}
+
     column = {}
 
     def depth(script_id):

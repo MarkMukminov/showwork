@@ -1939,5 +1939,19 @@ class YesOrNoRules(unittest.TestCase):
         self.assertNotIn("Reference: 1", page)
 
 
+class MapHidesArchived(unittest.TestCase):
+    def test_an_archived_page_leaves_the_map(self):
+        from unittest import mock
+        run = showwork_site.new_run()
+        gone = [i for i, sheet, _ in showwork_site.load_all() if sheet][-1]
+        real = type(run).status_of
+        def status_of(self, script_id):
+            return {"state": "archived"} if script_id == gone else real(self, script_id)
+        self.assertIn(f'href="#/s/{gone}"', showwork_site.chain_map())
+        with mock.patch.object(type(run), "status_of", status_of):
+            found = showwork_site.load_all()
+            used = any(v.link and v.link.sheet.id == gone for _, s, _ in found if s for v in s.inputs)
+            self.assertEqual(f'href="#/s/{gone}"' in showwork_site.chain_map(), used)
+
 if __name__ == "__main__":
     unittest.main()
