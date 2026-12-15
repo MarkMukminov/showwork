@@ -1,0 +1,184 @@
+{
+ "type": "version",
+ "id": "20261215-171633-2644",
+ "script": "mine/rde_holes",
+ "date": "2026-12-15",
+ "name": "Mark",
+ "reason": "1 kN design: gap = N2O drill #51 (67 thou) + 2 walls of 10 thou. Diameter chokes with 1.10 margin. IPA tilt 0, from the old holes page.",
+ "values": {
+  "n_fill": {
+   "value": 5,
+   "was": 12
+  },
+  "wall": {
+   "value": 10,
+   "was": 20
+  },
+  "theta_fuel": {
+   "value": 0,
+   "was": 45
+  }
+ },
+ "changes": [
+  [
+   "Smallest wall between holes",
+   "20 thou",
+   "10 thou"
+  ],
+  [
+   "IPA hole tilt from straight",
+   "45 deg",
+   "0 deg"
+  ],
+  [
+   "Cells that the fill height must hold",
+   "3",
+   "5"
+  ]
+ ],
+ "archive": {
+  "version": 2,
+  "signoffs": [],
+  "accepted": [],
+  "inputs": [
+   [
+    "Total mass flow",
+    "0.6028 kg/s"
+   ],
+   [
+    "Injector pressure drop",
+    "2.25 bar"
+   ],
+   [
+    "Middle diameter",
+    "89.92 mm (3.54 in)"
+   ],
+   [
+    "Moles of N2O for 1 mole of fuel at phi = 1",
+    "9"
+   ],
+   [
+    "Molar mass of N2O",
+    "44.01 g/mol"
+   ],
+   [
+    "Molar mass of isopropanol",
+    "60.09 g/mol"
+   ],
+   [
+    "Feed pressure before the injector",
+    "17.25 bar"
+   ],
+   [
+    "Average chamber pressure",
+    "15 bar"
+   ],
+   [
+    "N2O tank temperature",
+    "292.69 K"
+   ],
+   [
+    "Liquid IPA density",
+    "785 kg/m³"
+   ],
+   [
+    "Discharge coefficient",
+    "0.5"
+   ],
+   [
+    "Smallest wall between holes",
+    "20 thou"
+   ],
+   [
+    "Smallest IPA drill",
+    "20 thou"
+   ],
+   [
+    "N2O hole tilt from straight",
+    "45 deg"
+   ],
+   [
+    "IPA hole tilt from straight",
+    "45 deg"
+   ],
+   [
+    "Thrust target",
+    "1 kN"
+   ],
+   [
+    "Specific impulse",
+    "169.2 s"
+   ],
+   [
+    "Standard gravity",
+    "9.807 m/s²"
+   ],
+   [
+    "Characteristic velocity",
+    "1412 m/s"
+   ],
+   [
+    "Throat area",
+    "5.672e-4 m²"
+   ],
+   [
+    "Expected wave speed",
+    "1844 m/s"
+   ],
+   [
+    "Annulus gap",
+    "2.21 mm (0.087 in)"
+   ],
+   [
+    "Detonation cell size",
+    "0.2193 mm (0.008634 in)"
+   ],
+   [
+    "Cells that the fill height must hold",
+    "3"
+   ]
+  ],
+  "answers": [
+   [
+    "N2O drill",
+    "67 thou (drill #51)",
+    true
+   ],
+   [
+    "IPA drill",
+    "20 thou (drill #76)",
+    true
+   ],
+   [
+    "Number of pairs",
+    "58",
+    true
+   ],
+   [
+    "Equivalence ratio",
+    "1.473",
+    true
+   ],
+   [
+    "Space between holes",
+    "34.35 thou",
+    true
+   ],
+   [
+    "Real thrust",
+    "1003 N",
+    true
+   ],
+   [
+    "Real chamber pressure",
+    "15.05 bar",
+    true
+   ],
+   [
+    "Fill height",
+    "1.206 mm (0.04748 in)",
+    true
+   ]
+  ]
+ }
+}

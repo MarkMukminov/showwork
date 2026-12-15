@@ -1,0 +1,14 @@
+{
+ "type": "tune",
+ "id": "20261215-171633-f178",
+ "script": "mine/rde_holes",
+ "date": "2026-12-15",
+ "name": "Mark",
+ "item": "OF",
+ "check": "Same ratio from the diameters only",
+ "label": "Same ratio from the diameters only",
+ "on": false,
+ "state": "removed",
+ "text": "",
+ "at": "998020"
+}

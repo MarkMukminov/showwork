@@ -1,0 +1,156 @@
+{
+ "type": "version",
+ "id": "20261215-171633-9737",
+ "script": "mine/rde_sizing",
+ "date": "2026-12-15",
+ "name": "Mark",
+ "reason": "1 kN design: gap = N2O drill #51 (67 thou) + 2 walls of 10 thou. Diameter chokes with 1.10 margin.",
+ "values": {
+  "w": {
+   "value": 2.2098,
+   "was": 19.05
+  },
+  "D_i": {
+   "value": 87.7062,
+   "was": 50.8
+  },
+  "k_D": {
+   "value": 0.8,
+   "was": 0.875
+  }
+ },
+ "changes": [
+  [
+   "Annulus gap",
+   "2.9972 mm (0.118 in)",
+   "2.2098 mm"
+  ],
+  [
+   "Center body outer diameter",
+   "66.8528 mm (2.632 in)",
+   "87.7062 mm"
+  ]
+ ],
+ "archive": {
+  "version": 5,
+  "signoffs": [],
+  "accepted": [],
+  "inputs": [
+   [
+    "Thrust target",
+    "1 kN"
+   ],
+   [
+    "Standard gravity",
+    "9.80665 m/s²"
+   ],
+   [
+    "Equivalence ratio",
+    "1.3"
+   ],
+   [
+    "Moles of N2O for 1 mole of fuel at phi = 1",
+    "9"
+   ],
+   [
+    "Molar mass of N2O",
+    "44.0128 g/mol"
+   ],
+   [
+    "Molar mass of isopropanol",
+    "60.095 g/mol"
+   ],
+   [
+    "Average chamber pressure",
+    "15 bar"
+   ],
+   [
+    "Injector stiffness",
+    "0.15"
+   ],
+   [
+    "Characteristic velocity",
+    "1411.5 m/s"
+   ],
+   [
+    "Vacuum impulse per mass, sonic exit",
+    "1754.4 m/s"
+   ],
+   [
+    "Air pressure at the test stand",
+    "1.01325 bar"
+   ],
+   [
+    "Ideal detonation speed",
+    "2305.3 m/s"
+   ],
+   [
+    "Wave speed factor",
+    "0.8"
+   ],
+   [
+    "Detonation cell size",
+    "0.2193 mm (0.008634 in)"
+   ],
+   [
+    "Cells that the gap must hold",
+    "2.5"
+   ],
+   [
+    "Annulus gap",
+    "2.9972 mm (0.118 in)"
+   ],
+   [
+    "Center body outer diameter",
+    "66.8528 mm (2.632 in)"
+   ]
+  ],
+  "answers": [
+   [
+    "Specific impulse",
+    "169.2 s",
+    true
+   ],
+   [
+    "Total mass flow",
+    "0.6028 kg/s",
+    true
+   ],
+   [
+    "Isopropanol flow",
+    "0.09929 kg/s",
+    true
+   ],
+   [
+    "N2O flow",
+    "0.5035 kg/s",
+    true
+   ],
+   [
+    "Feed pressure before the injector",
+    "17.25 bar",
+    true
+   ],
+   [
+    "Expected wave speed",
+    "1844 m/s",
+    true
+   ],
+   [
+    "Cells across the gap",
+    "13.67",
+    true
+   ],
+   [
+    "Outer part inner diameter",
+    "72.85 mm (2.868 in)",
+    true
+   ],
+   [
+    "Throat gap",
+    "2.585 mm (0.1018 in)",
+    true
+   ]
+  ]
+ }
+}
