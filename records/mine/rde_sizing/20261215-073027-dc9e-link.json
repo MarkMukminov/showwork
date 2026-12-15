@@ -1,0 +1,12 @@
+{
+ "type": "link",
+ "id": "20261215-073027-dc9e",
+ "script": "mine/rde_sizing",
+ "date": "2026-12-14",
+ "name": "Mark",
+ "item": "P1",
+ "label": "Average chamber pressure",
+ "source": "rde/rde_cell_size",
+ "source_item": "P1",
+ "at": "991686"
+}
