@@ -1,0 +1,258 @@
+{
+ "type": "bundle",
+ "records": [
+  {
+   "type": "reason",
+   "id": "20261215-005816-a0cf",
+   "script": "rde/rde_cell_size",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "item": "a0",
+   "label": "Ng coefficient a0",
+   "text": "Ng 2007 coefficient.",
+   "at": "784999"
+  },
+  {
+   "type": "reason",
+   "id": "20261215-005821-bc08",
+   "script": "rde/rde_cell_size",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "item": "a1",
+   "label": "Ng coefficient a1",
+   "text": "Ng 2007 coefficient.",
+   "at": "183000"
+  },
+  {
+   "type": "reason",
+   "id": "20261215-005830-710e",
+   "script": "rde/rde_cell_size",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "item": "a2",
+   "label": "Ng coefficient a2",
+   "text": "Ng 2007 coefficient.",
+   "at": "900000"
+  },
+  {
+   "type": "reason",
+   "id": "20261215-005835-4cba",
+   "script": "rde/rde_cell_size",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "item": "a3",
+   "label": "Ng coefficient a3",
+   "text": "Ng 2007 coefficient.",
+   "at": "049999"
+  },
+  {
+   "type": "reason",
+   "id": "20261215-005838-f2b9",
+   "script": "rde/rde_cell_size",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "item": "b1",
+   "label": "Ng coefficient b1",
+   "text": "Ng 2007 coefficient.",
+   "at": "600000"
+  },
+  {
+   "type": "reason",
+   "id": "20261215-005842-a2a7",
+   "script": "rde/rde_cell_size",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "item": "b2",
+   "label": "Ng coefficient b2",
+   "text": "Ng 2007 coefficient.",
+   "at": "158000"
+  },
+  {
+   "type": "reason",
+   "id": "20261215-005846-b8d1",
+   "script": "rde/rde_cell_size",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "item": "b3",
+   "label": "Ng coefficient b3",
+   "text": "Ng 2007 coefficient.",
+   "at": "116000"
+  },
+  {
+   "type": "version",
+   "id": "20261215-010253-2a4d",
+   "script": "rde/rde_cell_size",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "reason": "",
+   "values": {
+    "T1": {
+     "value": 295,
+     "was": 230
+    }
+   },
+   "changes": [
+    [
+     "Initial temperature",
+     "230.0 K",
+     "295 K"
+    ]
+   ],
+   "archive": {
+    "version": 1,
+    "signoffs": [],
+    "accepted": [],
+    "inputs": [
+     [
+      "Initial pressure",
+      "12 bar"
+     ],
+     [
+      "Initial temperature",
+      "230.0 K"
+     ],
+     [
+      "Equivalence ratio",
+      "1.3"
+     ],
+     [
+      "Temperature of the cell tests",
+      "295 K"
+     ],
+     [
+      "Pressure, test 26",
+      "100.0 kPa"
+     ],
+     [
+      "Smallest cell, test 26",
+      "7 mm"
+     ],
+     [
+      "Largest cell, test 26",
+      "10 mm"
+     ],
+     [
+      "Pressure, test 27",
+      "100.0 kPa"
+     ],
+     [
+      "Smallest cell, test 27",
+      "15 mm"
+     ],
+     [
+      "Largest cell, test 27",
+      "30 mm"
+     ],
+     [
+      "Pressure, test 76",
+      "57.2 kPa"
+     ],
+     [
+      "Smallest cell, test 76",
+      "3.5 mm"
+     ],
+     [
+      "Largest cell, test 76",
+      "8 mm"
+     ],
+     [
+      "Pressure, test 77",
+      "62.2 kPa"
+     ],
+     [
+      "Smallest cell, test 77",
+      "7.5 mm"
+     ],
+     [
+      "Largest cell, test 77",
+      "14.5 mm"
+     ],
+     [
+      "Pressure, test 78",
+      "72.2 kPa"
+     ],
+     [
+      "Smallest cell, test 78",
+      "10 mm"
+     ],
+     [
+      "Largest cell, test 78",
+      "19 mm"
+     ],
+     [
+      "Pressure, test 79",
+      "77.2 kPa"
+     ],
+     [
+      "Smallest cell, test 79",
+      "13.5 mm"
+     ],
+     [
+      "Largest cell, test 79",
+      "20 mm"
+     ],
+     [
+      "Ng coefficient a0",
+      "30.465860763763"
+     ],
+     [
+      "Ng coefficient a1",
+      "89.55438805808153"
+     ],
+     [
+      "Ng coefficient a2",
+      "-130.792822369483"
+     ],
+     [
+      "Ng coefficient a3",
+      "42.02450507117405"
+     ],
+     [
+      "Ng coefficient b1",
+      "-0.0292912838385"
+     ],
+     [
+      "Ng coefficient b2",
+      "1.02632507306471e-05"
+     ],
+     [
+      "Ng coefficient b3",
+      "-1.031921244571857e-09"
+     ]
+    ],
+    "answers": [
+     [
+      "CJ wave speed",
+      "2304 m/s",
+      true
+     ],
+     [
+      "Induction length",
+      "0.03167 mm",
+      true
+     ],
+     [
+      "Cell width",
+      "0.2545 mm",
+      true
+     ],
+     [
+      "Cell width, low end",
+      "0.2202 mm",
+      true
+     ],
+     [
+      "Cell width, high end",
+      "0.6232 mm",
+      true
+     ],
+     [
+      "Cell width, Ng 2007",
+      "0.9712 mm",
+      true
+     ]
+    ]
+   }
+  }
+ ]
+}
