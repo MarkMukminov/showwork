@@ -8,7 +8,7 @@ const nameField = () => `<label>Your name<input name="name" value="${esc(myName(
 
 // Does the website of the team have this script?
 const teamHas = id => [...fromTeam].some(([path, text]) =>
-  path === `scripts/${id}.py` || path === `scripts/${id}.audit.json` ||
+  path === `scripts/${id}.py` || path === `scripts/${id}.audit.json` || path === `scripts/${id}.csv` ||
   (path.startsWith('records/') && recordsIn(text).some(r => r.type === 'upload' && r.script === id)));
 
 // Is there a file of this script that the team does not have yet?
@@ -45,17 +45,19 @@ document.getElementById('dialog').addEventListener('close', e => e.target.classL
 function uploadDialog(id) {
   const files = JSON.parse(site.download(id));
   const code = files.find(([name]) => name.endsWith('.py'))?.[1] || '';
-  const template = files.find(([name]) => name.endsWith('.json'));
+  const template = files.find(([name]) => /\.(json|csv)$/.test(name));
+  const values = template?.[0].endsWith('.csv');
   dialog.classList.add('wide');
   dialog.innerHTML = '<form><h3>Upload a new version</h3>' +
     '<p class="cite">The page keeps its address, links, comments, and place. ' +
     'The old file stays under File versions.</p>' +
     '<label class="drop" id="new-drop"><b>Drop the new file here, or click to pick it</b>' +
-    `<span>${template ? '.py, .audit.json, or both' : 'A .py file'}</span>` +
-    '<input type="file" accept=".py,.json" multiple hidden></label>' +
+    `<span>${values ? '.py, .csv, or both' : template ? '.py, .audit.json, or both' : 'A .py file, and its .csv if it has one'}</span>` +
+    '<input type="file" accept=".py,.json,.csv" multiple hidden></label>' +
     '<details class="inner"><summary>Or edit the code here</summary>' +
     '<label>The script<textarea class="field code-box" name="code" rows="14" spellcheck="false"></textarea></label>' +
-    (template ? '<label>The template<textarea class="field code-box" name="template" rows="6" spellcheck="false"></textarea></label>' : '') +
+    `<label${template ? '' : ' hidden'}>${values ? 'The CSV numbers' : 'The template'}` +
+    '<textarea class="field code-box" name="template" rows="6" spellcheck="false"></textarea></label>' +
     '</details>' +
     '<label>What changed? (optional)<input name="note" autocomplete="off"></label>' +
     nameField() +
@@ -98,7 +100,7 @@ function uploadDialog(id) {
   const take = async files => {
     if (files.some(f => f.size > 400000)) return void (err.textContent = 'That file is too large. The limit is 400 kB.');
     for (const file of files) {
-      const into = box(file.name.endsWith('.json') ? 'template' : 'code');
+      const into = box(/\.(json|csv)$/.test(file.name) ? 'template' : 'code');
       if (into) into.value = await file.text();
     }
     form.querySelector('#new-drop b').textContent = `Picked: ${files.map(f => f.name).join(', ')}`;
@@ -143,7 +145,7 @@ function changesBox(found) {
 function useVersion(key) {
   const files = Object.fromEntries(JSON.parse(site.download(current, key)));
   const code = Object.entries(files).find(([name]) => name.endsWith('.py'))?.[1] || '';
-  const template = Object.entries(files).find(([name]) => name.endsWith('.json'))?.[1] || '';
+  const template = Object.entries(files).find(([name]) => /\.(json|csv)$/.test(name))?.[1] || '';
   ask('Use this file again?', '<p>The page runs the old file. The file in use now stays in the list.</p>' +
     nameField(), 'Use it', f => {
     const made = site.new_record('upload', current, JSON.stringify(
@@ -194,7 +196,7 @@ function deleteDialog(id) {
 
 // Remove each change to a script that the team does not have.
 function forget(id) {
-  const about = item => item.path === `scripts/${id}.py` || item.path === `scripts/${id}.audit.json` ||
+  const about = item => item.path === `scripts/${id}.py` || item.path === `scripts/${id}.audit.json` || item.path === `scripts/${id}.csv` ||
     recordsIn(item.content).some(r => r.script === id);
   for (const item of outbox().filter(about)) removeFile(item.path);
   setOutbox(outbox().filter(item => !about(item)));

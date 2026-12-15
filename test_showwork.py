@@ -1641,5 +1641,78 @@ class ScriptChecks(Folder):
                 self.tune(check, what, **more)
 
 
+class CsvNumbers(Folder):
+    """A module that the browser cannot run: a CSV file gives its numbers."""
+
+    SCRIPT = (
+        'from pathlib import Path\n'
+        'import fakesolver\n'
+        'from showwork import Equation, Sheet, Source\n'
+        'MECH = Path(__file__).resolve().parents[4] / "mech.yaml"\n'
+        'def analyze(x):\n'
+        '    return {"y": fakesolver.solve(x, str(MECH))}\n'
+        'sheet = Sheet("Solve")\n'
+        'x = sheet.input("x", 2, "-", "X", why="t")\n'
+        'r = analyze(x.si)\n'
+        'y = sheet.from_code("y", r["y"] * 2, "mm", "Y", "t")\n'
+        'z = sheet.step(Equation("z = y + y", "Add", Source("Team", "t")),\n'
+        '               "z", "mm", "Z", why="t", y=y)\n'
+        'sheet.table("More", {"y": [round(analyze(i)["y"], 2) for i in (1, 2)]})\n'
+        'sheet.results(z)\n'
+        'sheet.show()\n')
+    CSV = "name,value,unit,source\ny,3,mm,Fake 9.1\nMore | y,3;6,,Fake 9.1\n"
+
+    def setUp(self):
+        super().setUp()
+        (self.root / "scripts" / "t").mkdir()
+        (self.root / "scripts" / "t" / "solve.py").write_text(self.SCRIPT)
+        self.numbers = self.root / "scripts" / "t" / "solve.csv"
+
+    def test_the_browser_gets_each_module(self):
+        root = Path(__file__).resolve().parent
+        listed = (root / "site" / "app.js").read_text(encoding="utf-8")
+        for module in root.glob("showwork*.py"):
+            self.assertIn(f"'{module.name}'", listed)
+
+    def test_the_csv_file_gives_the_numbers(self):
+        self.numbers.write_text(self.CSV)
+        sheet = Run(self.root).load("t/solve")
+        self.assertEqual(sheet.value("z").shown, 6)
+        page = showwork_page.body(sheet, "scripts/t/solve.py", True)
+        for words in ("Some numbers come from a CSV file", "Fake 9.1", "from the CSV"):
+            self.assertIn(words, page)
+        self.assertNotIn("fakesolver", sys.modules)
+
+    def test_without_the_file_it_lists_the_rows(self):
+        with self.assertRaisesRegex(ValueError, r"fakesolver.*rows: y \[mm\]; More \| y"):
+            Run(self.root).load("t/solve")
+
+    def test_two_missing_numbers_can_divide(self):
+        (self.root / "scripts" / "t" / "solve.py").write_text(self.SCRIPT.replace(
+            '"z = y + y"', '"z = y / (w - y) * w"').replace(
+            'z = sheet.step', 'w = sheet.from_code("w", r["y"], "mm", "W", "t")\nz = sheet.step').replace(
+            'y=y)', 'y=y, w=w)'))
+        with self.assertRaisesRegex(ValueError, r"rows: y \[mm\]; w \[mm\]; More"):
+            Run(self.root).load("t/solve")
+
+    def test_a_short_file_lists_the_rest(self):
+        self.numbers.write_text("name,value,unit,source\ny,3,mm,F\n")
+        with self.assertRaisesRegex(ValueError, r"rows: More \| y$"):
+            Run(self.root).load("t/solve")
+
+    def test_a_wrong_unit_is_refused(self):
+        self.numbers.write_text(self.CSV.replace(",mm,", ",kg,"))
+        with self.assertRaisesRegex(ValueError, "It needs mm"):
+            Run(self.root).load("t/solve")
+
+    def test_both_files_upload(self):
+        _, sheet = showwork_site.upload_part(
+            "mine/solve", {"code": self.SCRIPT, "template": self.CSV})
+        self.assertEqual(sheet.value("z").shown, 6)
+        self.numbers.write_text(self.CSV)
+        names = [n for n, _ in json.loads(showwork_site.download("t/solve"))]
+        self.assertEqual(names, ["solve.py", "solve.csv"])
+
+
 if __name__ == "__main__":
     unittest.main()

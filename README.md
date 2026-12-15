@@ -136,6 +136,23 @@ To practice, download `scripts/tutorial/ebike.py` (or use the links on **Import 
 
 Read the AI result yourself, and compare each quote with its source. `scripts/tutorial/old_charger.py` is an example of an old script with a template.
 
+### A module that the browser cannot run
+
+The website runs Python in your browser. The browser has `numpy`, `scipy`, `matplotlib`, `pandas`, and `sympy`. It cannot run a module such as `cantera`. Then you run the script on your computer, and import its numbers as a CSV file.
+
+1. Drop the script on **Import code**. The page lists the rows that it needs, and gives a prompt for an AI.
+2. Make `script.csv`. This also writes it: `python3 run.py --csv path/to/script.py`
+3. Drop `script.py` and `script.csv` together. In `scripts/`, keep them side by side.
+
+```
+name,value,unit,source
+D,2304.5,m/s,Cantera 3.2.0 on 2026-12-14
+My table | Cell (mm),0.41;0.25,,Cantera 3.2.0 on 2026-12-14
+```
+
+- The page says which numbers come from the CSV file, and shows the source text.
+- A test value does not change these numbers. If you change the script, make the file again.
+
 ### Numbers from a table
 
 Some numbers come from a published list, such as a drill size. Give the list to the script as a `Table`, and pass `table=` to `sheet.input` or to a `Rule`. A `Rule` is a step where a function picks the number. The page then shows the list, marks the row, and says why the script picked it. The graph boxes say **from a table**.

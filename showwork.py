@@ -399,7 +399,8 @@ class Value:
         self.reworded = None    # the record that changed the reason on the page
         self.key_result = False
         self.from_accepted = False  # linked inputs: rests on an accepted check
-        self.code = None        # old scripts: lines that compute it, no equation
+        self.code = None        # lines that compute it, with no equation
+        self.saved = False      # True if another computer computed it
         self.matches = None     # old scripts: True if the code has this number
         self.web_link = None    # inputs only: the record that made the link
         self.broken_link = None  # inputs only: a link that does not work
@@ -705,8 +706,9 @@ def run_code(path, code):
     return names
 
 
-def run_file(path, code=None):
+def run_file(path, code=None, values=None):
     """Run a script. code: the text of an uploaded version, in place of the file.
+    values: the numbers of a CSV file, for modules the browser cannot run.
 
     Gives (its variables, what it printed, its matplotlib figures).
     """
@@ -718,8 +720,15 @@ def run_file(path, code=None):
     sys.path.insert(0, str(Path(path).parent))
     try:
         with contextlib.redirect_stdout(printed):
-            variables = (runpy.run_path(str(path), run_name="__main__")
-                         if code is None else run_code(path, code))
+            if values is not None:
+                import showwork_values
+                if code is None:
+                    code = Path(path).read_text(encoding="utf-8").replace("\r\n", "\n")
+                variables = showwork_values.run(path, code)
+            elif code is None:
+                variables = runpy.run_path(str(path), run_name="__main__")
+            else:
+                variables = run_code(path, code)
     finally:
         sys.argv, sys.path[:] = argv, search
     return variables, printed.getvalue()[-6000:], take_figures(before)
@@ -755,12 +764,16 @@ class Run:
                        if r["type"] == kind and r["script"] == script_id), key=order)
 
     def files_of(self, script_id):
-        """[code, template] of the files in scripts/. None for a missing file."""
+        """[code, second file] of the files in scripts/. None for a missing file.
+
+        The second file is NAME.audit.json (a template of an old script), or
+        NAME.csv (numbers, see showwork_values).
+        """
         found = []
-        for ending in (".py", ".audit.json"):
-            path = self.root / "scripts" / f"{script_id}{ending}"
-            found.append(path.read_text(encoding="utf-8").replace("\r\n", "\n")
-                         if path.is_file() else None)
+        for endings in ((".py",), (".audit.json", ".csv")):
+            paths = [self.root / "scripts" / f"{script_id}{e}" for e in endings]
+            found.append(next((p.read_text(encoding="utf-8").replace("\r\n", "\n")
+                               for p in paths if p.is_file()), None))
         return found
 
     def mark_of(self, script_id):
@@ -820,18 +833,43 @@ class Run:
         self.stack.append(script_id)
         before, _loading = _loading, [self, script_id, None]
         try:
+            import showwork_values
             text = upload.get("template") if upload else None
-            if text or (not upload and template.is_file()):
+            second = text if upload else self.files_of(script_id)[1]
+            values = (showwork_values.read(second)
+                      if showwork_values.is_csv(second) else None)
+            if values is None and (text or (not upload and template.is_file())):
                 import showwork_legacy
                 showwork_legacy.build(template, text,
                                       upload["code"] if upload else None)
                 sheet = _loading[2]
             else:
-                _, printed, drawn = run_file(path, upload["code"] if upload else None)
+                code = upload["code"] if upload else self.files_of(script_id)[0]
+                given = upload["code"] if upload else None
+                _loading.append(values)
+                try:
+                    _, printed, drawn = run_file(path, given, values)
+                except ModuleNotFoundError as error:
+                    # run once with a stand-in, to list what the CSV file needs
+                    _loading[2:] = [None, {}]
+                    try:
+                        run_file(path, given, {})
+                    except Exception:
+                        pass  # the names up to here still help
+                    rows = "; ".join(_loading[2].csv_needed) if _loading[2] else ""
+                    raise showwork_values.NeedsCsvError(
+                        f"No module named '{error.name}'. The page needs a CSV file "
+                        f"with these rows: {rows}") from None
                 sheet = _loading[2]
                 if sheet is not None:
+                    if sheet.csv_needed:
+                        raise showwork_values.NeedsCsvError(
+                            f"No module named '{', '.join(showwork_values.needed(code))}'. "
+                            "The page needs a CSV file with these rows: "
+                            + "; ".join(sheet.csv_needed))
                     sheet.printed = printed
                     sheet.figures += drawn
+                    sheet.code_text = code or ""
         finally:
             _loading = before
             self.stack.pop()
@@ -851,10 +889,16 @@ class Sheet(Figures):
         self.figures, self.printed = [], ""
         self.orphans = []  # requirements that the page cannot check now
         self.legacy = None  # old scripts: {"file", "code", "error"}
+        self.code_text = ""  # the script, to show the lines of a value
+        self.saved = False  # True if numbers from a CSV file are in use
+        self.csv = None     # {name: (value, unit, source)} of the CSV file
+        self.csv_needed = []  # names that the CSV file does not have
         self.run, self.id, self.records = None, "", []
         if _loading:
             self.run, self.id = _loading[0], _loading[1]
             _loading[2] = self
+            if len(_loading) > 3:
+                self.csv = _loading[3]
             self.records = [r for r in self.run.records
                             if r["script"] == self.id]
         # Each version record replaced some official values.
@@ -1165,12 +1209,28 @@ class Sheet(Figures):
 
         No equation shows it, so a sweep cannot change it.
         """
-        scale, _ = parse_unit(unit)
+        scale, dims = parse_unit(unit)
+        from_file = False
+        if self.csv is not None:
+            import showwork_values
+            if symbol in self.csv:
+                text, given, _ = self.csv[symbol]
+                size, theirs = parse_unit(given or unit)
+                if theirs != dims:
+                    raise ValueError(f"The CSV file gives {symbol} in {given}. It needs {unit}.")
+                number = showwork_values.number(symbol, text) * size / scale
+                from_file = self.saved = True
+            elif isinstance(number, showwork_values.Missing):
+                self.csv_needed.append(f"{symbol} [{unit}]")
+                # the run goes on, to list every name. Each stand-in differs,
+                # so that a difference of two does not divide by zero.
+                number = 1 + 0.013 * len(self.csv_needed)
         if not self.sections:
             self.section("Steps")
         section = self.sections[-1]
         v = self._new_value(f"s{len(self.steps)}", symbol, unit, label, why)
         v.si, v.code, v.line = number * scale, tuple(lines), lines[0]
+        v.saved = from_file
         v.number = f"{len(self.sections)}.{len(section.steps) + 1}"
         section.steps.append(v)
         return v
@@ -1313,7 +1373,14 @@ class Sheet(Figures):
                 detail += (f"   by {c.accepted.get('name', '')}: "
                            f"{c.accepted.get('reason', '')}")
             lines.append(f"  {kind}  {where}  {c.label}{detail}")
+        if self.saved:
+            lines.append(f"  CSV  numbers from {self.saved_from()}")
         return "\n".join(lines)
+
+    def saved_from(self):
+        """Where the numbers of the CSV file come from, in its own words."""
+        said = dict.fromkeys(s for _, _, s in (self.csv or {}).values() if s)
+        return "; ".join(said) or "a CSV file with no source"
 
     def show(self, path=None):
         """Write the page, print a summary, and open the page.

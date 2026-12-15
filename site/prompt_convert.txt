@@ -58,6 +58,11 @@ TO USE A NUMBER FROM ANOTHER SCRIPT IN THE SAME FOLDER
     speed = sheet.use("drop_test", "v", why="The load comes from this speed.")
 For a script in a different folder, give the path: "../other-folder/drop_test".
 
+A MODULE THAT THE BROWSER CANNOT RUN (cantera, rocketcea, and others)
+The browser has numpy, scipy, matplotlib, pandas, and sympy. For any other module, put each number that it computes on the
+page with sheet.from_code(symbol, number, unit, ...). The website then takes these numbers from a CSV file that I make on my
+computer:  python3 run.py --csv script.py
+
 CHECK YOUR WORK
 If you can run commands, save the script and run:  python3 lint.py PATH/TO/script.py
 Repair each ERROR. Repair each WARNING, or tell me why you did not.

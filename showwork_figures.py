@@ -178,6 +178,23 @@ class Figures:
             z=[zs[i] for i in keep], x_label=x_label, x_unit="",
             y_label=y_label, y_unit="", z_label=z_label, z_unit="")
 
+    def _from_csv(self, title, columns):
+        """Take each column that needs a missing module from the CSV file."""
+        import showwork_values
+        found, complete = {}, True
+        for name, values in columns.items():
+            key = f"{title} | {name}"
+            if key in self.csv:
+                values = [showwork_values.number(key, x)
+                          for x in self.csv[key][0].split(";")]
+                self.saved = True
+            elif isinstance(values, showwork_values.Missing) or any(
+                    isinstance(x, showwork_values.Missing) for x in values):
+                self.csv_needed.append(key)
+                complete = False
+            found[name] = values
+        return found if complete else None
+
     def table(self, title, columns=None, x=None, y=None, at=None, note=""):
         """A table.
 
@@ -203,6 +220,10 @@ class Figures:
                 columns[head(v)] = [self.at(v, {x: p}) for p in at]
         if not isinstance(columns, dict) or not columns:
             raise ValueError(f"table '{title}': give {{'Name': [numbers]}}.")
+        if getattr(self, "csv", None) is not None:
+            columns = self._from_csv(title, columns)
+            if columns is None:
+                return
         data = {str(name): list(values) for name, values in columns.items()}
         lengths = {len(v) for v in data.values()}
         if len(lengths) != 1:

@@ -2,6 +2,8 @@
 
   python3 run.py                    open the website
   python3 run.py rde/rde_chamber    print the answers and open one page
+  python3 run.py --csv FILE         run a script here and write FILE's .csv, for a
+                                    module that the browser cannot run
 
 Add --no-open to not open a browser. Press Ctrl+C to stop the website.
 """
@@ -10,6 +12,7 @@ import http.server
 import json
 import sys
 import webbrowser
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -106,10 +109,31 @@ def one_script(name, open_browser):
         webbrowser.open(page.as_uri())
 
 
+def write_csv(name):
+    """Run a script here, and write the CSV file that the website can read."""
+    path = Path(name).expanduser().resolve()
+    if not path.is_file():
+        sys.exit(f"There is no file {name}")
+    import showwork_values
+    showwork._loading = [showwork.Run(ROOT), f"mine/{path.stem}", None]
+    showwork.run_file(path)
+    sheet = showwork._loading[2]
+    if sheet is None:
+        sys.exit(f"{path.name} makes no Sheet")
+    out = path.with_suffix(".csv")
+    out.write_text(showwork_values.write(sheet, f"{path.name} run on {date.today()}"),
+                   encoding="utf-8")
+    print(f"Saved: {out}\nImport {path.name} and {out.name} together on the website.")
+
+
 if __name__ == "__main__":
     names = [a for a in sys.argv[1:] if not a.startswith("--")]
     show = "--no-open" not in sys.argv
-    if names:
+    if "--csv" in sys.argv:
+        if not names:
+            sys.exit("Say which file: python3 run.py --csv path/to/script.py")
+        write_csv(names[0])
+    elif names:
         one_script(names[0], show)
     else:
         website(show)

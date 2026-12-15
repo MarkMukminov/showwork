@@ -20,8 +20,9 @@ function copyPrompt(button, name, code) {
 
 const DROP =
   '<label class="drop" id="drop"><b>Drop your files here, or click to pick them</b>' +
-  '<span>A showwork script (.py), or an old script with its template (.py and .audit.json)</span>' +
-  '<input type="file" id="files" accept=".py,.json" multiple hidden></label>' +
+  '<span>A showwork script (.py), with its .csv if it has one. ' +
+  'Or an old script with its template (.py and .audit.json).</span>' +
+  '<input type="file" id="files" accept=".py,.json,.csv" multiple hidden></label>' +
   '<p class="cite">The code runs in your browser. Import only code that you trust.</p>' +
   '<div id="import-result"></div>';
 
@@ -168,7 +169,7 @@ function freeName(base, code) {
 async function importFiles(files) {
   const into = view.querySelector('#import-result');
   const code = files.find(f => f.name.endsWith('.py'));
-  const template = files.find(f => f.name.endsWith('.json'));
+  const template = files.find(f => /\.(json|csv)$/.test(f.name));
   if (!code)
     return say(template ? 'Pick the old script (.py) too. Select both files at one time.'
       : 'Pick a Python file (.py).');
@@ -189,6 +190,12 @@ async function importFiles(files) {
     site.scan(id);
   } catch (err) {
     if (added) removeFile(added.path);
+    const last = String(err.message || err).trim().split('\n').pop();
+    const missing = /No module named '([\w.]+)'/.exec(last);
+    if (missing) {
+      const rows = /these rows: (.*)/.exec(last);
+      return needsCsv(code, missing[1].split('.')[0], rows?.[1].trim() || '');
+    }
     into.innerHTML = `<div class="check fail"><b>showwork could not read ${esc(code.name)}.</b>` +
       `<pre class="code">${esc(String(err.message || err).trim().split('\n').slice(-4).join('\n'))}</pre>` +
       '<p>The <a href="#/ai">AI guide</a> has a checker that lists each problem.</p></div>';
@@ -197,6 +204,35 @@ async function importFiles(files) {
   if (added) keep(added.path, added.content);
   if (id === PRACTICE_SCRIPT) { store.write(IMPORTED, true); tour.did('import:drop'); }
   showScan(id, into);
+}
+
+// The browser cannot run a module of the script. The person runs the script on
+// their computer, and imports a CSV file of its numbers. An AI can help.
+function needsCsv(code, module, rows) {
+  const into = view.querySelector('#import-result');
+  const stem = code.name.replace(/\.py$/, '');
+  const prompt = `My script ${code.name} uses ${module}, which my browser cannot run.\n` +
+    `Help me make ${stem}.csv from a run on my own computer. Change no math.\n\n` +
+    'Format: a header line "name,value,unit,source", then one line for each row below.\n' +
+    '- name: exactly as below, without the [unit].\n' +
+    '- value: the number from the run. A "table title | column" row has its values with ";" between them.\n' +
+    '- unit: the unit in [ ] below. Leave it empty for a table column.\n' +
+    '- source: what computed it, with its version, input files, and date.\n' +
+    'Give me code that writes the file when I run it. Do not invent a number.\n\n' +
+    `Rows:\n${rows.split('; ').join('\n') || '(each sheet.from_code() value and each table)'}\n\n` +
+    `With the showwork folder, this also writes the file: python3 run.py --csv ${code.name}\n` +
+    `\n----- THE SCRIPT: ${code.name} -----\n${code.text}`;
+  into.innerHTML = `<div class="check warn"><b>Your browser cannot run ${esc(module)}.</b>` +
+    '<p>Run the script on your computer, and import its numbers as a CSV file.</p><ol>' +
+    '<li><button class="small" data-copy>Copy the prompt for an AI</button></li>' +
+    `<li>Make <b>${esc(stem)}.csv</b> with it.</li>` +
+    `<li>Drop <b>${esc(code.name)}</b> and <b>${esc(stem)}.csv</b> in the box above, together.</li></ol></div>`;
+  const button = into.querySelector('[data-copy]');
+  button.onclick = () => {
+    const shown = () => tell('Copy this text', prompt);
+    if (!navigator.clipboard) return shown();
+    navigator.clipboard.writeText(prompt).then(() => { button.textContent = 'Copied ✓'; }, shown);
+  };
 }
 
 // A script that does not use showwork, and has no template.

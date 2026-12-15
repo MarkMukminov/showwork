@@ -423,28 +423,41 @@ def code_tag(v):
             'number.">differs from the code</em>')
 
 
+def saved_note(sheet):
+    """Say that some numbers come from a CSV file, and from what."""
+    if not sheet.saved:
+        return ""
+    return ('<div class="check saved"><b>Some numbers come from a CSV file.</b> '
+            f"The browser did not compute them. Source: {esc(sheet.saved_from())}. "
+            "A test value does not change these numbers.</div>")
+
+
 def code_row(v, sheet, script, web):
     """A number that only the old code computes. No equation shows it."""
     problems = "".join(check_card(c, v, web) for c in v.checks if not c.ok)
     passes = passing(v, web)
     first, last = v.code
-    code = (sheet.legacy or {}).get("code", "").split("\n")
+    code = ((sheet.legacy or {}).get("code") or sheet.code_text).split("\n")
     shown = "\n".join(f"{i:>4}  {code[i - 1]}"
                       for i in range(max(first, 1), min(last, len(code)) + 1))
     source = f"<p>{source_line(v.source)}</p>{citation(v.source)}" if v.source else ""
     used = ", ".join(link(u, f"step {u.number}") for u in unique(v.used_by))
+    how, note = "computed by the code, no equation", "showwork shows this number but cannot check the math."
+    if v.saved and sheet.saved:
+        how = "from the CSV file, no equation"
+        note += f" Source: {sheet.csv[v.symbol][2] or 'the CSV file'}."
     return f"""
 <details class="step" id="{v.key}">
   <summary>
     <span class="chev">›</span><span class="num">{v.number}</span>
     <span>{esc(v.label)} {badges(sheet, v.symbol, v)}</span>
-    <span class="mid from-where">computed by the code, no equation</span>
+    <span class="mid from-where">{esc(how)}</span>
     <span class="val">{esc(v.text)} {dot(v.status)}</span>
   </summary>
   <div class="body">
     {problems}
     {why_line(sheet, v, web)}
-    <p class="note">showwork shows this number but cannot check the math.
+    <p class="note">{esc(note)}
       A sweep cannot change it.</p>
     <pre class="code">{esc(shown)}</pre>
     {source}{passes}
@@ -854,6 +867,8 @@ def result_card(v, sheet, first, official):
         if before.text != v.text:
             was = f'<span class="was">official: {esc(before.text)}</span>'
     listed = '<span class="range">from a table</span>' if v.table else ""
+    if v.saved and v.sheet.saved:
+        listed += '<span class="range">from the CSV</span>'
     listed += "".join(f'<span class="range unmet">must be {esc(c.expected)}</span>'
                       for c in v.missed if c.expected)
     return (f'<button class="{classes}" data-trace="{v.key}">'
@@ -977,6 +992,8 @@ def trace(answer):
             words += f'<small class="extra">{esc(v.also_text.strip())}</small>'
         if v.table:
             words += '<small class="tbl">from a table</small>'
+        if v.saved and v.sheet.saved:
+            words += '<small class="tbl">from the CSV</small>'
         starts = starts_of(v)
         if starts:
             names = (", ".join(tex(name_tex(u.symbol)) for u in starts)
@@ -1275,7 +1292,7 @@ def body(sheet, script, web=False, official=None):
     if talk:
         talk = station("talk", "Comments on this script", talk)
 
-    return (header(sheet, script, web) + legacy_note(sheet)
+    return (header(sheet, script, web) + legacy_note(sheet) + saved_note(sheet)
             + (test_bar(sheet) if web else "")
             + '<section class="stn" id="summary" data-title="Checks and callouts">'
             + verdict(sheet, web) + "</section>"

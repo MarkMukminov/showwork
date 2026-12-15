@@ -344,8 +344,10 @@ def download(script_id, version=""):
     if not pick:
         raise ValueError("That version is not there now. Reload the page.")
     stem = posixpath.basename(script_id)
+    import showwork_values
+    second = ".csv" if showwork_values.is_csv(pick["template"]) else ".audit.json"
     return json.dumps([[stem + ending, pick[key]]
-                       for ending, key in ((".py", "code"), (".audit.json", "template"))
+                       for ending, key in ((".py", "code"), (second, "template"))
                        if pick[key] is not None])
 
 

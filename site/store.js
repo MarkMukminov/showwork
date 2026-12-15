@@ -254,7 +254,7 @@ async function loadWork(file) {
 }
 
 const isScriptPath = path =>
-  /^scripts\/[\w-]+(\/[\w-]+)*\.(py|audit\.json)$/.test(path);
+  /^scripts\/[\w-]+(\/[\w-]+)*\.(py|audit\.json|csv)$/.test(path);
 
 // ---------------------------------------------------------------- the page
 
@@ -311,7 +311,7 @@ function unkeep(path) {
 
 // ---------------------------------------------------------------- the team
 
-const REPO_FILE = /^(scripts\/.*\.(py|audit\.json)|records\/.*\.json)$/;
+const REPO_FILE = /^(scripts\/.*\.(py|audit\.json|csv)|records\/.*\.json)$/;
 
 async function teamList() {
   return JSON.parse(await get('files.json'))
