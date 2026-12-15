@@ -1,0 +1,671 @@
+{
+ "type": "bundle",
+ "records": [
+  {
+   "type": "reason",
+   "id": "20261215-071336-83e2",
+   "script": "mine/rde_sizing",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "item": "k_D",
+   "label": "Wave speed factor",
+   "text": "Educated guess: a real engine has losses, so 80% of ideal.",
+   "at": "448000"
+  },
+  {
+   "type": "version",
+   "id": "20261215-071350-c16f",
+   "script": "mine/rde_sizing",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "reason": "",
+   "values": {
+    "w": {
+     "value": 3.81,
+     "was": 19.05
+    },
+    "D_i": {
+     "value": 111.095,
+     "was": 50.8
+    },
+    "k_D": {
+     "value": 0.8,
+     "was": 0.875
+    }
+   },
+   "changes": [
+    [
+     "Wave speed factor",
+     "0.875",
+     "0.8"
+    ]
+   ],
+   "archive": {
+    "version": 2,
+    "signoffs": [],
+    "accepted": [],
+    "inputs": [
+     [
+      "Thrust target",
+      "1 kN"
+     ],
+     [
+      "Standard gravity",
+      "9.80665 m/s²"
+     ],
+     [
+      "Equivalence ratio",
+      "1.3"
+     ],
+     [
+      "Moles of N2O for 1 mole of fuel at phi = 1",
+      "9"
+     ],
+     [
+      "Molar mass of N2O",
+      "44.0128 g/mol"
+     ],
+     [
+      "Molar mass of isopropanol",
+      "60.095 g/mol"
+     ],
+     [
+      "Average chamber pressure",
+      "12 bar"
+     ],
+     [
+      "Injector stiffness",
+      "0.15"
+     ],
+     [
+      "Characteristic velocity",
+      "1411.5 m/s"
+     ],
+     [
+      "Vacuum impulse per mass, sonic exit",
+      "1754.4 m/s"
+     ],
+     [
+      "Air pressure at the test stand",
+      "1.01325 bar"
+     ],
+     [
+      "Ideal detonation speed",
+      "2305.3 m/s"
+     ],
+     [
+      "Wave speed factor",
+      "0.875"
+     ],
+     [
+      "Detonation cell size",
+      "0.2552 mm (0.01005 in)"
+     ],
+     [
+      "Cells that the gap must hold",
+      "2.5"
+     ],
+     [
+      "Annulus gap",
+      "3.81 mm (0.15 in)"
+     ],
+     [
+      "Center body outer diameter",
+      "111.095 mm (4.374 in)"
+     ]
+    ],
+    "answers": [
+     [
+      "Specific impulse",
+      "166.7 s",
+      true
+     ],
+     [
+      "Total mass flow",
+      "0.6115 kg/s",
+      true
+     ],
+     [
+      "Isopropanol flow",
+      "0.1007 kg/s",
+      true
+     ],
+     [
+      "N2O flow",
+      "0.5108 kg/s",
+      true
+     ],
+     [
+      "Feed pressure before the injector",
+      "13.8 bar",
+      true
+     ],
+     [
+      "Expected wave speed",
+      "2017 m/s",
+      true
+     ],
+     [
+      "Cells across the gap",
+      "14.93",
+      true
+     ],
+     [
+      "Outer part inner diameter",
+      "118.7 mm (4.674 in)",
+      true
+     ],
+     [
+      "Throat gap",
+      "1.993 mm (0.07845 in)",
+      true
+     ]
+    ]
+   }
+  },
+  {
+   "type": "reason",
+   "id": "20261215-071405-af07",
+   "script": "mine/rde_sizing",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "item": "w",
+   "label": "Annulus gap",
+   "text": "Holds more than 2.5 cells",
+   "at": "619000"
+  },
+  {
+   "type": "reason",
+   "id": "20261215-071426-4b17",
+   "script": "mine/rde_sizing",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "item": "D_i",
+   "label": "Center body outer diameter",
+   "text": "Large enough so that the injector holes fit.",
+   "at": "452999"
+  },
+  {
+   "type": "version",
+   "id": "20261215-072549-b102",
+   "script": "mine/rde_sizing",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "reason": "",
+   "values": {
+    "w": {
+     "value": 2.9972,
+     "was": 19.05
+    },
+    "D_i": {
+     "value": 111.095,
+     "was": 50.8
+    },
+    "k_D": {
+     "value": 0.8,
+     "was": 0.875
+    }
+   },
+   "changes": [
+    [
+     "Annulus gap",
+     "3.81 mm (0.15 in)",
+     "2.9972 mm"
+    ]
+   ],
+   "archive": {
+    "version": 3,
+    "signoffs": [],
+    "accepted": [],
+    "inputs": [
+     [
+      "Thrust target",
+      "1 kN"
+     ],
+     [
+      "Standard gravity",
+      "9.80665 m/s²"
+     ],
+     [
+      "Equivalence ratio",
+      "1.3"
+     ],
+     [
+      "Moles of N2O for 1 mole of fuel at phi = 1",
+      "9"
+     ],
+     [
+      "Molar mass of N2O",
+      "44.0128 g/mol"
+     ],
+     [
+      "Molar mass of isopropanol",
+      "60.095 g/mol"
+     ],
+     [
+      "Average chamber pressure",
+      "12 bar"
+     ],
+     [
+      "Injector stiffness",
+      "0.15"
+     ],
+     [
+      "Characteristic velocity",
+      "1411.5 m/s"
+     ],
+     [
+      "Vacuum impulse per mass, sonic exit",
+      "1754.4 m/s"
+     ],
+     [
+      "Air pressure at the test stand",
+      "1.01325 bar"
+     ],
+     [
+      "Ideal detonation speed",
+      "2305.3 m/s"
+     ],
+     [
+      "Wave speed factor",
+      "0.8"
+     ],
+     [
+      "Detonation cell size",
+      "0.2552 mm (0.01005 in)"
+     ],
+     [
+      "Cells that the gap must hold",
+      "2.5"
+     ],
+     [
+      "Annulus gap",
+      "3.81 mm (0.15 in)"
+     ],
+     [
+      "Center body outer diameter",
+      "111.095 mm (4.374 in)"
+     ]
+    ],
+    "answers": [
+     [
+      "Specific impulse",
+      "166.7 s",
+      true
+     ],
+     [
+      "Total mass flow",
+      "0.6115 kg/s",
+      true
+     ],
+     [
+      "Isopropanol flow",
+      "0.1007 kg/s",
+      true
+     ],
+     [
+      "N2O flow",
+      "0.5108 kg/s",
+      true
+     ],
+     [
+      "Feed pressure before the injector",
+      "13.8 bar",
+      true
+     ],
+     [
+      "Expected wave speed",
+      "1844 m/s",
+      true
+     ],
+     [
+      "Cells across the gap",
+      "14.93",
+      true
+     ],
+     [
+      "Outer part inner diameter",
+      "118.7 mm (4.674 in)",
+      true
+     ],
+     [
+      "Throat gap",
+      "1.993 mm (0.07845 in)",
+      true
+     ]
+    ]
+   }
+  },
+  {
+   "type": "version",
+   "id": "20261215-072656-709e",
+   "script": "mine/rde_sizing",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "reason": "",
+   "values": {
+    "w": {
+     "value": 2.9972,
+     "was": 19.05
+    },
+    "D_i": {
+     "value": 66.8528,
+     "was": 50.8
+    },
+    "k_D": {
+     "value": 0.8,
+     "was": 0.875
+    }
+   },
+   "changes": [
+    [
+     "Center body outer diameter",
+     "111.095 mm (4.374 in)",
+     "66.8528 mm"
+    ]
+   ],
+   "archive": {
+    "version": 4,
+    "signoffs": [],
+    "accepted": [],
+    "inputs": [
+     [
+      "Thrust target",
+      "1 kN"
+     ],
+     [
+      "Standard gravity",
+      "9.80665 m/s²"
+     ],
+     [
+      "Equivalence ratio",
+      "1.3"
+     ],
+     [
+      "Moles of N2O for 1 mole of fuel at phi = 1",
+      "9"
+     ],
+     [
+      "Molar mass of N2O",
+      "44.0128 g/mol"
+     ],
+     [
+      "Molar mass of isopropanol",
+      "60.095 g/mol"
+     ],
+     [
+      "Average chamber pressure",
+      "12 bar"
+     ],
+     [
+      "Injector stiffness",
+      "0.15"
+     ],
+     [
+      "Characteristic velocity",
+      "1411.5 m/s"
+     ],
+     [
+      "Vacuum impulse per mass, sonic exit",
+      "1754.4 m/s"
+     ],
+     [
+      "Air pressure at the test stand",
+      "1.01325 bar"
+     ],
+     [
+      "Ideal detonation speed",
+      "2305.3 m/s"
+     ],
+     [
+      "Wave speed factor",
+      "0.8"
+     ],
+     [
+      "Detonation cell size",
+      "0.2552 mm (0.01005 in)"
+     ],
+     [
+      "Cells that the gap must hold",
+      "2.5"
+     ],
+     [
+      "Annulus gap",
+      "2.9972 mm (0.118 in)"
+     ],
+     [
+      "Center body outer diameter",
+      "111.095 mm (4.374 in)"
+     ]
+    ],
+    "answers": [
+     [
+      "Specific impulse",
+      "166.7 s",
+      true
+     ],
+     [
+      "Total mass flow",
+      "0.6115 kg/s",
+      true
+     ],
+     [
+      "Isopropanol flow",
+      "0.1007 kg/s",
+      true
+     ],
+     [
+      "N2O flow",
+      "0.5108 kg/s",
+      true
+     ],
+     [
+      "Feed pressure before the injector",
+      "13.8 bar",
+      true
+     ],
+     [
+      "Expected wave speed",
+      "1844 m/s",
+      true
+     ],
+     [
+      "Cells across the gap",
+      "11.75",
+      true
+     ],
+     [
+      "Outer part inner diameter",
+      "117.1 mm (4.61 in)",
+      true
+     ],
+     [
+      "Throat gap",
+      "2.007 mm (0.07901 in)",
+      true
+     ]
+    ]
+   }
+  },
+  {
+   "type": "version",
+   "id": "20261215-072847-50fb",
+   "script": "rde/rde_cell_size",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "reason": "",
+   "values": {
+    "T1": {
+     "value": 295,
+     "was": 230
+    },
+    "P1": {
+     "value": 15,
+     "was": 12
+    }
+   },
+   "changes": [
+    [
+     "Initial pressure",
+     "12 bar",
+     "15 bar"
+    ]
+   ],
+   "archive": {
+    "version": 2,
+    "signoffs": [],
+    "accepted": [],
+    "inputs": [
+     [
+      "Initial pressure",
+      "12 bar"
+     ],
+     [
+      "Initial temperature",
+      "295 K"
+     ],
+     [
+      "Equivalence ratio",
+      "1.3"
+     ],
+     [
+      "Temperature of the cell tests",
+      "295 K"
+     ],
+     [
+      "Pressure, test 26",
+      "100.0 kPa"
+     ],
+     [
+      "Smallest cell, test 26",
+      "7 mm"
+     ],
+     [
+      "Largest cell, test 26",
+      "10 mm"
+     ],
+     [
+      "Pressure, test 27",
+      "100.0 kPa"
+     ],
+     [
+      "Smallest cell, test 27",
+      "15 mm"
+     ],
+     [
+      "Largest cell, test 27",
+      "30 mm"
+     ],
+     [
+      "Pressure, test 76",
+      "57.2 kPa"
+     ],
+     [
+      "Smallest cell, test 76",
+      "3.5 mm"
+     ],
+     [
+      "Largest cell, test 76",
+      "8 mm"
+     ],
+     [
+      "Pressure, test 77",
+      "62.2 kPa"
+     ],
+     [
+      "Smallest cell, test 77",
+      "7.5 mm"
+     ],
+     [
+      "Largest cell, test 77",
+      "14.5 mm"
+     ],
+     [
+      "Pressure, test 78",
+      "72.2 kPa"
+     ],
+     [
+      "Smallest cell, test 78",
+      "10 mm"
+     ],
+     [
+      "Largest cell, test 78",
+      "19 mm"
+     ],
+     [
+      "Pressure, test 79",
+      "77.2 kPa"
+     ],
+     [
+      "Smallest cell, test 79",
+      "13.5 mm"
+     ],
+     [
+      "Largest cell, test 79",
+      "20 mm"
+     ],
+     [
+      "Ng coefficient a0",
+      "30.465860763763"
+     ],
+     [
+      "Ng coefficient a1",
+      "89.55438805808153"
+     ],
+     [
+      "Ng coefficient a2",
+      "-130.792822369483"
+     ],
+     [
+      "Ng coefficient a3",
+      "42.02450507117405"
+     ],
+     [
+      "Ng coefficient b1",
+      "-0.0292912838385"
+     ],
+     [
+      "Ng coefficient b2",
+      "1.02632507306471e-05"
+     ],
+     [
+      "Ng coefficient b3",
+      "-1.031921244571857e-09"
+     ]
+    ],
+    "answers": [
+     [
+      "CJ wave speed",
+      "2298 m/s",
+      true
+     ],
+     [
+      "Induction length",
+      "0.03176 mm",
+      true
+     ],
+     [
+      "Cell width",
+      "0.2552 mm",
+      true
+     ],
+     [
+      "Cell width, low end",
+      "0.2208 mm",
+      true
+     ],
+     [
+      "Cell width, high end",
+      "0.625 mm",
+      true
+     ],
+     [
+      "Cell width, Ng 2007",
+      "0.9932 mm",
+      true
+     ]
+    ]
+   }
+  }
+ ]
+}
