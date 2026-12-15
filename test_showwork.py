@@ -1714,5 +1714,39 @@ class CsvNumbers(Folder):
         self.assertEqual(names, ["solve.py", "solve.csv"])
 
 
+class SolverMap(unittest.TestCase):
+    """The map of a number comes from the lines of the script."""
+
+    CODE = (
+        'def first(a, b):\n'
+        '    """Find the speed."""\n'
+        '    def gap(x):\n'
+        '        return x**2 - a * b\n'
+        '    return brentq(gap, 0, 9)\n'
+        'def second(u, gas):\n'
+        '    rate = u * gas.density / 1000\n'
+        '    return rate\n'
+        'def both(gas, a):\n'
+        '    u = first(a, 2)\n'
+        '    return second(u, gas)\n'
+        'total = min(p * 2 for p in (1, 2))\n')
+
+    def test_the_chain_and_its_formulas(self):
+        import showwork_map
+        drawn = showwork_map.build(self.CODE, (6, 8), 0)
+        self.assertEqual([name for name, _, _ in drawn["steps"]], ["first", "second"])
+        _, doc, steps = drawn["steps"][0]
+        self.assertEqual(doc, "Find the speed.")
+        self.assertEqual(steps[0][0], "loop")
+        self.assertIn("x^{2} - a", steps[0][2][0][1])
+        self.assertIn(r"\rho", drawn["steps"][1][2][0][1])
+
+    def test_a_line_with_no_function(self):
+        import showwork_map
+        drawn = showwork_map.build(self.CODE, (0, 0), 12)
+        self.assertIn("min(p * 2", drawn["line"])
+        self.assertIsNone(showwork_map.build(self.CODE, (0, 0), 0))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -60,7 +60,7 @@ async function boot() {
   const listed = await teamList();
   const modules = ['showwork.py', 'showwork_figures.py', 'showwork_legacy.py', 'showwork_marks.py',
     'showwork_characters.py', 'showwork_avatar.py', 'showwork_quests.py', 'showwork_page.py',
-    'showwork_reports.py', 'showwork_lint.py', 'showwork_notes.py', 'showwork_values.py',
+    'showwork_reports.py', 'showwork_lint.py', 'showwork_notes.py', 'showwork_values.py', 'showwork_map.py',
     'showwork_site.py'];
   const files = [...modules, ...listed];
   const [texts] = await Promise.all(

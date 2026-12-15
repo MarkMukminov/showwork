@@ -1231,6 +1231,10 @@ class Sheet(Figures):
         v = self._new_value(f"s{len(self.steps)}", symbol, unit, label, why)
         v.si, v.code, v.line = number * scale, tuple(lines), lines[0]
         v.saved = from_file
+        frame = sys._getframe(1)  # the line of the script that asked
+        while frame and frame.f_code.co_name != "<module>":
+            frame = frame.f_back
+        v.at = frame.f_lineno if frame else 0
         v.number = f"{len(self.sections)}.{len(section.steps) + 1}"
         section.steps.append(v)
         return v

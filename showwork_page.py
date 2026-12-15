@@ -432,16 +432,60 @@ def saved_note(sheet):
             "A test value does not change these numbers.</div>")
 
 
+def map_steps(steps, solver):
+    rows = []
+    for kind, text, inner in steps:
+        if kind == "math":
+            rows.append(f"<li>{tex(text)}</li>")
+        elif kind == "tool":
+            rows.append(f'<li class="tool"><b>{esc(solver)}</b> {esc(text)}</li>')
+        else:
+            rows.append(f'<li class="loop">{esc(text)}<ul>{map_steps(inner, solver)}</ul></li>')
+    return "".join(rows)
+
+
+def solver_map(v, sheet, code):
+    """A diagram of what went in, what the code did, and what came out."""
+    import showwork_map
+    import showwork_values
+    drawn = showwork_map.build(code, v.code, getattr(v, "at", 0))
+    if not drawn:
+        return ""
+    solver = ", ".join(showwork_values.needed(code)) or "solver"
+    went = [f"<li>{esc(used.label)} <b>{link(used, esc(used.text))}</b></li>"
+            for used in (getattr(v, "uses", None) or {}).values()]
+    went += [f"<li><code>{esc(asked)}</code> is <code>{esc(meaning)}</code></li>"
+             for asked, meaning in drawn["texts"]]
+    boxes = ([f'<div class="mbox in"><h5>Went in</h5><ul>{"".join(went)}</ul></div>']
+             if went else [])
+    for i, (name, doc, steps) in enumerate(drawn["steps"], 1):
+        boxes.append(f'<div class="mbox"><h5><span>{i}</span> <code>{esc(name)}()</code></h5>'
+                     f'<p>{esc(doc)}</p><ul>{map_steps(steps, solver)}</ul></div>')
+    if drawn["line"]:
+        boxes.append('<div class="mbox"><h5>The script did</h5>'
+                     f'<p><code>{esc(drawn["line"])}</code></p></div>')
+    boxes.append(f'<div class="mbox out"><h5>Came out</h5><p>{esc(v.label)} '
+                 f"<b>{esc(v.text)}</b></p></div>")
+    return ('<div class="smap"><p class="smap-head">How the code got it. This map comes '
+            "from the lines of the script.</p>" + '<div class="marrow">↓</div>'.join(boxes)
+            + "</div>")
+
+
 def code_row(v, sheet, script, web):
     """A number that only the old code computes. No equation shows it."""
     problems = "".join(check_card(c, v, web) for c in v.checks if not c.ok)
     passes = passing(v, web)
     first, last = v.code
-    code = ((sheet.legacy or {}).get("code") or sheet.code_text).split("\n")
-    shown = "\n".join(f"{i:>4}  {code[i - 1]}"
-                      for i in range(max(first, 1), min(last, len(code)) + 1))
+    code = (sheet.legacy or {}).get("code") or sheet.code_text
+    lines = code.split("\n")
+    shown = "\n".join(f"{i:>4}  {lines[i - 1]}"
+                      for i in range(max(first, 1), min(last, len(lines)) + 1))
     source = f"<p>{source_line(v.source)}</p>{citation(v.source)}" if v.source else ""
     used = ", ".join(link(u, f"step {u.number}") for u in unique(v.used_by))
+    drawn = solver_map(v, sheet, code)
+    raw = f'<pre class="code">{esc(shown)}</pre>'
+    if drawn:
+        raw = f'<details class="inner"><summary>Show the code</summary>{raw}</details>'
     how, note = "computed by the code, no equation", "showwork shows this number but cannot check the math."
     if v.saved and sheet.saved:
         how = "from the CSV file, no equation"
@@ -459,7 +503,8 @@ def code_row(v, sheet, script, web):
     {why_line(sheet, v, web)}
     <p class="note">{esc(note)}
       A sweep cannot change it.</p>
-    <pre class="code">{esc(shown)}</pre>
+    {drawn}
+    {raw}
     {source}{passes}
     {f"<p><b>Goes into:</b> {used}</p>" if used else ""}
     {team(sheet, v.symbol, v.label, web, v)}

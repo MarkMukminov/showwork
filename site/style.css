@@ -720,3 +720,19 @@ body.touring .pad{max-height:calc(100vh - 390px)}
 .reason{margin:0 0 10px}
 .reason .why{margin:0 0 6px}
 .reason textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px;margin:0 0 6px}
+
+/* The map of a number that a solver computed */
+.smap{margin:12px 0;max-width:640px}
+.smap-head{font-size:13px;color:#777;margin:0 0 8px}
+.mbox{border:1px solid #e3e3e3;border-radius:10px;padding:10px 14px;background:#fff}
+.mbox.in{background:#f5f8fc;border-color:#d8e4f2}
+.mbox.out{background:#f4f9f4;border-color:#d5e8d5}
+.mbox h5{margin:0 0 4px;font-size:13.5px}
+.mbox h5 span{display:inline-block;min-width:18px;height:18px;line-height:18px;text-align:center;
+  border-radius:50%;background:#222;color:#fff;font-size:11px}
+.mbox p{margin:2px 0;font-size:13px;color:#555;overflow-wrap:anywhere}
+.mbox ul{list-style:none;margin:4px 0 0;padding:0;font-size:13.5px}
+.mbox li{padding:3px 0;overflow-x:auto;overflow-y:hidden}
+.mbox li.loop>ul{border-left:2px solid #ddd;padding-left:12px;margin-left:2px}
+.mbox li.tool{color:#666}
+.marrow{text-align:center;color:#aaa;line-height:1.5}
