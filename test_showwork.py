@@ -14,6 +14,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
 
+import showwork
 import showwork_lint
 import showwork_avatar  # noqa: E402
 import showwork_marks  # noqa: E402
@@ -1907,6 +1908,35 @@ class OutOfDate(CsvBase):
         ask = {"output": "z", "ranges": [{"ref": ref, "low": 1, "high": 3}]}
         with self.assertRaisesRegex(ValueError, "cannot compute"):
             showwork_site.sweep("t/solve", "{}", json.dumps(ask))
+
+
+class YesOrNoRules(unittest.TestCase):
+    """A rule that says 1 or 0 shows the two numbers and the margin."""
+
+    def test_the_direction_comes_from_the_function(self):
+        from showwork import comparison
+        for choose, sign in ((lambda a, b: 1.0 if a >= b else 0.0, "at least"),
+                             (lambda a, b: 1.0 if a > b else 0.0, "more than"),
+                             (lambda a, b: 1.0 if a <= b else 0.0, "at most"),
+                             (lambda a, b: 1.0 if a < b else 0.0, "less than")):
+            self.assertEqual(showwork.COMPARE[comparison(choose, ["a", "b"])][1], sign)
+        for choose in (lambda a, b: 1.0 if a >= 0.95 * b else 0.0,
+                       lambda a, b: 1.0 if abs(a - b) <= 0.1 * b else 0.0,
+                       lambda a, b: a + b):
+            self.assertIsNone(comparison(choose, ["a", "b"]))
+
+    def test_the_page_shows_the_numbers(self):
+        sheet = showwork.Sheet("t")
+        a = sheet.input("a", 11, "mm", "Fill height", why="t")
+        b = sheet.input("b", 14, "mm", "Smallest height", why="t")
+        rule = showwork.Rule("ok", ["a", "b"], lambda a, b: 1.0 if a >= b else 0.0,
+                             "-", "1 if it fits", Source("T", "t"))
+        ok = sheet.step(rule, "ok", "-", "It fits", why="t", a=a, b=b)
+        sheet.check(ok, "It fits", 1, within=0, unit="-", if_not="No.")
+        page = showwork_page.body(sheet, "x.py", False)
+        for words in ("&lt; 14", "Needs: at least 14", "21% below the limit"):
+            self.assertIn(words, page.replace("< 14", "&lt; 14"))
+        self.assertNotIn("Reference: 1", page)
 
 
 if __name__ == "__main__":

@@ -325,6 +325,37 @@ class Table:
         return None
 
 
+# (true above, true below, true when equal) -> (sign, words, sign when not met)
+COMPARE = {(1, 0, 1): (r"\ge", "at least", "<"), (1, 0, 0): (">", "more than", "≤"),
+           (0, 1, 1): (r"\le", "at most", ">"), (0, 1, 0): ("<", "less than", "≥")}
+
+
+def comparison(choose, names):
+    """The key in COMPARE, if a rule only says yes (1) or no (0) to a <, >, <=, >=.
+
+    It tries the function with numbers, and reads which way it answers.
+    """
+    if len(names) != 2:
+        return None
+    found = set()
+    try:
+        for b in (1e-6, 0.37, 1.0, 14.4, 1e6):
+            answers = []
+            for above, below in ((1 + 1e-9, 1 - 1e-9), (3.0, 0.2)):
+                for a in (b * above, b * below, b):
+                    got = choose(**{names[0]: a, names[1]: b})
+                    if got not in (0, 1):
+                        return None
+                    answers.append(int(got))
+            if answers[:3] != answers[3:]:
+                return None  # a band or a tolerance, not a plain comparison
+            found.add(tuple(answers[:3]))
+    except Exception:
+        return None
+    key = found.pop() if len(found) == 1 else None
+    return key if key in COMPARE else None
+
+
 class Rule(Equation):
     """A step that a function picks, such as a part size from a list.
 
@@ -345,7 +376,15 @@ class Rule(Equation):
         self.name, self.source, self.where, self.quote = name, source, "", ""
         self.assumes, self.note = list(assumes), note
 
+    @property
+    def compares(self):
+        return comparison(self.tree.choose, self.names)
+
     def latex(self):
+        key = None if self.table else self.compares
+        if key:
+            a, b = map(name_tex, self.names)
+            return rf"{a} {COMPARE[key][0]} {b}\;?"
         # "table" in place of the names, which can be too wide for a page.
         inside = (r"\text{table}" if self.table
                   else ",\\,".join(name_tex(n) for n in self.names))
@@ -361,6 +400,7 @@ class Check:
         self.source, self.quote = source, quote
         self.if_not, self.equation = if_not, equation
         self.line = 0               # line of the script
+        self.limit = None           # for a yes-or-no rule, see Value.limit
         self.flag = None            # the record, if a person raised this
         self.accepted = None        # the record, if a person passed this
         self.expired_accept = None  # the record, if the numbers changed since
@@ -523,6 +563,15 @@ class Value:
                     seen[u] = None
                     stack.append(u)
         return list(seen)
+
+    @property
+    def limit(self):
+        """(value, limit, met, key in COMPARE) if this value is a yes-or-no rule."""
+        rule = self.equation
+        if not isinstance(rule, Rule) or rule.table or not rule.compares:
+            return None
+        a, b = (self.uses[n] for n in rule.names)
+        return (a, b, bool(self.si), rule.compares) if a.dims == b.dims else None
 
     @property
     def status(self):
@@ -1349,6 +1398,8 @@ class Sheet(Figures):
             if_not=if_not, equation=equation)
         result.line = sys._getframe(1).f_lineno
         result.reference = reference
+        if reference == 1:
+            result.limit = value.limit
         value.checks.append(result)
 
     def results(self, *values):

@@ -13,7 +13,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from showwork import fmt, name_tex, sci_tex, tree_tex, unit_tex
+from showwork import COMPARE, fmt, name_tex, sci_tex, tree_tex, unit_tex
 import showwork_avatar as avatar
 import showwork_quests as quest_list
 from showwork_marks import CALLOUTS, FLAGS, KINDS, icon
@@ -319,9 +319,25 @@ def check_name(c, web=False):
     return esc(c.title or c.label)
 
 
+def percent(part):
+    return f"{part * 100:.0f}%" if part >= 0.1 else f"{part * 100:.2g}%"
+
+
+def limit_words(limit):
+    """For a yes-or-no rule: (the value, what it must be, how far from that)."""
+    a, b, met, key = limit
+    part = (a.si - b.si) / abs(b.si) if b.si else 0
+    gap = ("at the limit" if abs(part) < 0.0005 else
+           f"{percent(abs(part))} {'above' if part > 0 else 'below'} the limit")
+    return a.text, f"{COMPARE[key][1]} {b.text}", gap
+
+
 def headline(c, web=False):
     """One line of HTML that says what a check found."""
     name = check_name(c, web)
+    if c.limit:
+        got, _, gap = limit_words(c.limit)
+        return f"{name}: {esc(got)}, {esc(gap)}"
     if c.requirement and c.diff is not None:
         return f"{name}. " + ("Met." if c.ok else f"Not met: it is {esc(c.got)}.")
     if c.diff is None:
@@ -366,6 +382,11 @@ def check_card(c, v=None, web=False):
                          f'can be {short(low)} to {short(high)} '
                          f'{esc(c.requirement["unit"] if c.requirement["unit"] != "-" else "")}, '
                          "and a part of that range misses the limit.</p>")
+    elif c.limit:
+        a, b = c.limit[:2]
+        got, needs, gap = limit_words(c.limit)
+        parts.append(f"<p>{esc(a.label)}: <b>{esc(got)}</b> · Needs: {esc(needs)} "
+                     f"({esc(b.label.lower())}) · {esc(gap)}</p>")
     elif c.diff is not None:
         parts.append(f"<p>This run: {esc(c.got)} · Reference: "
                      f"{esc(c.expected)} · Limit: ±{c.within * 100:.3g}%</p>")
@@ -624,7 +645,19 @@ def step_row(v, sheet, script, web):
         link(u, f"step {u.number} ({u.label.lower()})")
         for u in unique(v.used_by)) + "</p>") if v.used_by else ""
 
-    if v.table:  # no equation: show the list and the row
+    shown = esc(v.text)
+    if v.limit:  # a yes-or-no rule: show the two numbers, not 1 or 0
+        a, b, met, key = v.limit
+        sign = {r"\ge": "≥", r"\le": "≤"}.get(COMPARE[key][0], COMPARE[key][0])
+        shown = f"{esc(a.text)} {sign if met else COMPARE[key][2]} {esc(b.text)}"
+    if v.limit:
+        got, needs, gap = limit_words(v.limit)
+        middle = f'<span class="mid">{tex(v.equation.latex())}</span>'
+        math_part = (f'<p class="math"><b>{esc(a.label)}: {esc(got)}</b>. It must be '
+                     f"{esc(needs)} ({esc(b.label.lower())}). It is {esc(gap)}. "
+                     f"<b>{'Met' if met else 'Not met'}.</b></p>")
+        heading = "Source of the rule"
+    elif v.table:  # no equation: show the list and the row
         middle = '<span class="mid from-where">picked from a table</span>'
         math_part, heading = lookup(v, web), "Source of the pick rule"
     else:
@@ -638,7 +671,7 @@ def step_row(v, sheet, script, web):
     <span class="chev">›</span><span class="num">{v.number}</span>
     <span>{name_of(v, web)} {reuse}{code_tag(v)}{badges(sheet, v.symbol, v)}</span>
     {middle}
-    <span class="val">{esc(v.text)} {dot(status)}</span>
+    <span class="val">{shown} {dot(status)}</span>
   </summary>
   <div class="body">
     {problems}{inherited}
@@ -884,6 +917,8 @@ def check_list(sheet, web=False, page_id=""):
         elif c.diff is not None:
             what, now = check_name(c, edit), c.got
             rule = f"{c.expected} ±{c.within * 100:.3g}%"
+            if c.limit:
+                now, rule = limit_words(c.limit)[:2]
         if c.accepted:
             rule += f" · accepted by {c.accepted.get('name', '')}"
         risk = ('<em class="tag warn" data-tip="The uncertain starting values can '
