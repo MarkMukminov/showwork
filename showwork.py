@@ -1230,7 +1230,11 @@ class Sheet(Figures):
         folder = posixpath.dirname(self.id)
         other = self.run.load(
             posixpath.normpath(posixpath.join(folder, script)))
-        theirs = other.value(symbol)
+        try:
+            theirs = other.value(symbol)
+        except ValueError as error:
+            raise ValueError(f"{error} This script needs “{symbol}” from “{other.title}”. "
+                             "Upload the new version of that script first.") from None
         v = self._new_value(f"in{len(self.inputs)}", symbol, theirs.unit,
                             label or theirs.said_label, why)
         v.borrowed = None if label else theirs

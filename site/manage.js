@@ -99,12 +99,17 @@ function uploadDialog(id) {
   };
   const take = async files => {
     if (files.some(f => f.size > 400000)) return void (err.textContent = 'That file is too large. The limit is 400 kB.');
+    const others = [];
     for (const file of files) {
-      const into = box(/\.(json|csv)$/.test(file.name) ? 'template' : 'code');
-      if (into) into.value = await file.text();
+      const text = await file.text();
+      const second = secondFile({name: file.name, text});
+      if (!second && file.name.endsWith('.csv')) { others.push(file.name); continue; }
+      const into = box(second ? 'template' : 'code');
+      if (into) into.value = text;
     }
     form.querySelector('#new-drop b').textContent = `Picked: ${files.map(f => f.name).join(', ')}`;
-    check();
+    await check();
+    if (others.length) err.textContent = `${err.textContent} ${notUsed(others.join(', '))}`.trim();
   };
 
   const drop = form.querySelector('#new-drop');

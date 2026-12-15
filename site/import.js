@@ -165,11 +165,19 @@ function freeName(base, code) {
   return name;
 }
 
+// The second file of a script is a template (.json), or a CSV file of numbers that
+// starts with name,value. A CSV file of data is neither one.
+const secondFile = f => f.name.endsWith('.json') ||
+  (f.name.endsWith('.csv') && /^\s*"?name"?\s*,\s*"?value/i.test(f.text.replace(/^\uFEFF/, '')));
+const notUsed = names => `showwork did not use ${names}. A CSV file of numbers ` +
+  'starts with the line name,value,unit,source.';
+
 // files: [{name, text}]
 async function importFiles(files) {
   const into = view.querySelector('#import-result');
   const code = files.find(f => f.name.endsWith('.py'));
-  const template = files.find(f => /\.(json|csv)$/.test(f.name));
+  const template = files.find(secondFile);
+  const others = files.filter(f => f.name.endsWith('.csv') && !secondFile(f)).map(f => f.name);
   if (!code)
     return say(template ? 'Pick the old script (.py) too. Select both files at one time.'
       : 'Pick a Python file (.py).');
@@ -204,6 +212,8 @@ async function importFiles(files) {
   if (added) keep(added.path, added.content);
   if (id === PRACTICE_SCRIPT) { store.write(IMPORTED, true); tour.did('import:drop'); }
   showScan(id, into);
+  if (others.length)
+    into.insertAdjacentHTML('afterbegin', `<p class="note">${esc(notUsed(others.join(', ')))}</p>`);
 }
 
 // The browser cannot run a module of the script. The person runs the script on

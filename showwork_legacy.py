@@ -30,9 +30,13 @@ FROM_CODE = Source(
 def load(path, text=None):
     """Read a template. The error says what to repair."""
     name = Path(path).name
+    if text is None:
+        text = Path(path).read_text(encoding="utf-8")
+    if not text.lstrip("\ufeff \n\t").startswith(("{", "[")):
+        raise ValueError("The second file is not a showwork file. A template is JSON. A "
+                         "CSV file of numbers starts with the line name,value,unit,source.")
     try:
-        data = json.loads(Path(path).read_text(encoding="utf-8")
-                          if text is None else text)
+        data = json.loads(text)
     except ValueError as error:
         raise ValueError(f"{name} is not valid JSON: {error}") from None
     if not isinstance(data, dict) or data.get("showwork_template") != 1:
