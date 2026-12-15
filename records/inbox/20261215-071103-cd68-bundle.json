@@ -1,0 +1,370 @@
+{
+ "type": "bundle",
+ "records": [
+  {
+   "type": "tune",
+   "id": "20261215-022620-5279",
+   "script": "mine/rde_holes_2",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "item": "OF",
+   "check": "Same ratio from the diameters only",
+   "label": "Same ratio from the diameters only",
+   "on": false,
+   "state": "removed",
+   "text": "",
+   "at": "054000"
+  },
+  {
+   "type": "reason",
+   "id": "20261215-023533-be02",
+   "script": "mine/rde_sizing",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "item": "p_a",
+   "label": "Air pressure at the test stand",
+   "text": "One standard atmosphere.",
+   "at": "129999"
+  },
+  {
+   "type": "mark",
+   "id": "20261215-023536-607f",
+   "script": "mine/rde_sizing",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "item": "p_a",
+   "label": "Air pressure at the test stand",
+   "trivial": true,
+   "at": "835000"
+  },
+  {
+   "type": "version",
+   "id": "20261215-023709-bf7d",
+   "script": "mine/rde_sizing",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "reason": "fill height did not close with old design",
+   "values": {
+    "w": {
+     "value": 3.81,
+     "was": 19.05
+    },
+    "D_i": {
+     "value": 111.095,
+     "was": 50.8
+    }
+   },
+   "changes": [
+    [
+     "Annulus gap",
+     "19.05 mm (0.75 in)",
+     "3.81 mm"
+    ],
+    [
+     "Center body outer diameter",
+     "50.8 mm (2 in)",
+     "111.095 mm"
+    ]
+   ],
+   "archive": {
+    "version": 1,
+    "signoffs": [],
+    "accepted": [],
+    "inputs": [
+     [
+      "Thrust target",
+      "1 kN"
+     ],
+     [
+      "Standard gravity",
+      "9.80665 m/s²"
+     ],
+     [
+      "Equivalence ratio",
+      "1.3"
+     ],
+     [
+      "Moles of N2O for 1 mole of fuel at phi = 1",
+      "9"
+     ],
+     [
+      "Molar mass of N2O",
+      "44.0128 g/mol"
+     ],
+     [
+      "Molar mass of isopropanol",
+      "60.095 g/mol"
+     ],
+     [
+      "Average chamber pressure",
+      "12 bar"
+     ],
+     [
+      "Injector stiffness",
+      "0.15"
+     ],
+     [
+      "Characteristic velocity",
+      "1411.5 m/s"
+     ],
+     [
+      "Vacuum impulse per mass, sonic exit",
+      "1754.4 m/s"
+     ],
+     [
+      "Air pressure at the test stand",
+      "1.01325 bar"
+     ],
+     [
+      "Ideal detonation speed",
+      "2305.3 m/s"
+     ],
+     [
+      "Wave speed factor",
+      "0.875"
+     ],
+     [
+      "Detonation cell size",
+      "0.2552 mm (0.01005 in)"
+     ],
+     [
+      "Cells that the gap must hold",
+      "2.5"
+     ],
+     [
+      "Annulus gap",
+      "19.05 mm (0.75 in)"
+     ],
+     [
+      "Center body outer diameter",
+      "50.8 mm (2 in)"
+     ]
+    ],
+    "answers": [
+     [
+      "Specific impulse",
+      "166.7 s",
+      true
+     ],
+     [
+      "Total mass flow",
+      "0.6115 kg/s",
+      true
+     ],
+     [
+      "Isopropanol flow",
+      "0.1007 kg/s",
+      true
+     ],
+     [
+      "N2O flow",
+      "0.5108 kg/s",
+      true
+     ],
+     [
+      "Feed pressure before the injector",
+      "13.8 bar",
+      true
+     ],
+     [
+      "Expected wave speed",
+      "2017 m/s",
+      true
+     ],
+     [
+      "Cells across the gap",
+      "74.65",
+      true
+     ],
+     [
+      "Outer part inner diameter",
+      "88.9 mm (3.5 in)",
+      true
+     ],
+     [
+      "Throat gap",
+      "3.278 mm (0.1291 in)",
+      true
+     ]
+    ]
+   }
+  },
+  {
+   "type": "version",
+   "id": "20261215-023829-3d43",
+   "script": "mine/rde_holes_2",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "reason": "hard to drill such a small hole at 45 deg",
+   "values": {
+    "theta_fuel": {
+     "value": 0,
+     "was": 45
+    }
+   },
+   "changes": [
+    [
+     "IPA hole tilt from straight",
+     "45 deg",
+     "0 deg"
+    ]
+   ],
+   "archive": {
+    "version": 1,
+    "signoffs": [],
+    "accepted": [],
+    "inputs": [
+     [
+      "Total mass flow",
+      "0.6115 kg/s"
+     ],
+     [
+      "Injector pressure drop",
+      "1.8 bar"
+     ],
+     [
+      "Middle diameter",
+      "114.9 mm (4.524 in)"
+     ],
+     [
+      "Moles of N2O for 1 mole of fuel at phi = 1",
+      "9"
+     ],
+     [
+      "Molar mass of N2O",
+      "44.01 g/mol"
+     ],
+     [
+      "Molar mass of isopropanol",
+      "60.09 g/mol"
+     ],
+     [
+      "Feed pressure before the injector",
+      "13.8 bar"
+     ],
+     [
+      "Average chamber pressure",
+      "12 bar"
+     ],
+     [
+      "N2O tank temperature",
+      "292.69 K"
+     ],
+     [
+      "Liquid IPA density",
+      "785 kg/m³"
+     ],
+     [
+      "Discharge coefficient",
+      "0.5"
+     ],
+     [
+      "Smallest wall between holes",
+      "20 thou"
+     ],
+     [
+      "N2O hole tilt from straight",
+      "45 deg"
+     ],
+     [
+      "IPA hole tilt from straight",
+      "45 deg"
+     ],
+     [
+      "Thrust target",
+      "1 kN"
+     ],
+     [
+      "Specific impulse",
+      "166.7 s"
+     ],
+     [
+      "Standard gravity",
+      "9.807 m/s²"
+     ],
+     [
+      "Characteristic velocity",
+      "1412 m/s"
+     ],
+     [
+      "Throat area",
+      "7.193e-4 m²"
+     ],
+     [
+      "Expected wave speed",
+      "2017 m/s"
+     ],
+     [
+      "Annulus gap",
+      "3.81 mm (0.15 in)"
+     ],
+     [
+      "Detonation cell size",
+      "0.2552 mm (0.01005 in)"
+     ],
+     [
+      "Cells that the fill height must hold",
+      "12"
+     ]
+    ],
+    "answers": [
+     [
+      "N2O drill",
+      "67 thou (drill #51)",
+      true
+     ],
+     [
+      "IPA drill",
+      "18 thou (drill #77)",
+      true
+     ],
+     [
+      "Number of pairs",
+      "77",
+      true
+     ],
+     [
+      "Equivalence ratio",
+      "1.383",
+      true
+     ],
+     [
+      "Space between holes",
+      "32.18 thou",
+      true
+     ],
+     [
+      "Real thrust",
+      "1002 N",
+      true
+     ],
+     [
+      "Real chamber pressure",
+      "12.02 bar",
+      true
+     ],
+     [
+      "Fill height",
+      "0.8646 mm (0.03404 in)",
+      true
+     ]
+    ]
+   }
+  },
+  {
+   "type": "require",
+   "id": "20261215-023959-145e",
+   "script": "mine/rde_holes_2",
+   "date": "2026-12-14",
+   "name": "Mark",
+   "item": "d_fuel",
+   "label": "IPA drill",
+   "rule": "min",
+   "low": 20,
+   "unit": "thou",
+   "limit": "at least 20 thou",
+   "text": "terrible idea to drill 10 thou holes",
+   "at": "871000"
+  }
+ ]
+}
