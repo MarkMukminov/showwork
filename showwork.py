@@ -960,8 +960,14 @@ class Sheet(Figures):
         record = self.edits.get((slot, said))
         return record["text"].strip() if record else said
 
-    def _moved(self, v):
-        """True if a starting value differs from the number of the script."""
+    def _moved(self, v, made_with):
+        """True if a starting value differs from the one behind a fixed number.
+
+        made_with: {symbol: SI number} that the CSV file names. For each other
+        value, the number of the script counts.
+        """
+        if v.symbol in made_with:
+            return not math.isclose(v.si, made_with[v.symbol], rel_tol=1e-9)
         scripted = getattr(v, "scripted", None)
         if scripted is None:  # it comes from another script
             return any(x.trial or x.replaced or x.stale for x in [v.link] + v.link.history(across=True)
@@ -975,6 +981,10 @@ class Sheet(Figures):
         when a starting value changes, so it is wrong then. The failed check
         also turns red each value that uses it.
         """
+        made_with = {}
+        if self.csv:
+            import showwork_values
+            made_with = showwork_values.computed_at(self.csv, self.inputs)
         for v in self.steps:
             if not v.code or not (v.saved or self.legacy):
                 continue
@@ -986,18 +996,26 @@ class Sheet(Figures):
                 names = None if self.legacy else showwork_map.feeds(
                     self.code_text, getattr(v, "at", 0))
                 inputs = [x for x in self.inputs if names is None or x.symbol in names]
-            changed = [x for x in inputs if self._moved(x)]
+            changed = [x for x in inputs if self._moved(x, made_with)]
             if not changed:
                 continue
             v.stale = True
-            were = ", ".join(
-                f"{x.label} = {x.scripted} {x.unit_text}".strip()
-                if getattr(x, "scripted", None) is not None else x.label for x in changed)
+            def before(x):
+                if x.symbol in made_with:
+                    number = made_with[x.symbol] / parse_unit(x.unit)[0]
+                elif getattr(x, "scripted", None) is not None:
+                    number = x.scripted
+                else:
+                    return x.label
+                return f"{x.label} = {fmt(number)} {x.unit_text}".strip()
+
+            were = ", ".join(map(before, changed))
             v.checks.append(Check(
                 f"{v.label} is out of date", False, "fail",
                 if_not=f"The browser cannot compute this number. It is still for {were}. "
-                       "Put the new value in the script, and run it on your computer. "
-                       "Then upload the script and its CSV file."))
+                       "Run the script with the new value, and upload the new CSV file. "
+                       "That file needs a row for each value that you changed, "
+                       "such as T1,295,K."))
         if not any(v.stale for v in self.steps):
             return
         for figure in self.figures:

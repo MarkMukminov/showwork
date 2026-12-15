@@ -913,7 +913,9 @@ def upload_part(script_id, fields):
         old_code, old_template = run.code_of(script_id)
         if ((old_code or "").rstrip() == code.rstrip()
                 and (old_template or "").strip() == template):
-            raise ValueError("This is the same file as the one in use.")
+            raise ValueError("This is the same file as the one in use."
+                             + (" If the numbers changed, pick the new CSV file also."
+                                if old_template else ""))
     part = {"code": code, "template": template, "over": run.mark_of(script_id),
             "note": str(fields.get("note") or "").strip()}
     trial = new_run()

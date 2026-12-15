@@ -17,6 +17,7 @@ import functools
 import importlib.util
 import io
 import linecache
+import re
 import sys
 import sysconfig
 import types
@@ -48,6 +49,36 @@ def read(text):
         if row.get("name"):
             found[row["name"]] = (row.get("value", ""), row.get("unit", ""),
                                   row.get("source", ""))
+    return found
+
+
+AT = re.compile(r"\bat\s+(\w+)\s*=\s*(-?\d+(?:\.\d+)?(?:[eE]-?\d+)?)\s*([A-Za-z]\w*(?:/\w+)*)?")
+
+
+def computed_at(csv_rows, inputs):
+    """{symbol: SI number} of the starting values that the file was made with.
+
+    A row with the symbol of a starting value says it. So does "at T1 = 295 K"
+    in the source column. A value that the file does not name had the number of
+    the script.
+    """
+    by_symbol = {v.symbol: v for v in inputs}
+    said = [match.groups() for _, _, source in csv_rows.values()
+            for match in AT.finditer(source)]
+    said += [(name, value, unit) for name, (value, unit, _) in csv_rows.items()
+             if name in by_symbol]
+    found = {}
+    for symbol, text, unit in said:  # a row comes last, so it wins
+        v = by_symbol.get(symbol)
+        if not v:
+            continue
+        size, dims = showwork.parse_unit(v.unit)
+        try:
+            other = showwork.parse_unit(unit) if unit else (size, dims)
+            if other[1] == dims:
+                found[symbol] = float(text) * other[0]
+        except ValueError:
+            pass  # not a unit: the words after the number
     return found
 
 
@@ -246,6 +277,9 @@ def write(sheet, source):
     out = io.StringIO()
     rows = csv.writer(out, lineterminator="\n")
     rows.writerow(HEAD)
+    for v in sheet.inputs:  # what the numbers were computed with
+        scale = showwork.parse_unit(v.unit)[0]
+        rows.writerow([v.symbol, repr(float(v.si / scale)), v.unit, source])
     for v in sheet.steps:
         if v.code:
             scale = showwork.parse_unit(v.unit)[0]

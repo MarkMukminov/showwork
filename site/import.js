@@ -218,6 +218,7 @@ function needsCsv(code, module, rows) {
     '- value: the number from the run. A "table title | column" row has its values with ";" between them.\n' +
     '- unit: the unit in [ ] below. Leave it empty for a table column.\n' +
     '- source: what computed it, with its version, input files, and date.\n' +
+    'If the run uses a different starting value, add a row for it: symbol, value, unit.\n' +
     'Give me code that writes the file when I run it. Do not invent a number.\n\n' +
     `Rows:\n${rows.split('; ').join('\n') || '(each sheet.from_code() value and each table)'}\n\n` +
     `With the showwork folder, this also writes the file: python3 run.py --csv ${code.name}\n` +

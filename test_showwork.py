@@ -1894,6 +1894,13 @@ class OutOfDate(CsvBase):
         sheet = Run(self.root, {"t/solve": {"w": 5}}).load("t/solve")
         self.assertFalse(showwork_page.is_bad(sheet.value("y")))
 
+    def test_the_file_says_what_it_was_computed_with(self):
+        for text in (self.CSV + "x,5,-,F\n", self.CSV.replace("Fake 9.1", "Fake at x = 5", 1)):
+            self.numbers.write_text(text)
+            moved = Run(self.root, {"t/solve": {"x": 5}}).load("t/solve")
+            self.assertFalse(showwork_page.is_bad(moved.value("z")), text)
+            self.assertTrue(showwork_page.is_bad(Run(self.root).load("t/solve").value("z")))
+
     def test_a_chart_of_it_is_refused(self):
         ref = Run(self.root).load("t/solve").value("x").ref
         ask = {"output": "z", "ranges": [{"ref": ref, "low": 1, "high": 3}]}

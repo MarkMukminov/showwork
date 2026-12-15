@@ -152,7 +152,8 @@ My table | Cell (mm),0.41;0.25,,Cantera 3.2.0 on 2026-12-14
 ```
 
 - The page says which numbers come from the CSV file, and shows the source text.
-- A test value does not change these numbers. If you change the script, make the file again.
+- A test value does not change these numbers. A number turns red if a value that feeds it changes.
+- If the run used a different starting value, give it a row, such as `T1,295,K,note`.
 
 ### Numbers from a table
 
