@@ -1,0 +1,162 @@
+{
+ "type": "version",
+ "id": "20261215-163332-cc5a",
+ "script": "mine/rde_holes",
+ "date": "2026-12-15",
+ "name": "Mark",
+ "reason": "Literature suggests 2-3, Aim for 6-12 ideal",
+ "values": {
+  "n_fill": {
+   "value": 3,
+   "was": 12
+  }
+ },
+ "changes": [
+  [
+   "Cells that the fill height must hold",
+   "12",
+   "3"
+  ]
+ ],
+ "archive": {
+  "version": 1,
+  "signoffs": [],
+  "accepted": [],
+  "inputs": [
+   [
+    "Total mass flow",
+    "0.6028 kg/s"
+   ],
+   [
+    "Injector pressure drop",
+    "2.25 bar"
+   ],
+   [
+    "Middle diameter",
+    "69.85 mm (2.75 in)"
+   ],
+   [
+    "Moles of N2O for 1 mole of fuel at phi = 1",
+    "9"
+   ],
+   [
+    "Molar mass of N2O",
+    "44.01 g/mol"
+   ],
+   [
+    "Molar mass of isopropanol",
+    "60.09 g/mol"
+   ],
+   [
+    "Feed pressure before the injector",
+    "17.25 bar"
+   ],
+   [
+    "Average chamber pressure",
+    "15 bar"
+   ],
+   [
+    "N2O tank temperature",
+    "292.69 K"
+   ],
+   [
+    "Liquid IPA density",
+    "785 kg/m³"
+   ],
+   [
+    "Discharge coefficient",
+    "0.5"
+   ],
+   [
+    "Smallest wall between holes",
+    "20 thou"
+   ],
+   [
+    "N2O hole tilt from straight",
+    "45 deg"
+   ],
+   [
+    "IPA hole tilt from straight",
+    "45 deg"
+   ],
+   [
+    "Thrust target",
+    "1 kN"
+   ],
+   [
+    "Specific impulse",
+    "169.2 s"
+   ],
+   [
+    "Standard gravity",
+    "9.807 m/s²"
+   ],
+   [
+    "Characteristic velocity",
+    "1412 m/s"
+   ],
+   [
+    "Throat area",
+    "5.672e-4 m²"
+   ],
+   [
+    "Expected wave speed",
+    "1844 m/s"
+   ],
+   [
+    "Annulus gap",
+    "2.997 mm (0.118 in)"
+   ],
+   [
+    "Detonation cell size",
+    "0.2193 mm (0.008634 in)"
+   ],
+   [
+    "Cells that the fill height must hold",
+    "12"
+   ]
+  ],
+  "answers": [
+   [
+    "N2O drill",
+    "76 thou (drill #48)",
+    true
+   ],
+   [
+    "IPA drill",
+    "22.5 thou (drill #74)",
+    true
+   ],
+   [
+    "Number of pairs",
+    "46",
+    true
+   ],
+   [
+    "Equivalence ratio",
+    "1.449",
+    true
+   ],
+   [
+    "Space between holes",
+    "24.26 thou",
+    true
+   ],
+   [
+    "Real thrust",
+    "1021 N",
+    true
+   ],
+   [
+    "Real chamber pressure",
+    "15.31 bar",
+    true
+   ],
+   [
+    "Fill height",
+    "0.907 mm (0.03571 in)",
+    true
+   ]
+  ]
+ }
+}
