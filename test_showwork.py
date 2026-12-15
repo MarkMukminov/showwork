@@ -175,7 +175,8 @@ class Folder(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.root)
         shutil.copytree(HERE / "scripts", self.root / "scripts",
                         ignore=shutil.ignore_patterns("__pycache__",
-                                                      "rde_sizing.py", "rde_holes.py"))
+                                                      "rde_sizing.py", "rde_holes.py",
+                                                      "rde_cell_size.*"))
         before = showwork_site.ROOT
         showwork_site.ROOT = self.root
         self.addCleanup(setattr, showwork_site, "ROOT", before)
