@@ -1953,5 +1953,28 @@ class MapHidesArchived(unittest.TestCase):
             used = any(v.link and v.link.sheet.id == gone for _, s, _ in found if s for v in s.inputs)
             self.assertEqual(f'href="#/s/{gone}"' in showwork_site.chain_map(), used)
 
+class RdeLinkLinter(unittest.TestCase):
+    def test_a_missing_value_is_an_error_before_the_import(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "rde_lint", Path(__file__).parent / "scripts" / "rde" / "_lint.py")
+        linter = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(linter)
+        head = ('from showwork import Sheet, Source\n'
+                'sheet = Sheet("T", "q?")\n'
+                'S = Source("s", "s")\n')
+        with tempfile.TemporaryDirectory() as folder:
+            rde = Path(folder) / "scripts" / "rde"
+            rde.mkdir(parents=True)
+            (rde / "a.py").write_text(
+                head + 'x = sheet.input("x", 1, "m", "X", why="w")\n')
+            (rde / "b.py").write_text(head + 'x = sheet.use("a", "x", why="w")\n')
+            self.assertEqual(linter.lint(folder), ([], []))
+            (rde / "b.py").write_text(head + 'L = sheet.use("a", "L_c", why="w")\n')
+            errors, _ = linter.lint(folder)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("L_c", errors[0])
+
+
 if __name__ == "__main__":
     unittest.main()
