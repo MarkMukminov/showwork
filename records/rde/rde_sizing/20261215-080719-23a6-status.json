@@ -1,0 +1,11 @@
+{
+ "type": "status",
+ "id": "20261215-080719-23a6",
+ "script": "rde/rde_sizing",
+ "date": "2026-12-15",
+ "name": "Mark",
+ "state": "deleted",
+ "instead": "mine/rde_sizing",
+ "reason": "Merged into one page.",
+ "at": "849663"
+}
