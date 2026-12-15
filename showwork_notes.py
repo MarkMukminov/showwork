@@ -5,6 +5,7 @@ checks, requirements, and the checks that fail now. It is not an AI. It only
 collects words.
 """
 from showwork_marks import FLAGS, KINDS
+import showwork_words
 
 
 def place(sheet, item):
@@ -12,7 +13,7 @@ def place(sheet, item):
     if not item:
         return "the whole script"
     if item.startswith("section:"):
-        return f'the section "{item[len("section:"):]}"'
+        return f'the section "{sheet.say("section", item[len("section:"):])}"'
     value = next((v for v in sheet.values if v.symbol == item), None)
     return f'"{value.label}" ({item})' if value else item
 
@@ -77,6 +78,8 @@ def comments_text(sheet, script_id):
     said = open_lines(sheet)
     out += (["Comments, flags, requirements, and accepted checks that nobody closed:"]
             + said if said else ["No open comments."])
+    if sheet.edits:
+        out += ["Words that a person changed on the page:"] + showwork_words.lines(sheet)
     bad = problem_lines(sheet)
     if bad:
         out += ["Checks that fail or warn now:"] + bad

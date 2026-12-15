@@ -17,6 +17,7 @@ import showwork_lint
 import showwork_notes
 import showwork_quests as quest_list
 import showwork_reports as bugs
+import showwork_words
 from showwork import fmt, parse_unit
 from showwork_characters import CHARACTERS
 
@@ -1032,7 +1033,8 @@ def new_record(kind, script_id, fields, trial="{}"):
     """The file that saves something a person did.
 
     kind: signoff, comment, flag, accept, close, version, quest, claim,
-    found, person, report, fix, upload, link, status, mark, reason, require, or tune. script_id ""
+    found, person, report, fix, upload, link, status, mark, reason, require, tune, or words.
+    script_id ""
     is for a person, a report, or a quest with no script.
     Returns JSON: {"path": ..., "content": ..., "record": ...}.
     The browser sends the content to GitHub, and a person commits it.
@@ -1110,6 +1112,9 @@ def new_record(kind, script_id, fields, trial="{}"):
         need("name", "Type your name.")
         record.update(tune_part(sheet, fields))
         record["at"] = now.strftime("%f")
+    elif kind == "words":
+        record.update(showwork_words.part(sheet, fields))
+        record["at"] = now.strftime("%f")  # the latest one wins
     elif kind == "accept":
         v = sheet.value(fields["item"])
         check = next((c for c in v.checks

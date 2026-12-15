@@ -277,26 +277,6 @@ function unlinkDialog(symbol) {
     }, false);
 }
 
-// Change the reason text of a value, on the page itself.
-function editReason(item, button) {
-  const box = button.closest('.reason');
-  const row = button.closest('details.step').id;
-  const before = box.innerHTML;
-  const text = box.querySelector('.why').textContent;
-  box.innerHTML = '<textarea rows="3" aria-label="Reason"></textarea><div class="acts">' +
-    '<button type="button" class="small primary">Save</button>' +
-    '<button type="button" class="small">Cancel</button></div>';
-  const area = box.querySelector('textarea');
-  const [save, cancel] = box.querySelectorAll('button');
-  area.value = text;
-  area.focus();
-  save.onclick = () => {
-    send(site.new_record('reason', current, JSON.stringify({item, text: area.value, name: myName()})));
-    go(row);
-  };
-  cancel.onclick = () => { box.innerHTML = before; };
-}
-
 // Move a starting value between the two lists.
 function moveValue(item, trivial, row) {
   send(site.new_record('mark', current, JSON.stringify({item, trivial, name: myName()})));

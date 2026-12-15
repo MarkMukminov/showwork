@@ -61,6 +61,7 @@ async function boot() {
   const modules = ['showwork.py', 'showwork_figures.py', 'showwork_legacy.py', 'showwork_marks.py',
     'showwork_characters.py', 'showwork_avatar.py', 'showwork_quests.py', 'showwork_page.py',
     'showwork_reports.py', 'showwork_lint.py', 'showwork_notes.py', 'showwork_values.py',
+    'showwork_words.py',
     'showwork_site.py'];
   const files = [...modules, ...listed];
   const [texts] = await Promise.all(
@@ -326,7 +327,6 @@ view.addEventListener('click', e => {
   else if (has('data-link')) linkDialog(current, button.dataset.link, button.closest('details.step').id);
   else if (has('data-unlink')) unlinkDialog(button.dataset.unlink);
   else if (has('data-link-map')) linkDialog();
-  else if (has('data-why')) editReason(button.dataset.why, button);
   else if (has('data-sort'))
     moveValue(button.dataset.sort, !!button.dataset.trivial, button.closest('details.step').id);
   else if (has('data-save-key')) useKey();

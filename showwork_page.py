@@ -61,6 +61,49 @@ def link(v, words):
     return f'<a data-go="{v.key}">{esc(words)}</a>'
 
 
+def can_edit(sheet, web):
+    """The tutorial story needs the words of its script."""
+    return web and bool(sheet.id) and not sheet.id.startswith("tutorial/")
+
+
+def say(sheet, slot, said, web=False, now=None, record=None):
+    """Words of the script as HTML. On the website, a click edits them.
+
+    said: the words in the script. slot: their place, see showwork_words.
+    now: the words to show, if the slot alone does not give them.
+    """
+    if sheet is None:
+        return esc(said if now is None else now)
+    record = record or sheet.edits.get((slot, said))
+    now = sheet.say(slot, said) if now is None else now
+    edit = can_edit(sheet, web) and bool(said)
+    if not record and not edit:
+        return esc(now)
+    attrs = ""
+    if edit:
+        attrs = (f' data-w="{esc(slot)}" data-old="{esc(said)}" '
+                 f'data-script="{esc(sheet.id)}" tabindex="0"')
+    if record:
+        who = record.get("name") or "someone"
+        tip = (f"Edited by {who}, {record.get('date', '')}. "
+               f"The script says: {said}")
+        attrs += f' data-tip="{esc(tip)}"'
+    return f'<span class="w{" edited" if record else ""}"{attrs}>{esc(now)}</span>'
+
+
+def name_of(v, web):
+    """The name of a value."""
+    slot = f"label:{v.symbol}"
+    if v.borrowed and (slot, v.said_label) not in v.sheet.edits:
+        return name_of(v.borrowed, web)  # the edit goes to the page that names it
+    return say(v.sheet, slot, v.said_label, web, v.label)
+
+
+def why_of(v, web):
+    """The reason for a value. It has its own record type."""
+    return say(v.sheet, f"why:{v.symbol}", v.said_why, web, v.why, v.reworded)
+
+
 def is_bad(v):
     return v.status == "fail" or bool(v.failed_upstream)
 
@@ -84,6 +127,15 @@ def origin(v):
     if v.table:
         return "from a table"
     return v.source.short if v.source else v.why or "our choice"
+
+
+def origin_words(v, sheet, web):
+    """origin() as HTML, with the words of the script editable."""
+    if v.equation or v.code or v.link or v.table:
+        return esc(origin(v))
+    if v.source:
+        return say(sheet, "source", v.source.short, web)
+    return why_of(v, web) if v.why else "our choice"
 
 
 # ---------------------------------------------------------------- the team
@@ -216,7 +268,8 @@ def open_callouts(sheet):
     """What a teammate asked to have looked at. Each one is a link."""
     places = {v.symbol: (v.key, v.label) for v in sheet.values}
     for i, section in enumerate(sheet.sections, 1):
-        places[f"section:{section.title}"] = (f"sec{i}", section.title)
+        places[f"section:{section.title}"] = (
+            f"sec{i}", sheet.say("section", section.title))
     places[""] = ("talk", "This script")
     closed = sheet.closed()
     chips = []
@@ -235,37 +288,48 @@ def open_callouts(sheet):
 
 # ---------------------------------------------------------------- evidence
 
-def source_line(source, where=""):
-    title = esc(source.short) + (f", {esc(where)}" if where else "")
+def source_line(source, where="", sheet=None, web=False):
+    title = say(sheet, "source", source.short, web) + (
+        f", {say(sheet, 'eq', where, web)}" if where else "")
     web = source.url.startswith(("https://", "http://"))
     open_link = (f' · <a href="{esc(source.url)}" target="_blank" '
                  'rel="noopener">open</a>') if web else ""
     return f"<b>{title}</b>{open_link}"
 
 
-def quotation(quote):
+def quotation(quote, sheet=None, web=False):
     if quote:
-        return f"<blockquote>“{esc(quote)}”</blockquote>"
+        return f"<blockquote>“{say(sheet, 'quote', quote, web)}”</blockquote>"
     return ('<p class="missing">No quote on file. Nobody compared this with '
             'a source.</p>')
 
 
-def citation(source):
+def citation(source, sheet=None, web=False):
     original = (f'<p class="cite">That text takes it from: '
-                f'{esc(source.original)}</p>') if source.original else ""
-    return f'<p class="cite">{esc(source.citation)}</p>{original}'
+                f'{say(sheet, "source", source.original, web)}</p>'
+                ) if source.original else ""
+    return (f'<p class="cite">{say(sheet, "source", source.citation, web)}</p>'
+            f'{original}')
 
 
-def headline(c):
-    """One line that says what a check found."""
+def check_name(c, web=False):
+    """The name of a check, as HTML."""
+    if c.home and not c.requirement:  # a check of the script
+        return say(c.home, f"check:{c.symbol}", c.label, web, c.title or c.label)
+    return esc(c.title or c.label)
+
+
+def headline(c, web=False):
+    """One line of HTML that says what a check found."""
+    name = check_name(c, web)
     if c.requirement and c.diff is not None:
-        return f"{c.title or c.label}. " + ("Met." if c.ok else f"Not met: it is {c.got}.")
+        return f"{name}. " + ("Met." if c.ok else f"Not met: it is {esc(c.got)}.")
     if c.diff is None:
-        return c.label
+        return name
     if c.ok:
-        return f"{c.label}: agrees ({abs(c.diff):.0%} apart)"
+        return f"{name}: agrees ({abs(c.diff):.0%} apart)"
     way = "higher" if c.diff > 0 else "lower"
-    return f"{c.label}: this run is {abs(c.diff):.0%} {way}"
+    return f"{name}: this run is {abs(c.diff):.0%} {way}"
 
 
 def passing(v, web):
@@ -294,7 +358,7 @@ def check_card(c, v=None, web=False):
                 f"</p>{buttons}</div>")
 
     kind = "pass" if c.ok else "accepted" if c.accepted else c.level
-    parts = [f"<b>{esc(headline(c))}</b>"]
+    parts = [f"<b>{headline(c, web)}</b>"]
     if c.requirement:
         if c.risk:
             low, high = c.risk
@@ -324,7 +388,8 @@ def check_card(c, v=None, web=False):
             buttons = (f'<div class="acts"><button data-accept="{esc(c.label)}">'
                        f'{icon("accept", tip)}Accept anyway…</button></div>')
     if c.if_not and (c.requirement or not c.ok):
-        parts.append(f"<p>{esc(c.if_not)}</p>")
+        own = None if c.requirement else c.home  # a requirement has its own Edit
+        parts.append(f"<p>{say(own, 'ifnot', c.if_not, web)}</p>")
     if c.edited:
         parts.append(f'<p class="cite">Edited on the page by {esc(c.edited.get("name", ""))}, '
                      f'{esc(c.edited.get("date", ""))}. The script says “{esc(c.label)}”: '
@@ -343,8 +408,9 @@ def check_card(c, v=None, web=False):
                  else "Where the reference comes from")
         parts.append(
             f'<details class="inner"><summary>{words}'
-            f"</summary>{math}<p>{source_line(c.source)}</p>"
-            f"{quotation(c.quote)}{citation(c.source)}</details>")
+            f"</summary>{math}<p>{source_line(c.source, '', c.home, web)}</p>"
+            f"{quotation(c.quote, c.home, web)}"
+            f"{citation(c.source, c.home, web)}</details>")
     return f'<div class="check {kind}"{about}>{"".join(parts)}{buttons}</div>'
 
 
@@ -372,7 +438,7 @@ def worked_math(v):
                r"\end{aligned}" % lines, block=True)
 
 
-def lookup(v):
+def lookup(v, web=False):
     """The table that a number comes from, with its row marked."""
     table, picked = v.table, bool(v.equation)
     row = table.row_of(v.shown if picked else v.given)
@@ -382,10 +448,15 @@ def lookup(v):
         note = ('<p class="note">The page uses another number now. The marked '
                 "row is the number in the script.</p>")
 
+    def words(x):
+        if isinstance(x, float):
+            return esc(f"{x:g}")
+        if isinstance(x, str):
+            return say(v.sheet, "table", x, web)
+        return esc(x)
+
     def cells(values, tag="td"):
-        return "".join(
-            f"<{tag}>{esc(f'{x:g}' if isinstance(x, float) else str(x))}</{tag}>"
-            for x in values)
+        return "".join(f"<{tag}>{words(x)}</{tag}>" for x in values)
 
     def grid(indexes):
         body = "".join(
@@ -401,14 +472,17 @@ def lookup(v):
             f"{grid(range(total))}</details>" if total > len(near) else "")
     why = ""
     if picked:
-        rules = "".join(f"<li>{esc(a)}</li>" for a in v.equation.assumes)
-        why = (f"<p><b>Why this row:</b> {esc(v.equation.name)}.</p>"
+        rules = "".join(f"<li>{say(v.sheet, 'eq', a, web)}</li>"
+                        for a in v.equation.assumes)
+        why = (f"<p><b>Why this row:</b> {say(v.sheet, 'eq', v.equation.name, web)}.</p>"
                + (f"<ul>{rules}</ul>" if rules else ""))
-    source = (f'<p class="cite">The table is from: {source_line(table.source)}</p>'
-              f"{citation(table.source)}" if table.source else "")
-    words = ("Picked from a table, not computed" if picked
-             else "Taken from a table")
-    return (f'<div class="from-table"><p><b>{words}:</b> {esc(table.title)}</p>'
+    source = (f'<p class="cite">The table is from: '
+              f'{source_line(table.source, "", v.sheet, web)}</p>'
+              f"{citation(table.source, v.sheet, web)}" if table.source else "")
+    heading = ("Picked from a table, not computed" if picked
+               else "Taken from a table")
+    return (f'<div class="from-table"><p><b>{heading}:</b> '
+            f'{say(v.sheet, "table", table.title, web)}</p>'
             f"{grid(near)}{note}{why}{full}{source}</div>")
 
 
@@ -423,12 +497,14 @@ def code_tag(v):
             'number.">differs from the code</em>')
 
 
-def saved_note(sheet):
+def saved_note(sheet, web=False):
     """Say that some numbers come from a CSV file, and from what."""
     if not sheet.saved:
         return ""
+    said = "; ".join(say(sheet, "csv", s, web) for s in sheet.csv_sources())
     return ('<div class="check saved"><b>Some numbers come from a CSV file.</b> '
-            f"The browser did not compute them. Source: {esc(sheet.saved_from())}. "
+            "The browser did not compute them. Source: "
+            f"{said or 'a CSV file with no source'}. "
             "A test value does not change these numbers.</div>")
 
 
@@ -440,17 +516,19 @@ def code_row(v, sheet, script, web):
     code = ((sheet.legacy or {}).get("code") or sheet.code_text).split("\n")
     shown = "\n".join(f"{i:>4}  {code[i - 1]}"
                       for i in range(max(first, 1), min(last, len(code)) + 1))
-    source = f"<p>{source_line(v.source)}</p>{citation(v.source)}" if v.source else ""
+    source = (f"<p>{source_line(v.source, '', sheet, web)}</p>"
+              f"{citation(v.source, sheet, web)}") if v.source else ""
     used = ", ".join(link(u, f"step {u.number}") for u in unique(v.used_by))
     how, note = "computed by the code, no equation", "showwork shows this number but cannot check the math."
+    csv_from = ""
     if v.saved and sheet.saved:
         how = "from the CSV file, no equation"
-        note += f" Source: {sheet.csv[v.symbol][2] or 'the CSV file'}."
+        csv_from = sheet.csv[v.symbol][2]
     return f"""
 <details class="step" id="{v.key}">
   <summary>
     <span class="chev">›</span><span class="num">{v.number}</span>
-    <span>{esc(v.label)} {badges(sheet, v.symbol, v)}</span>
+    <span>{name_of(v, web)} {badges(sheet, v.symbol, v)}</span>
     <span class="mid from-where">{esc(how)}</span>
     <span class="val">{esc(v.text)} {dot(v.status)}</span>
   </summary>
@@ -458,6 +536,7 @@ def code_row(v, sheet, script, web):
     {problems}
     {why_line(sheet, v, web)}
     <p class="note">{esc(note)}
+      {f"Source: {say(sheet, 'csv', csv_from, web)}." if csv_from else ""}
       A sweep cannot change it.</p>
     <pre class="code">{esc(shown)}</pre>
     {source}{passes}
@@ -484,11 +563,14 @@ def step_row(v, sheet, script, web):
         for u in v.failed_upstream)
     numbers = "".join(
         f'<tr data-go="{u.key}"><td>{sym(u)}</td><td class="n">{esc(u.text)}</td>'
-        f'<td>{esc(u.label)}</td><td class="from">{esc(origin(u))} →</td></tr>'
+        f'<td>{name_of(u, web)}</td>'
+        f'<td class="from">{origin_words(u, u.sheet, web)} →</td></tr>'
         for u in unique(v.uses.values()))
-    assumes = (f'<p><b>Assumes:</b> {esc(". ".join(eq.assumes))}.</p>'
+    listed = ". ".join(say(sheet, "eq", a, web) for a in eq.assumes)
+    assumes = (f'<p><b>Assumes:</b> {listed}.</p>'
                if eq.assumes and not v.table else "")
-    notes = "".join(f'<p class="note">{esc(n)}</p>' for n in (eq.note, v.note) if n)
+    notes = "".join(f'<p class="note">{say(sheet, "note", n, web)}</p>'
+                    for n in (eq.note, v.note) if n)
     again = ("<p><b>Same equation:</b> " + ", ".join(
         link(t, f"step {t.number} ({t.label.lower()})") for t in twins)
         + "</p>") if twins else ""
@@ -498,7 +580,7 @@ def step_row(v, sheet, script, web):
 
     if v.table:  # no equation: show the list and the row
         middle = '<span class="mid from-where">picked from a table</span>'
-        math_part, heading = lookup(v), "Source of the pick rule"
+        math_part, heading = lookup(v, web), "Source of the pick rule"
     else:
         middle = f'<span class="mid">{tex(chr(92) + "displaystyle " + symbolic(v))}</span>'
         math_part = f'<div class="math">{worked_math(v)}</div>'
@@ -508,7 +590,7 @@ def step_row(v, sheet, script, web):
 <details class="step" id="{v.key}">
   <summary>
     <span class="chev">›</span><span class="num">{v.number}</span>
-    <span>{esc(v.label)} {reuse}{code_tag(v)}{badges(sheet, v.symbol, v)}</span>
+    <span>{name_of(v, web)} {reuse}{code_tag(v)}{badges(sheet, v.symbol, v)}</span>
     {middle}
     <span class="val">{esc(v.text)} {dot(status)}</span>
   </summary>
@@ -519,12 +601,12 @@ def step_row(v, sheet, script, web):
     <h4>Numbers used</h4>
     <table class="uses">{numbers}</table>
     <h4>{heading}</h4>
-    <p>{source_line(eq.source, eq.where)}</p>
-    {quotation(eq.quote)}
+    <p>{source_line(eq.source, eq.where, sheet, web)}</p>
+    {quotation(eq.quote, sheet, web)}
     {assumes}{notes}{again}{feeds}{passes}
     <details class="inner"><summary>Full citation and code line</summary>
-      <p>{esc(eq.name)}: {tex(eq.latex())}</p>
-      {citation(eq.source)}
+      <p>{say(sheet, "eq", eq.name, web)}: {tex(eq.latex())}</p>
+      {citation(eq.source, sheet, web)}
       <p class="cite">{esc(script)}, line {v.line}</p>
     </details>
     {team(sheet, v.symbol, v.label, web, v)}
@@ -557,12 +639,13 @@ def input_row(v, sheet, script, web):
             evidence += (f'<p class="cite">The script itself says {esc(v.scripted)} '
                          f"{esc(unit)}.</p>")
     elif v.source:
-        evidence = (f"<p>{source_line(v.source)}</p>{quotation(v.quote)}"
-                    f"{citation(v.source)}")
+        evidence = (f"<p>{source_line(v.source, '', sheet, web)}</p>"
+                    f"{quotation(v.quote, sheet, web)}"
+                    f"{citation(v.source, sheet, web)}")
     else:
         evidence = "<p><b>No outside source.</b> The reason is above.</p>"
     if v.table:
-        evidence = lookup(v) + evidence
+        evidence = lookup(v, web) + evidence
 
     bounds = (f"<p><b>Could be</b> {v.bounds[0]} to {v.bounds[1]} "
               f"{esc(unit)}.</p>" if v.bounds else "")
@@ -579,8 +662,8 @@ def input_row(v, sheet, script, web):
 <details class="step" id="{v.key}">
   <summary>
     <span class="chev">›</span><span class="num">{sym(v)}</span>
-    <span>{esc(v.label)} {changed}{code_tag(v)}{badges(sheet, v.symbol, v)}</span>
-    <span class="mid from-where{tag}">{esc(origin(v))}</span>
+    <span>{name_of(v, web)} {changed}{code_tag(v)}{badges(sheet, v.symbol, v)}</span>
+    <span class="mid from-where{tag}">{origin_words(v, sheet, web)}</span>
     <span class="val">{esc(v.text)} {dot(status)}</span>
   </summary>
   <div class="body">
@@ -596,17 +679,12 @@ def input_row(v, sheet, script, web):
 
 
 def why_line(sheet, v, web):
-    """The reason for a value, with a button to edit it on the page."""
+    """The reason for a value. A click on it edits it on the website."""
     by = ""
     if v.reworded:
         name = v.reworded.get("name") or "someone"
         by = f'<p class="cite">Edited on the page by {esc(name)}, {esc(v.reworded.get("date", ""))}.</p>'
-    button = ""
-    if web and not sheet.id.startswith("tutorial/"):
-        button = (f'<button class="small" data-why="{esc(v.symbol)}">'
-                  "Edit reason</button>")
-    return (f'<div class="reason"><p class="why">{esc(v.why)}</p>{by}'
-            f"{button}</div>")
+    return f'<div class="reason"><p class="why">{why_of(v, web)}</p>{by}</div>'
 
 
 def value_actions(v):
@@ -665,8 +743,8 @@ def group(key, number, title, question, side, rows, marks=""):
 <details class="group" id="{key}">
   <summary>
     <span class="chev">›</span><span class="num">{number}</span>
-    <span><span class="title">{esc(title)} {marks}</span>
-          <span class="q">{esc(question)}</span></span>
+    <span><span class="title">{title} {marks}</span>
+          <span class="q">{question}</span></span>
     <span class="side">{side}</span>
   </summary>
   <div class="rows">{rows}</div>
@@ -685,8 +763,10 @@ def header(sheet, script, web=False):
         version = "Official values, version 1"
     get = (' <button class="small" data-download="">Download script</button>'
            if web else "")
-    return (f'<header><h1>{esc(sheet.title)}</h1>'
-            f'<p class="sub">{esc(sheet.subtitle)}</p>'
+    title = say(sheet, "title", sheet.said_title, web)
+    subtitle = say(sheet, "subtitle", sheet.said_subtitle, web)
+    return (f'<header><h1>{title}</h1>'
+            f'<p class="sub">{subtitle}</p>'
             f'<p class="cite">{esc(script)} · {esc(version)}{get}</p></header>')
 
 
@@ -746,13 +826,15 @@ def check_list(sheet, web=False, page_id=""):
     for v, c in sorted(sheet.every_check(),
                        key=lambda pair: rank.index(check_state(pair[1]))):
         kind = check_state(c)
-        what, now, rule = headline(c), "", ""
+        edit = web and not page_id  # on the Checks page a name is a link
+        what, now, rule = headline(c, edit), "", ""
         if c.requirement:
-            what, now, rule = v.label if v else c.label, c.got, c.expected
+            what = name_of(v, edit) if v else esc(c.label)
+            now, rule = c.got, c.expected
             if not c.got:
                 rule = c.if_not
         elif c.diff is not None:
-            what, now = c.label, c.got
+            what, now = check_name(c, edit), c.got
             rule = f"{c.expected} ±{c.within * 100:.3g}%"
         if c.accepted:
             rule += f" · accepted by {c.accepted.get('name', '')}"
@@ -764,8 +846,7 @@ def check_list(sheet, web=False, page_id=""):
             go = f' data-open="{esc(page_id)}" data-key="{v.key}"'
         else:
             go = f' data-go="{v.key}"'
-        name = (f'<a href="#/s/{esc(page_id)}">{esc(what)}</a>' if page_id
-                else esc(what))
+        name = f'<a href="#/s/{esc(page_id)}">{what}</a>' if page_id else what
         if c.edited:
             name += f' <em class="tag" data-tip="The script says {esc(c.label)}: {esc(c.script_limit)}">edited</em>'
         mark, words = MARKS[kind]
@@ -872,7 +953,7 @@ def result_card(v, sheet, first, official):
     listed += "".join(f'<span class="range unmet">must be {esc(c.expected)}</span>'
                       for c in v.missed if c.expected)
     return (f'<button class="{classes}" data-trace="{v.key}">'
-            f'<span class="name">{esc(v.label)}</span>'
+            f'<span class="name">{name_of(v, v.sheet is sheet)}</span>'
             f'<span class="value">{fmt(v.shown)}<small>{esc(v.unit_text + v.also_text)}'
             f'</small></span>{listed}{was}{spread}{flag}</button>')
 
@@ -1027,16 +1108,16 @@ def traces(sheet):
     return '<div class="traces">' + "".join(panels) + "</div>"
 
 
-def equation_list(sheet):
+def equation_list(sheet, web=False):
     rows = []
     for eq, steps in sorted(sheet.equations(), key=lambda p: -len(p[1])):
         uses = "".join(
             f"<li>{link(s, f'Step {s.number}')} computes {sym(s)}. "
-            f"{esc(s.why)}</li>" for s in steps)
+            f"{why_of(s, web)}</li>" for s in steps)
         rows.append(
             f'<div class="eq"><div>{tex(eq.latex())}</div>'
-            f'<p><b>{esc(eq.name)}</b> · used {len(steps)}× · '
-            f'{esc(eq.source.short)}</p><ul>{uses}</ul></div>')
+            f'<p><b>{say(sheet, "eq", eq.name, web)}</b> · used {len(steps)}× · '
+            f'{say(sheet, "source", eq.source.short, web)}</p><ul>{uses}</ul></div>')
     return "".join(rows)
 
 
@@ -1125,9 +1206,10 @@ def sweep_controls(sheet):
 
 # ---------------------------------------------------------------- figures, data
 
-def figure_cards(sheet, script):
+def figure_cards(sheet, script, web=False):
     if not sheet.figures:
         return ""
+    import showwork_words
     cards = []
     for f in sheet.figures:
         if f["traced"]:
@@ -1140,14 +1222,27 @@ def figure_cards(sheet, script):
         where = ("Drawn with matplotlib" if f["kind"] == "image"
                  else f"{esc(script)}, line {f['line']}" if f["line"]
                  else "Set up in the template")
-        note = f'<p class="note">{esc(f["note"])}</p>' if f["note"] else ""
-        data = json.dumps(f).replace("<", "\\u003c")
+        note = (f'<p class="note">{say(sheet, "figure", f["note"], web)}</p>'
+                if f["note"] else "")
+        title = say(sheet, "figure", f["title"], web)
+        drawn, words = showwork_words.figure(sheet, f)
+        drawn["title"] = sheet.say("figure", f["title"])
+        if can_edit(sheet, web):
+            drawn.update(words=words, script=sheet.id)
+        data = json.dumps(drawn).replace("<", "\\u003c")
         cards.append(
-            f'<div class="figure"><h3>{esc(f["title"])} {tag}</h3>{note}'
+            f'<div class="figure"><h3>{title} {tag}</h3>{note}'
             f'<div class="draw"></div><p class="cite">{where}</p>'
             f'<script type="application/json" class="figure-data">{data}</script>'
             "</div>")
     return station("figures", "Figures", "".join(cards))
+
+
+def how_we_know_words(v, web):
+    """how_we_know() as HTML."""
+    if v.equation or v.code or v.link:
+        return esc(how_we_know(v))
+    return origin_words(v, v.sheet, web) if v.source or v.why else "our choice"
 
 
 def how_we_know(v):
@@ -1160,20 +1255,22 @@ def how_we_know(v):
     return v.source.short if v.source else v.why or "our choice"
 
 
-def all_numbers(sheet):
+def all_numbers(sheet, web=False):
     """Each value of the run in one table, ready to save as a CSV file."""
     checks = {"fail": "failed", "warn": "warning", "pass": "passed",
               "accepted": "accepted by hand"}
     head = ["Symbol", "Name", "Value", "Unit", "How we know it", "Check"]
 
-    def cell(text, exact=None, number=False):
+    def cell(text, exact=None, number=False, inside=None):
         kind = ' class="n"' if number else ""
-        return f'<td{kind} data-v="{esc(text if exact is None else exact)}">{esc(text)}</td>'
+        return (f'<td{kind} data-v="{esc(text if exact is None else exact)}">'
+                f'{esc(text) if inside is None else inside}</td>')
 
     rows = "".join(
-        "<tr>" + cell(v.symbol) + cell(v.label)
+        "<tr>" + cell(v.symbol) + cell(v.label, inside=name_of(v, web))
         + cell(v.number_text, f"{v.shown:.12g}", True) + cell(v.unit_text)
-        + cell(how_we_know(v)) + cell(checks.get(v.status, "")) + "</tr>"
+        + cell(how_we_know(v), inside=how_we_know_words(v, web))
+        + cell(checks.get(v.status, "")) + "</tr>"
         for v in [v for group in sheet.sorted_inputs().values() for v in group]
         + sheet.steps)
     table = ('<div class="data"><div class="data-scroll"><table><thead><tr>'
@@ -1230,7 +1327,7 @@ def past_versions(sheet):
               f"version</summary><table>{inputs}</table></details>")
         blocks.append(group(
             f"v{i + 1}", f"v{i + 1}", f"Version {i + 1}, archived",
-            f"Replaced {r.get('date', '')} by {who}.{reason}",
+            esc(f"Replaced {r.get('date', '')} by {who}.{reason}"),
             many(len(signed), "sign-off"), inside))
     return station("versions", "Past versions",
                    f'<div class="groups">{"".join(blocks)}</div>')
@@ -1256,18 +1353,19 @@ def body(sheet, script, web=False, official=None):
                  else "warn" if any(v.status == "warn" for v in section.steps)
                  else "")
         side = " &nbsp; ".join(
-            f"{esc(v.label)} <b>{esc(v.text)}</b>" for v in keys)
+            f"{name_of(v, web)} <b>{esc(v.text)}</b>" for v in keys)
         item = f"section:{section.title}"
         rows = "".join(step_row(v, sheet, script, web) for v in section.steps)
         groups.append(group(
-            f"sec{i}", i, section.title, section.question,
+            f"sec{i}", i, say(sheet, "section", section.title, web),
+            say(sheet, "question", section.question, web),
             f"{side} {dot(worst)}",
-            rows + team(sheet, item, section.title, web),
+            rows + team(sheet, item, sheet.say("section", section.title), web),
             badges(sheet, item)))
     groups.append(group(
         "equations", "Σ", "All equations",
         "Which equations did the code use, and how often?",
-        many(len(sheet.equations()), "equation"), equation_list(sheet)))
+        many(len(sheet.equations()), "equation"), equation_list(sheet, web)))
 
     answers = ""
     if sheet.answers:
@@ -1292,11 +1390,12 @@ def body(sheet, script, web=False, official=None):
     if talk:
         talk = station("talk", "Comments on this script", talk)
 
-    return (header(sheet, script, web) + legacy_note(sheet) + saved_note(sheet)
+    return (header(sheet, script, web) + legacy_note(sheet) + saved_note(sheet, web)
             + (test_bar(sheet) if web else "")
             + '<section class="stn" id="summary" data-title="Checks and callouts">'
             + verdict(sheet, web) + "</section>"
-            + answers + figure_cards(sheet, script) + tools + all_numbers(sheet)
+            + answers + figure_cards(sheet, script, web) + tools
+            + all_numbers(sheet, web)
             + station("steps", "Every step, in order",
                       f'<div class="groups" id="walk">{"".join(groups)}</div>',
                       ' <button id="all">Open all</button>')

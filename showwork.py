@@ -370,6 +370,7 @@ class Check:
         self.edited = None          # the record, if a person changed that check
         self.script_limit = ""      # what the script says, before the change
         self.title = ""             # a name to show, if not the label
+        self.home, self.symbol = None, ""  # where the words can be edited
 
 
 class Value:
@@ -379,6 +380,8 @@ class Value:
         self.sheet = sheet
         self.key, self.symbol, self.si, self.unit = key, symbol, si, unit
         self.label, self.why = label, why
+        self.said_label, self.said_why = label, why  # as the script says
+        self.borrowed = None    # the value of another script that names it
         self.source = None      # inputs only
         self.quote = ""         # inputs only
         self.given = None       # inputs only: the number in use
@@ -659,7 +662,7 @@ _loading = None  # [run, script id, sheet] while a script runs
 # "tune" changes or deletes a check of the script, or brings back its numbers.
 RECORD_TYPES = ("signoff", "comment", "version", "flag", "accept", "close",
                 "quest", "claim", "found", "person", "report", "fix",
-                "upload", "link", "status", "mark", "reason", "require", "tune")
+                "upload", "link", "status", "mark", "reason", "require", "tune", "words")
 
 SCRIPT_ID = re.compile(r"[\w-]+(/[\w-]+)*")
 
@@ -885,6 +888,8 @@ class Sheet(Figures):
 
     def __init__(self, title, subtitle=""):
         self.title, self.subtitle = title, subtitle
+        self.said_title, self.said_subtitle = title, subtitle
+        self.edits = {}  # words that the team changed, see showwork_words
         self.inputs, self.sections, self.answers = [], [], []
         self.figures, self.printed = [], ""
         self.orphans = []  # requirements that the page cannot check now
@@ -949,6 +954,11 @@ class Sheet(Figures):
         """{id of a record: the record that closed it}."""
         return {r.get("target"): r for r in self.records if r["type"] == "close"}
 
+    def say(self, slot, said):
+        """The words to show in place of words of the script."""
+        record = self.edits.get((slot, said))
+        return record["text"].strip() if record else said
+
     def apply_team_marks(self):
         """Put the team's flags and accepted checks on the values."""
         closed = self.closed()
@@ -995,6 +1005,9 @@ class Sheet(Figures):
                     c.accepted = r
                 else:
                     c.expired_accept = r
+        # Last, because the records above use the words of the script.
+        import showwork_words
+        showwork_words.apply(self)
 
     def _tune_checks(self):
         """A person can change or delete a check of the script on the website.
@@ -1154,7 +1167,8 @@ class Sheet(Figures):
             posixpath.normpath(posixpath.join(folder, script)))
         theirs = other.value(symbol)
         v = self._new_value(f"in{len(self.inputs)}", symbol, theirs.unit,
-                            label or theirs.label, why)
+                            label or theirs.said_label, why)
+        v.borrowed = None if label else theirs
         v.si = theirs.si
         v.line = sys._getframe(1).f_lineno
         self._take(v, theirs, other)
@@ -1379,8 +1393,11 @@ class Sheet(Figures):
 
     def saved_from(self):
         """Where the numbers of the CSV file come from, in its own words."""
-        said = dict.fromkeys(s for _, _, s in (self.csv or {}).values() if s)
-        return "; ".join(said) or "a CSV file with no source"
+        return "; ".join(self.csv_sources()) or "a CSV file with no source"
+
+    def csv_sources(self):
+        """Each source in the CSV file, one time."""
+        return list(dict.fromkeys(s for _, _, s in (self.csv or {}).values() if s))
 
     def show(self, path=None):
         """Write the page, print a summary, and open the page.
