@@ -1,7 +1,7 @@
 {
  "type": "tune",
  "id": "20261215-025048-d739",
- "script": "mine/rde_sizing",
+ "script": "rde/rde_sizing",
  "date": "2026-12-14",
  "name": "Mark",
  "item": "OF",

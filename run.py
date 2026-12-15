@@ -115,7 +115,7 @@ def write_csv(name):
     if not path.is_file():
         sys.exit(f"There is no file {name}")
     import showwork_values
-    showwork._loading = [showwork.Run(ROOT), f"mine/{path.stem}", None]
+    showwork._loading = [showwork.Run(ROOT), f"rde/{path.stem}", None]
     showwork.run_file(path)
     sheet = showwork._loading[2]
     if sheet is None:

@@ -1,7 +1,7 @@
 {
  "type": "tune",
  "id": "20261215-171633-f178",
- "script": "mine/rde_holes",
+ "script": "rde/rde_holes",
  "date": "2026-12-15",
  "name": "Mark",
  "item": "OF",

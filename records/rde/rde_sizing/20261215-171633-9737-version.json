@@ -1,7 +1,7 @@
 {
  "type": "version",
  "id": "20261215-171633-9737",
- "script": "mine/rde_sizing",
+ "script": "rde/rde_sizing",
  "date": "2026-12-15",
  "name": "Mark",
  "reason": "1 kN design: gap = N2O drill #51 (67 thou) + 2 walls of 10 thou. Diameter chokes with 1.10 margin.",

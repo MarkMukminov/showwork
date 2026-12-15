@@ -38,17 +38,16 @@ def symbols(run, script_id):
 
 def lint(root=ROOT, folder="rde"):
     """(errors, warnings), one line of text each."""
-    run = showwork.Run(root)
+    run = showwork.Run(root)    # the pages that are live: upload or file
+    files = showwork.Run(root)  # the files only
+    files.records = [r for r in files.records if r["type"] != "upload"]
     live = set(run.scripts())
     errors, warnings = [], []
     for path in sorted((Path(root) / "scripts" / folder).glob("*.py")):
         if path.name.startswith("_"):
             continue
         for line, script, symbol in sorted(uses(path)):
-            # An imported script becomes a page in "mine", so it reads that
-            # page first. The file in this folder is the second choice.
-            page, local = f"mine/{script}", f"{folder}/{script}"
-            target = page if run.upload_of(page) else local
+            target = f"{folder}/{script}"
             have, why = symbols(run, target) if target in live else (None, "no page")
             if have is not None and symbol in have:
                 continue
@@ -56,21 +55,18 @@ def lint(root=ROOT, folder="rde"):
             if have is None:
                 errors.append(f"{where} {target} does not run: {why}")
                 continue
-            newer = symbols(run, local)[0] if target != local else None
+            newer = symbols(files, target)[0] if run.upload_of(target) else None
             if newer and symbol in newer:
                 errors.append(f"{where} The page {target} does not give it. "
                               f"Import {script}.py as a new version of that page first.")
             else:
                 errors.append(f"{where} {target} does not give it. "
                               "Add it to that script.")
-        # The other direction: an old file that would remove values of its page.
-        page = f"mine/{path.stem}"
+        # A version from the website replaces the file. Say so if they differ.
+        page = f"{folder}/{path.stem}"
         if run.upload_of(page):
-            old, _ = symbols(run, page)
-            new, _ = symbols(run, f"{folder}/{path.stem}")
-            if old and new and old - new:
-                warnings.append(f"{path.name} is older than {page} in part. An import "
-                                f"of it removes: {', '.join(sorted(old - new))}.")
+            warnings.append(f"A version from the website replaces {path.name}. "
+                            "A change to the file does not show on the page.")
     return errors, warnings
 
 

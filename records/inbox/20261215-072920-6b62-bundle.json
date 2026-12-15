@@ -4,7 +4,7 @@
   {
    "type": "reason",
    "id": "20261215-071336-83e2",
-   "script": "mine/rde_sizing",
+   "script": "rde/rde_sizing",
    "date": "2026-12-14",
    "name": "Mark",
    "item": "k_D",
@@ -15,7 +15,7 @@
   {
    "type": "version",
    "id": "20261215-071350-c16f",
-   "script": "mine/rde_sizing",
+   "script": "rde/rde_sizing",
    "date": "2026-12-14",
    "name": "Mark",
    "reason": "",
@@ -166,7 +166,7 @@
   {
    "type": "reason",
    "id": "20261215-071405-af07",
-   "script": "mine/rde_sizing",
+   "script": "rde/rde_sizing",
    "date": "2026-12-14",
    "name": "Mark",
    "item": "w",
@@ -177,7 +177,7 @@
   {
    "type": "reason",
    "id": "20261215-071426-4b17",
-   "script": "mine/rde_sizing",
+   "script": "rde/rde_sizing",
    "date": "2026-12-14",
    "name": "Mark",
    "item": "D_i",
@@ -188,7 +188,7 @@
   {
    "type": "version",
    "id": "20261215-072549-b102",
-   "script": "mine/rde_sizing",
+   "script": "rde/rde_sizing",
    "date": "2026-12-14",
    "name": "Mark",
    "reason": "",
@@ -339,7 +339,7 @@
   {
    "type": "version",
    "id": "20261215-072656-709e",
-   "script": "mine/rde_sizing",
+   "script": "rde/rde_sizing",
    "date": "2026-12-14",
    "name": "Mark",
    "reason": "",

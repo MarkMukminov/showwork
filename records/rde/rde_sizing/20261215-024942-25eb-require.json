@@ -1,7 +1,7 @@
 {
  "type": "require",
  "id": "20261215-024942-25eb",
- "script": "mine/rde_sizing",
+ "script": "rde/rde_sizing",
  "date": "2026-12-14",
  "name": "Mark",
  "item": "cell",

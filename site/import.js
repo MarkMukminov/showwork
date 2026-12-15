@@ -156,8 +156,8 @@ function freeName(base, code) {
   const ids = JSON.parse(site.all_ids());
   const plain = text => text.replace(/\r\n/g, '\n').trimEnd();
   const taken = name => {
-    if (!ids.includes(`mine/${name}`)) return false;
-    const there = JSON.parse(site.download(`mine/${name}`))[0]?.[1];
+    if (!ids.includes(`rde/${name}`)) return false;
+    const there = JSON.parse(site.download(`rde/${name}`))[0]?.[1];
     return there === undefined || plain(there) !== plain(code);
   };
   let name = base;
@@ -182,7 +182,7 @@ function samePage(code) {
     (stem(id.split('/').pop()) === stem(cleanName(code.name)) || name === title));
   const same = ([id]) => plainCode(JSON.parse(site.download(id))[0]?.[1] || '') === plainCode(code.text);
   const exact = pages.find(same);
-  const page = exact || pages.find(([id]) => id.startsWith('mine/')) || pages[0];
+  const page = exact || pages.find(([id]) => id.startsWith('rde/')) || pages[0];
   return page && {id: page[0], title: page[1], exact: !!exact};
 }
 
@@ -213,7 +213,7 @@ async function importFiles(files, second = false) {
   const practice = practiceId(code, template);
   const there = !practice && !second && samePage(code);
   if (there && !there.exact) return askSecond(there, files);
-  const id = practice || (there ? there.id : `mine/${freeName(cleanName(code.name), code.text)}`);
+  const id = practice || (there ? there.id : `rde/${freeName(cleanName(code.name), code.text)}`);
   into.innerHTML = '<p class="cite">Reading the file…</p>';
   await loadPackages(code.text);
   let added = null;  // the record that holds the new script

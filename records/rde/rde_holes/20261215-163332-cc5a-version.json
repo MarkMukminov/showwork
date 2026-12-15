@@ -1,43 +1,25 @@
 {
  "type": "version",
- "id": "20261215-171633-2644",
- "script": "mine/rde_holes",
+ "id": "20261215-163332-cc5a",
+ "script": "rde/rde_holes",
  "date": "2026-12-15",
  "name": "Mark",
- "reason": "1 kN design: gap = N2O drill #51 (67 thou) + 2 walls of 10 thou. Diameter chokes with 1.10 margin. IPA tilt 0, from the old holes page.",
+ "reason": "Literature suggests 2-3, Aim for 6-12 ideal",
  "values": {
   "n_fill": {
-   "value": 5,
+   "value": 3,
    "was": 12
-  },
-  "wall": {
-   "value": 10,
-   "was": 20
-  },
-  "theta_fuel": {
-   "value": 0,
-   "was": 45
   }
  },
  "changes": [
   [
-   "Smallest wall between holes",
-   "20 thou",
-   "10 thou"
-  ],
-  [
-   "IPA hole tilt from straight",
-   "45 deg",
-   "0 deg"
-  ],
-  [
    "Cells that the fill height must hold",
-   "3",
-   "5"
+   "12",
+   "3"
   ]
  ],
  "archive": {
-  "version": 2,
+  "version": 1,
   "signoffs": [],
   "accepted": [],
   "inputs": [
@@ -51,7 +33,7 @@
    ],
    [
     "Middle diameter",
-    "89.92 mm (3.54 in)"
+    "69.85 mm (2.75 in)"
    ],
    [
     "Moles of N2O for 1 mole of fuel at phi = 1",
@@ -90,10 +72,6 @@
     "20 thou"
    ],
    [
-    "Smallest IPA drill",
-    "20 thou"
-   ],
-   [
     "N2O hole tilt from straight",
     "45 deg"
    ],
@@ -127,7 +105,7 @@
    ],
    [
     "Annulus gap",
-    "2.21 mm (0.087 in)"
+    "2.997 mm (0.118 in)"
    ],
    [
     "Detonation cell size",
@@ -135,48 +113,48 @@
    ],
    [
     "Cells that the fill height must hold",
-    "3"
+    "12"
    ]
   ],
   "answers": [
    [
     "N2O drill",
-    "67 thou (drill #51)",
+    "76 thou (drill #48)",
     true
    ],
    [
     "IPA drill",
-    "20 thou (drill #76)",
+    "22.5 thou (drill #74)",
     true
    ],
    [
     "Number of pairs",
-    "58",
+    "46",
     true
    ],
    [
     "Equivalence ratio",
-    "1.473",
+    "1.449",
     true
    ],
    [
     "Space between holes",
-    "34.35 thou",
+    "24.26 thou",
     true
    ],
    [
     "Real thrust",
-    "1003 N",
+    "1021 N",
     true
    ],
    [
     "Real chamber pressure",
-    "15.05 bar",
+    "15.31 bar",
     true
    ],
    [
     "Fill height",
-    "1.206 mm (0.04748 in)",
+    "0.907 mm (0.03571 in)",
     true
    ]
   ]
