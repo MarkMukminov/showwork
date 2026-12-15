@@ -39,7 +39,23 @@ function addScript(src) {
   });
 }
 
+// The web server lets the browser keep a file for some minutes. The Python files
+// are always new, so an old script beside them breaks each page. Compare the
+// copy that the browser keeps with the file on the server.
+async function oldCode() {
+  const files = [...document.querySelectorAll('script[src^="site/"]')].map(e => e.getAttribute('src'));
+  const same = await Promise.all(files.map(async f => (await (await fetch(f)).text()) === await get(f)));
+  return same.includes(false);
+}
+
 async function boot() {
+  // one reload only, so that a fault here cannot reload without end
+  const old = await oldCode().catch(() => false);
+  if (old && !sessionStorage.getItem('showwork.reloaded')) {
+    sessionStorage.setItem('showwork.reloaded', '1');
+    return reloadNew();
+  }
+  if (!old) sessionStorage.removeItem('showwork.reloaded');
   config = JSON.parse(await get('site/config.json'));
   const listed = await teamList();
   const modules = ['showwork.py', 'showwork_figures.py', 'showwork_legacy.py', 'showwork_marks.py',
