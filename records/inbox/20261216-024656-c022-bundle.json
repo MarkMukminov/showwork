@@ -1,0 +1,56 @@
+{
+ "type": "bundle",
+ "records": [
+  {
+   "type": "accept",
+   "id": "20261216-001143-1fab",
+   "script": "mine/rde_acoustics",
+   "date": "2026-12-15",
+   "name": "Mark",
+   "item": "ok_3",
+   "check": "Clear of resonance, m = 3",
+   "value": "0 (TOO CLOSE)",
+   "reason": "There are no stable modes for m3 and m4, this model also does not account for damping or the inhomogeneities of gas temperature throughout the combustor so I suggest only making m1 m2 a hard rule and just using m3 m4 as informative data points.",
+   "fingerprint": "8e6161b3",
+   "version": ""
+  },
+  {
+   "type": "accept",
+   "id": "20261216-001150-d922",
+   "script": "mine/rde_acoustics",
+   "date": "2026-12-15",
+   "name": "Mark",
+   "item": "ok_4",
+   "check": "Clear of resonance, m = 4",
+   "value": "0 (TOO CLOSE)",
+   "reason": "There are no stable modes for m3 and m4, this model also does not account for damping or the inhomogeneities of gas temperature throughout the combustor so I suggest only making m1 m2 a hard rule and just using m3 m4 as informative data points.",
+   "fingerprint": "5b95056d",
+   "version": ""
+  },
+  {
+   "type": "link",
+   "id": "20261216-024501-0c40",
+   "script": "mine/rde_sizing",
+   "date": "2026-12-15",
+   "name": "Mark",
+   "item": "cell",
+   "label": "Detonation cell size",
+   "source": "rde/rde_cell_size",
+   "source_item": "lam_hi",
+   "at": "211000"
+  },
+  {
+   "type": "accept",
+   "id": "20261216-024648-bbb5",
+   "script": "rde/rde_acoustics",
+   "date": "2026-12-15",
+   "name": "Mark",
+   "item": "ok_4",
+   "check": "Clear of resonance, m = 4",
+   "value": "0 (TOO CLOSE)",
+   "reason": "There are no stable modes for m3 and m4, this model also does not account for damping or the inhomogeneities of gas temperature throughout the combustor so I suggest only making m1 m2 a hard rule and just using m3 m4 as informative data points.",
+   "fingerprint": "5b95056d",
+   "version": ""
+  }
+ ]
+}
