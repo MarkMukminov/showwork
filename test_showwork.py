@@ -406,6 +406,15 @@ class Website(Folder):
         with self.assertRaisesRegex(ValueError, "in a loop"):
             self.load("one")
 
+    def test_diagram(self):
+        short, full = showwork_site.diagram(), showwork_site.diagram(True)
+        self.assertIn('class="band"', short)
+        self.assertLessEqual(short.count('class="dbox '), full.count('class="dbox '))
+        ids = set(re.findall(r'data-id="(d\d+)"', full))
+        ends = re.findall(r'data-[ab]="(d\d+)"', full)
+        self.assertTrue(ends)
+        self.assertLessEqual(set(ends), ids)  # each arrow joins two boxes
+
     def test_sweep_points(self):
         sheet = showwork_site.load(BURN)
         v, out = sheet.all_inputs()[0], [s for s in sheet.steps if s.equation][-1]

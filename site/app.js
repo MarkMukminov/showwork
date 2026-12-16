@@ -107,9 +107,11 @@ function route() {
     a.classList.toggle('on', a.dataset.page === (page === 'script' ? 'home' : page));
   if (dialog.open) dialog.close();
   document.body.classList.toggle('onmap', page === 'map');
+  document.body.classList.toggle('ondiagram', page === 'diagram');
   try {
     if (page === 'script') showScript(path.slice(3));
     else if (page === 'map') { view.innerHTML = site.chain_map(); fitMap(); }
+    else if (page === 'diagram') view.innerHTML = site.diagram(everyStep);
     else if (page === 'checks') view.innerHTML = site.checks_page();
     else if (page === 'import' || page === 'add') showImport();
     else if (page === 'ai') showGuide();
@@ -132,6 +134,45 @@ function route() {
   scrollTo(0, 0);
   document.body.dataset.ready = page;
 }
+
+// The diagram: click a box to light each value before and after it.
+let everyStep = false;
+function lightChain(box) {
+  const all = view.querySelector('.diagram');
+  const again = box && box.classList.contains('picked');
+  for (const e of all.querySelectorAll('.lit,.picked')) e.classList.remove('lit', 'picked');
+  all.classList.toggle('focus', !!box && !again);
+  if (!box || again) return;
+  box.classList.add('picked');
+  const edges = [...all.querySelectorAll('path[data-a]')].map(p => [p.dataset.a, p.dataset.b, p]);
+  for (const b of all.querySelectorAll('.dbox[data-from]'))  // across two bands
+    edges.push([b.dataset.from, b.dataset.id, null]);
+  const lit = new Set([box.dataset.id]);
+  for (const [from, to] of [[0, 1], [1, 0]]) {  // forward, then back
+    const seen = [box.dataset.id];
+    while (seen.length) {
+      const id = seen.pop();
+      for (const e of edges) if (e[from] === id) {
+        e[2]?.classList.add('lit');
+        if (!lit.has(e[to])) { lit.add(e[to]); seen.push(e[to]); }
+      }
+    }
+  }
+  for (const b of all.querySelectorAll('.dbox[data-id]'))
+    if (lit.has(b.dataset.id)) b.classList.add('lit');
+}
+addEventListener('click', e => {
+  if (pageName() !== 'diagram' || e.target.closest('a,label,input,nav,dialog')) return;
+  if (view.querySelector('.diagram')) lightChain(e.target.closest('.dbox[data-id]'));
+});
+addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('.dbox[data-id]')) lightChain(e.target);
+});
+addEventListener('change', e => {
+  if (!e.target.matches('[data-every-step]')) return;
+  everyStep = e.target.checked;
+  view.innerHTML = site.diagram(everyStep);
+});
 
 // The whole map in one window: scale it to the space below the title.
 function fitMap() {

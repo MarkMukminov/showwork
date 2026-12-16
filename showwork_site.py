@@ -5,6 +5,7 @@ Everything here is fixed code. No AI runs on the website.
 import json
 import math
 import posixpath
+import re
 import secrets
 from datetime import datetime, timezone
 from pathlib import Path
@@ -261,6 +262,200 @@ def chain_map(practice=False):
             "another. A red box has a failed check.</p>"
             '<p><button class="button" data-link-map>Link two scripts…</button></p>'
             f"</header>{drawing}{broken}")
+
+
+# ---------------------------------------------------------------- diagram
+
+def diagram(show_all=False, practice=False):
+    """What feeds what, value by value: one band for each script.
+
+    The short view shows the starting values, the answers and the checks. An
+    arrow goes past the steps between them. show_all shows each step.
+    """
+    found = load_all(practice)
+    run = new_run()
+    sheets = {sid: s for sid, s, _ in found if s and not run.status_of(sid)}
+    wanted = [v for s in sheets.values() for v in s.inputs if v.link]
+    needed = {v.link for v in wanted}  # other pages take these, so they show
+
+    order = {}
+
+    def depth_of(sid):
+        if sid not in order:
+            order[sid] = 0  # a loop cannot happen, the runner stops it
+            order[sid] = 1 + max((depth_of(v.link.sheet.id) for v in sheets[sid].inputs
+                                  if v.link and v.link.sheet.id in sheets), default=-1)
+        return order[sid]
+
+    wide, tall, gap_x, gap_y = 178, 66, 46, 10
+    name = {}  # value -> id in the page, the same across bands
+
+    def ident(v):
+        return name.setdefault(v, f"d{len(name)}")
+
+    def number(v):
+        if v.checks and v.limit:
+            return "met" if v.limit[2] else "NOT met"
+        return f"{v.number_text} {v.unit_text}".strip()
+
+    bands = []
+    for sid in sorted(sheets, key=lambda s: (depth_of(s), s)):
+        sheet = sheets[sid]
+        steps = [v for v in sheet.values if v.equation or v.code]
+        answers = set(sheet.answers)
+        shown = {v for v in steps if show_all or v in answers or v.checks or v in needed}
+        shown |= {v for v in sheet.inputs
+                  if v.link or v in needed or v.group == "judgment" or v.source}
+
+        def feeding(v, seen):
+            """The nearest shown values that lead to v."""
+            out = []
+            for u in page.unique(v.uses.values()):
+                if u in shown:
+                    out.append(u)
+                elif u not in seen:
+                    seen.add(u)
+                    out += feeding(u, seen)
+            return out
+
+        feeds = {v: page.unique(feeding(v, set())) for v in shown}
+        users = {v: [w for w in shown if v in feeds[w]] for v in shown}
+        # An input that nothing shown uses says nothing here.
+        nodes = [v for v in sheet.values
+                 if v in shown and (users[v] or feeds[v] or v in needed)]
+
+        # Boxes that differ only by a number in the label become one box. So do
+        # many plain inputs that feed the same boxes.
+        def title_of(v):
+            return v.checks[0].label if v.checks else v.label
+
+        merged, groups = {}, {}
+        if not show_all:
+            for by_label in (True, False):
+                alike = {}
+                for v in nodes:
+                    if v.link or v in needed or v in merged or v in groups:
+                        continue
+                    if by_label:
+                        same = (bool(v.equation or v.code),
+                                re.sub(r"[#\d.]+", "", title_of(v)))
+                    elif v.equation or v.code:
+                        continue
+                    else:
+                        same = tuple(ident(w) for w in users[v])
+                    alike.setdefault(same, []).append(v)
+                for group in alike.values():
+                    if len(group) >= (3 if by_label else 4):
+                        groups[group[0]] = group
+                        merged.update((v, group[0]) for v in group[1:])
+        nodes = [v for v in nodes if v not in merged]
+        for first, group in groups.items():
+            feeds[first] = [u for v in group for u in feeds[v]]
+            users[first] = [w for v in group for w in users[v]]
+        for v in nodes:
+            feeds[v] = [u for u in page.unique(merged.get(u, u) for u in feeds[v])
+                        if u is not v]
+            users[v] = [w for w in page.unique(merged.get(w, w) for w in users[v])
+                        if w is not v]
+
+        depth = {}
+
+        def level(v):
+            if v not in depth:
+                depth[v] = 1 + max((level(u) for u in feeds[v]), default=-1)
+            return depth[v]
+
+        for v in nodes:
+            level(v)
+        for v in nodes:  # put a starting value next to the first box that needs it
+            if not feeds[v] and users[v]:
+                depth[v] = max(0, min(depth[u] for u in users[v]) - 1)
+        columns = [[v for v in nodes if depth[v] == d]
+                   for d in range(max(depth.values(), default=-1) + 1)]
+        spot = {}
+
+        def place(column, index):
+            for row, v in enumerate(column):
+                spot[v] = (index * (wide + gap_x), row * (tall + gap_y))
+
+        for i, column in enumerate(columns):
+            place(column, i)
+        for way in (1, -1, 1):  # order each column by its neighbors
+            for i, column in list(enumerate(columns))[::way]:
+                def middle(v):
+                    near = feeds[v] if way == 1 else users[v]
+                    return (sum(spot[n][1] for n in near) / len(near) if near
+                            else spot[v][1])
+                column.sort(key=middle)
+                place(column, i)
+        if not nodes:
+            continue
+
+        lines, boxes = [], []
+        for v in nodes:
+            for u in feeds[v]:
+                x1, y1 = spot[u][0] + wide, spot[u][1] + tall / 2
+                x2, y2 = spot[v][0], spot[v][1] + tall / 2
+                bend = gap_x / 2
+                lines.append(
+                    f'<path data-a="{ident(u)}" data-b="{ident(v)}" d="M{x1},{y1} '
+                    f'C{x1 + bend},{y1} {x1 + bend},{y2} {x1 + gap_x},{y2} L{x2},{y2}" '
+                    'marker-end="url(#tip)"/>')
+        for v in nodes:
+            x, y = spot[v]
+            label, words = v.label, number(v)
+            tip = f"{v.label} ({page.origin(v)})"
+            if v in groups:
+                group = groups[v]
+                tip = ", ".join(f"{u.label}: {number(u)}" for u in group)
+                if v.checks:
+                    bad = sum(any(not c.ok for c in u.checks) for u in group)
+                    kind = "rule fail" if bad else "rule"
+                    label = f"{len(group)} checks: {re.sub(r'[#0-9.]+', '', title_of(v)).strip(' ,')}"
+                    words = f"✗ {bad} failed" if bad else "✓ all met"
+                else:
+                    label = f"{len(group)} values like “{v.label}”"
+                    words = f"{number(v)} …"
+                    kind = ("calc" if v.equation or v.code else
+                            "sourced" if all(u.source for u in group) else "choice")
+            elif v.link:
+                kind = "borrowed"
+                tip = f"{v.label}: from {v.link.sheet.title}"
+            elif v.checks:
+                failed = any(not c.ok for c in v.checks)
+                kind = "rule fail" if failed else "rule"
+                label = v.checks[0].label
+                words = ("✗ " if failed else "✓ ") + words
+            elif v.equation or v.code:
+                kind = "calc answer" if v in answers else "calc"
+            else:
+                kind = "sourced" if v.source else "choice"
+            more = f' data-from="{ident(v.link)}"' if v.link else ""
+            boxes.append(
+                f'<div class="dbox {kind}" data-id="{ident(v)}"{more} tabindex="0" '
+                f'data-tip="{page.esc(tip)}" style="left:{x}px;top:{y}px;'
+                f'width:{wide}px;height:{tall}px"><small>{page.esc(label)}</small>'
+                f'<b>{page.esc(words)}</b></div>')
+        width = max(x for x, _ in spot.values()) + wide
+        height = max(y for _, y in spot.values()) + tall
+        bands.append(
+            f'<section class="band"><h2><a href="#/s/{page.esc(sid)}">'
+            f'{page.esc(sheet.title)}</a></h2><div class="scroll"><div class="map" '
+            f'style="width:{width}px;height:{height}px"><svg width="{width}" '
+            f'height="{height}">{"".join(lines)}</svg>{"".join(boxes)}</div></div></section>')
+
+    checked = " checked" if show_all else ""
+    keys = "".join(f'<span><i class="dbox {kind}"></i>{words}</span>' for kind, words in (
+        ("choice", "Team choice"), ("sourced", "From a source"), ("borrowed", "From a page above"),
+        ("calc", "Computed"), ("calc answer", "Answer"), ("rule", "Check"), ("rule fail", "Failed check")))
+    head = ('<header><h1>Diagram</h1><p class="sub">What feeds what. Read each band '
+            'from left to right. Click a box to light everything before and after it.</p>'
+            f'<label class="check-line"><input type="checkbox" data-every-step{checked}> '
+            f'Show every step</label><p class="dkeys">{keys}</p></header>')
+    marker = ('<svg width="0" height="0" style="position:absolute"><marker id="tip" '
+              'viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" '
+              'orient="auto"><path d="M0,0 L8,4 L0,8 z"/></marker></svg>')
+    return f'<div class="diagram">{head}{marker}{"".join(bands)}</div>'
 
 
 PRACTICE_BAR = (
