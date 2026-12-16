@@ -505,7 +505,8 @@ pre.code.wrap{white-space:pre-wrap}
 .sweep-row .unit{width:64px;color:#888;font-size:13px}
 .sweep-row button{border:0;background:none;color:#999}
 .check-line{font-size:13.5px;color:#555}
-.check-line select{margin-left:4px}
+.check-line select,.check-line input{margin-left:4px}
+.check-line input{width:80px}
 .check-line[hidden]{display:none}
 .chart{margin-top:22px;position:relative}
 .chart h3{font-size:14px;margin:0 0 4px}

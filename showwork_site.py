@@ -606,11 +606,12 @@ def me_page():
 
 # ---------------------------------------------------------------- sweeps
 
-def sweep(script_id, trial, request, points=41):
+def sweep(script_id, trial, request):
     """One answer across a range of one or more inputs. Returns JSON.
 
     request: {"output": symbol, "shape": "" | "together" | "surface",
-              "ranges": [{"ref": ..., "low": ..., "high": ...}]}
+              "ranges": [{"ref": ..., "low": ..., "high": ...}],
+              "points": how fine each line is, or None for the usual number}
     "" draws one chart for each input. The two others use the first two inputs.
     """
     sheet = load(script_id, json.loads(trial))
@@ -622,6 +623,14 @@ def sweep(script_id, trial, request, points=41):
               for r in ask["ranges"]]
     if not ranges:
         raise ValueError("Pick at least one input.")
+    shape = ask.get("shape", "") if len(ranges) >= 2 else ""
+    points = ask.get("points")
+    most = 101 if shape == "surface" else 2001  # a surface has points x points
+    if points is None:
+        points = 25 if shape == "surface" else 41
+    elif points != int(points) or not 2 <= points <= most:
+        raise ValueError(f"Points must be a whole number from 2 to {most}.")
+    points = int(points)
     for v, low, high in ranges:
         if not low < high:
             raise ValueError(f"{v.label}: the low end must be below the high end.")
@@ -656,13 +665,12 @@ def sweep(script_id, trial, request, points=41):
                 "y_now": out.shown, "series": series}
 
     charts = []
-    shape = ask.get("shape", "")
-    if shape and len(ranges) >= 2:
+    if shape:
         (a, low, high), (b, low2, high2) = ranges[:2]
         if a is b:
             raise ValueError("Pick two different inputs.")
-    if shape == "surface" and len(ranges) >= 2:
-        xs, ys = spaced(low, high, 25), spaced(low2, high2, 25)
+    if shape == "surface":
+        xs, ys = spaced(low, high, points), spaced(low2, high2, points)
         charts.append({
             "kind": "surface", "x": xs, "y": ys,
             "z": [curve(a, xs, {b: y * parse_unit(b.unit)[0]}) for y in ys],
@@ -670,7 +678,7 @@ def sweep(script_id, trial, request, points=41):
             "x_label": a.label, "x_unit": a.unit_text,
             "y_label": b.label, "y_unit": b.unit_text,
             "z_label": out.label, "z_unit": out.unit_text})
-    elif shape == "together" and len(ranges) >= 2:
+    elif shape == "together":
         xs = spaced(low, high, points)
         series = []
         for k in spaced(low2, high2, 4):

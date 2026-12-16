@@ -839,6 +839,7 @@ function readSweep() {
   return {
     output: box.querySelector('select[name=output]').value,
     shape: rows(box) < 2 ? '' : box.querySelector('select[name=shape]').value,
+    points: number(box.querySelector('input[name=points]')),
     ranges: [...box.querySelectorAll('.sweep-row')].map(r => ({
       ref: r.querySelector('select').value,
       low: number(r.querySelector('.low')),
@@ -854,6 +855,7 @@ function restoreSweep(was) {
   box.querySelector('.sweep-rows').innerHTML = '';
   for (const r of was.ranges) addRange(r.ref, r.low, r.high);
   box.querySelector('select[name=output]').value = was.output;
+  box.querySelector('input[name=points]').value = was.points ?? '';
   if (was.shape) box.querySelector('select[name=shape]').value = was.shape;
   if (was.drawn) runSweep();
 }

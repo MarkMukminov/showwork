@@ -406,6 +406,19 @@ class Website(Folder):
         with self.assertRaisesRegex(ValueError, "in a loop"):
             self.load("one")
 
+    def test_sweep_points(self):
+        sheet = showwork_site.load(BURN)
+        v, out = sheet.all_inputs()[0], [s for s in sheet.steps if s.equation][-1]
+        ask = {"output": out.symbol, "ranges": [{"ref": v.ref, "low": 1, "high": 2}]}
+        def count(**more):
+            found = showwork_site.sweep(BURN, "{}", json.dumps(dict(ask, **more)))
+            return len(json.loads(found)["charts"][0]["x"])
+        self.assertEqual(count(), 41)
+        self.assertEqual(count(points=301), 301)
+        for bad in (1, 2.5, 5000):
+            with self.assertRaisesRegex(ValueError, "Points"):
+                count(points=bad)
+
     def test_sweep(self):
         ask = {"output": "m_burn",
                "ranges": [{"ref": f"{BURN}:t_burn", "low": 1, "high": 3}]}
