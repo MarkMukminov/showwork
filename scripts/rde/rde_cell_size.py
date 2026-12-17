@@ -168,7 +168,7 @@ def ipa_mix(phi):
 ap = argparse.ArgumentParser()
 ap.add_argument("--mech", default=str(MECH))
 ap.add_argument("--P", type=float, help="initial pressure, bar")
-ap.add_argument("--T", type=float, default=230.0, help="initial temperature, K")
+ap.add_argument("--T", type=float, default=295.0, help="initial temperature, K")
 ap.add_argument("--phi", type=float, default=1.3)
 args = ap.parse_known_args()[0]
 gas = load_gas(args.mech)
@@ -221,7 +221,7 @@ def solved(symbol, number, unit, label, why, function, **uses):
     return v
 
 
-P1 = sheet.input("P1", args.P or 12, "bar", "Initial pressure",
+P1 = sheet.input("P1", args.P or 10.93, "bar", "Initial pressure",
                  why="First-pass average chamber pressure.", trivial=False)
 T1 = sheet.input("T1", args.T, "K", "Initial temperature",
                  why="Team choice. IPA is liquid here, so the gas model is ideal.",

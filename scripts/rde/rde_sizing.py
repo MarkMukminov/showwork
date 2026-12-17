@@ -205,8 +205,8 @@ k_D = sheet.input("k_D", 0.8, "-", "Wave speed factor",
                       "range is 0.80 to 0.95 in the bounds.",
                   bounds=(0.80, 0.95))
 
-cell = sheet.input("cell", 0.2716, "mm", "Detonation cell size",
-                   why="From rde_cell_size at 10.92 bar (run of 2026-12-16). The "
+cell = sheet.input("cell", 0.2715, "mm", "Detonation cell size",
+                   why="From rde_cell_size at 10.93 bar (run of 2026-12-16). The "
                        "model flags a warning: it is 74% below the Ng 2007 "
                        "value of 1.038 mm, so treat it as a lower bound. "
                        "Rerun it when P1 changes.")
