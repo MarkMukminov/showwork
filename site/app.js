@@ -188,6 +188,7 @@ function showDiagram() {
   for (const b of world.querySelectorAll('.dbox[data-id]'))
     b.dataset.text = (b.textContent + ' ' + (b.dataset.tip || '')).toLowerCase();
   sizeDiagram();
+  arrangeDiagram();
   if (!dview) fitDiagram();
   else placeDiagram();
   searchDiagram(false);
@@ -199,6 +200,45 @@ function sizeDiagram() {
   box.style.height = `${Math.max(320, innerHeight - (box.getBoundingClientRect().top + scrollY) - 16)}px`;
 }
 addEventListener('resize', sizeDiagram);
+
+// Pack the bands side by side in rows, not one under another, so the canvas
+// fills a wide window. Try several row widths and keep the one that can be
+// shown the largest.
+function arrangeDiagram() {
+  const box = view.querySelector('.dview'), world = view.querySelector('.dworld');
+  const bands = [...world.querySelectorAll('.band')];
+  if (!bands.length) return;
+  const size = bands.map(b => [b.offsetWidth, b.offsetHeight]);
+  const gap = 28;
+  const pack = (order, limit) => {
+    const at = new Map();
+    let x = 0, y = 0, row = 0, wide = 0;
+    for (const i of order) {
+      const [w, h] = size[i];
+      if (x > 0 && x + w > limit) { x = 0; y += row + gap; row = 0; }
+      at.set(i, [x, y]);
+      x += w + gap; row = Math.max(row, h); wide = Math.max(wide, x - gap);
+    }
+    return { at, wide, tall: y + row };
+  };
+  const inOrder = bands.map((_, i) => i);
+  const tallFirst = [...inOrder].sort((a, b) => size[b][1] - size[a][1]);
+  const total = size.reduce((n, [w]) => n + w + gap, 0), most = Math.max(...size.map(z => z[0]));
+  let best = null;
+  for (const order of [inOrder, tallFirst])
+    for (let f = 0; f <= 24; f++) {
+      const t = pack(order, most + (total - most) * f / 24);
+      const k = Math.min(box.clientWidth / t.wide, box.clientHeight / t.tall);
+      if (!best || k > best.k + 1e-9) best = { ...t, k };
+    }
+  bands.forEach((b, i) => {
+    b.style.left = `${best.at.get(i)[0]}px`;
+    b.style.top = `${best.at.get(i)[1]}px`;
+  });
+  world.style.width = `${best.wide}px`;
+  world.style.height = `${best.tall}px`;
+  world.classList.add('packed');
+}
 
 function placeDiagram() {
   const world = view.querySelector('.dworld');
@@ -220,7 +260,6 @@ function fitDiagram(only) {
   const pad = 24;
   const k = Math.min(Math.max(Math.min((box.clientWidth - 2 * pad) / w, (box.clientHeight - 2 * pad) / h, only?.length ? 1 : 1.5), DZOOM[0]), DZOOM[1]);
   dview = { k, x: (box.clientWidth - w * k) / 2 - x * k, y: (box.clientHeight - h * k) / 2 - y * k };
-  if (!only?.length) { dview.x = Math.max(pad, dview.x); dview.y = pad; }
   placeDiagram();
 }
 
