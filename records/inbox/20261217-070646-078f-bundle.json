@@ -1,0 +1,370 @@
+{
+ "type": "bundle",
+ "records": [
+  {
+   "type": "accept",
+   "id": "20261217-065157-7a4c",
+   "script": "rde/rde_holes",
+   "date": "2026-12-16",
+   "name": "Mark",
+   "item": "d_fuel",
+   "check": "IPA drill: at least 20 thou",
+   "value": "16 thou (drill #78)",
+   "reason": "Uhhhh, Wire EDM?",
+   "fingerprint": "f46279fa",
+   "version": "20261215-171633-2644"
+  },
+  {
+   "type": "version",
+   "id": "20261217-065717-de5b",
+   "script": "rde/rde_sizing",
+   "date": "2026-12-16",
+   "name": "Mark",
+   "reason": "acoustic",
+   "values": {
+    "w": {
+     "value": 2.2098,
+     "was": 19.05
+    },
+    "D_i": {
+     "value": 87.7062,
+     "was": 50.8
+    },
+    "k_D": {
+     "value": 0.8,
+     "was": 0.875
+    },
+    "L_c": {
+     "value": 75,
+     "was": 74.93
+    }
+   },
+   "changes": [
+    [
+     "Chamber length",
+     "74.93 mm (2.95 in)",
+     "75 mm"
+    ]
+   ],
+   "archive": {
+    "version": 6,
+    "signoffs": [],
+    "accepted": [],
+    "inputs": [
+     [
+      "Thrust target",
+      "1 kN"
+     ],
+     [
+      "Standard gravity",
+      "9.80665 m/s²"
+     ],
+     [
+      "Equivalence ratio",
+      "1.3"
+     ],
+     [
+      "Moles of N2O for 1 mole of fuel at phi = 1",
+      "9"
+     ],
+     [
+      "Molar mass of N2O",
+      "44.0128 g/mol"
+     ],
+     [
+      "Molar mass of isopropanol",
+      "60.095 g/mol"
+     ],
+     [
+      "Average chamber pressure",
+      "15 bar"
+     ],
+     [
+      "Injector stiffness",
+      "0.2"
+     ],
+     [
+      "Characteristic velocity",
+      "1411.5 m/s"
+     ],
+     [
+      "Vacuum impulse per mass, sonic exit",
+      "1754.4 m/s"
+     ],
+     [
+      "Air pressure at the test stand",
+      "1.01325 bar"
+     ],
+     [
+      "Ideal detonation speed",
+      "2305.3 m/s"
+     ],
+     [
+      "Wave speed factor",
+      "0.8"
+     ],
+     [
+      "Detonation cell size",
+      "0.2193 mm (0.008634 in)"
+     ],
+     [
+      "Cells that the gap must hold",
+      "2.4"
+     ],
+     [
+      "Cells that the chamber length must hold",
+      "24"
+     ],
+     [
+      "Annulus gap",
+      "2.2098 mm (0.087 in)"
+     ],
+     [
+      "Annulus area over throat area",
+      "1.1"
+     ],
+     [
+      "Center body outer diameter",
+      "123.8504 mm (4.876 in)"
+     ],
+     [
+      "Chamber length",
+      "74.93 mm (2.95 in)"
+     ]
+    ],
+    "answers": [
+     [
+      "Specific impulse",
+      "169.2 s",
+      true
+     ],
+     [
+      "Total mass flow",
+      "0.6028 kg/s",
+      true
+     ],
+     [
+      "Isopropanol flow",
+      "0.09929 kg/s",
+      true
+     ],
+     [
+      "N2O flow",
+      "0.5035 kg/s",
+      true
+     ],
+     [
+      "Feed pressure before the injector",
+      "18 bar",
+      true
+     ],
+     [
+      "Expected wave speed",
+      "1844 m/s",
+      true
+     ],
+     [
+      "Cells across the gap",
+      "10.08",
+      true
+     ],
+     [
+      "Outer part inner diameter",
+      "128.3 mm (5.05 in)",
+      true
+     ],
+     [
+      "Throat gap",
+      "1.432 mm (0.05639 in)",
+      true
+     ],
+     [
+      "Annulus volume",
+      "6.557e-5 m³",
+      true
+     ]
+    ]
+   }
+  },
+  {
+   "type": "version",
+   "id": "20261217-065733-a449",
+   "script": "rde/rde_cell_size",
+   "date": "2026-12-16",
+   "name": "Mark",
+   "reason": "",
+   "values": {
+    "T1": {
+     "value": 295,
+     "was": 230
+    },
+    "P1": {
+     "value": 10.93,
+     "was": 12
+    }
+   },
+   "changes": [
+    [
+     "Initial pressure",
+     "15 bar",
+     "10.93 bar"
+    ]
+   ],
+   "archive": {
+    "version": 3,
+    "signoffs": [],
+    "accepted": [],
+    "inputs": [
+     [
+      "Initial pressure",
+      "15 bar"
+     ],
+     [
+      "Initial temperature",
+      "295 K"
+     ],
+     [
+      "Equivalence ratio",
+      "1.3"
+     ],
+     [
+      "Temperature of the cell tests",
+      "295 K"
+     ],
+     [
+      "Pressure, test 26",
+      "100.0 kPa"
+     ],
+     [
+      "Smallest cell, test 26",
+      "7 mm"
+     ],
+     [
+      "Largest cell, test 26",
+      "10 mm"
+     ],
+     [
+      "Pressure, test 27",
+      "100.0 kPa"
+     ],
+     [
+      "Smallest cell, test 27",
+      "15 mm"
+     ],
+     [
+      "Largest cell, test 27",
+      "30 mm"
+     ],
+     [
+      "Pressure, test 76",
+      "57.2 kPa"
+     ],
+     [
+      "Smallest cell, test 76",
+      "3.5 mm"
+     ],
+     [
+      "Largest cell, test 76",
+      "8 mm"
+     ],
+     [
+      "Pressure, test 77",
+      "62.2 kPa"
+     ],
+     [
+      "Smallest cell, test 77",
+      "7.5 mm"
+     ],
+     [
+      "Largest cell, test 77",
+      "14.5 mm"
+     ],
+     [
+      "Pressure, test 78",
+      "72.2 kPa"
+     ],
+     [
+      "Smallest cell, test 78",
+      "10 mm"
+     ],
+     [
+      "Largest cell, test 78",
+      "19 mm"
+     ],
+     [
+      "Pressure, test 79",
+      "77.2 kPa"
+     ],
+     [
+      "Smallest cell, test 79",
+      "13.5 mm"
+     ],
+     [
+      "Largest cell, test 79",
+      "20 mm"
+     ],
+     [
+      "Ng coefficient a0",
+      "30.465860763763"
+     ],
+     [
+      "Ng coefficient a1",
+      "89.55438805808153"
+     ],
+     [
+      "Ng coefficient a2",
+      "-130.792822369483"
+     ],
+     [
+      "Ng coefficient a3",
+      "42.02450507117405"
+     ],
+     [
+      "Ng coefficient b1",
+      "-0.0292912838385"
+     ],
+     [
+      "Ng coefficient b2",
+      "1.02632507306471e-05"
+     ],
+     [
+      "Ng coefficient b3",
+      "-1.031921244571857e-09"
+     ]
+    ],
+    "answers": [
+     [
+      "CJ wave speed",
+      "2305 m/s",
+      true
+     ],
+     [
+      "Induction length",
+      "0.0273 mm",
+      true
+     ],
+     [
+      "Cell width",
+      "0.2193 mm",
+      true
+     ],
+     [
+      "Cell width, low end",
+      "0.1898 mm",
+      true
+     ],
+     [
+      "Cell width, high end",
+      "0.5371 mm",
+      true
+     ],
+     [
+      "Cell width, Ng 2007",
+      "0.8495 mm",
+      true
+     ]
+    ]
+   }
+  }
+ ]
+}
