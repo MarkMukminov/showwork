@@ -1,0 +1,10 @@
+{
+ "type": "comment",
+ "id": "20261217-033507-ee3e",
+ "script": "rde/rde_cell_size",
+ "date": "2026-12-16",
+ "name": "Mark",
+ "item": "P1",
+ "kind": "sus",
+ "text": "Pegasus ran at 6 bar, may want to lower this but results in changing requirements for the other parameters to maintain fill height"
+}
