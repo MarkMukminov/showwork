@@ -449,13 +449,20 @@ def diagram(show_all=False, practice=False):
         ("choice", "Team choice"), ("sourced", "From a source"), ("borrowed", "From a page above"),
         ("calc", "Computed"), ("calc answer", "Answer"), ("rule", "Check"), ("rule fail", "Failed check")))
     head = ('<header><h1>Diagram</h1><p class="sub">What feeds what. Read each band '
-            'from left to right. Click a box to light everything before and after it.</p>'
+            'from left to right. Click a box to light everything before and after it. '
+            'Scroll to zoom, drag to move.</p>'
+            '<div class="dtools"><input type="search" data-dsearch placeholder="Search the boxes…" '
+            'aria-label="Search the boxes"><span class="dcount" data-dcount></span>'
+            '<button class="small" data-dzoom="in" aria-label="Zoom in">+</button>'
+            '<button class="small" data-dzoom="out" aria-label="Zoom out">−</button>'
+            '<button class="small" data-dzoom="fit">Fit</button>'
             f'<label class="check-line"><input type="checkbox" data-every-step{checked}> '
-            f'Show every step</label><p class="dkeys">{keys}</p></header>')
+            f'Show every step</label></div><p class="dkeys">{keys}</p></header>')
     marker = ('<svg width="0" height="0" style="position:absolute"><marker id="tip" '
               'viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" '
               'orient="auto"><path d="M0,0 L8,4 L0,8 z"/></marker></svg>')
-    return f'<div class="diagram">{head}{marker}{"".join(bands)}</div>'
+    return (f'<div class="diagram">{head}{marker}<div class="dview" tabindex="0">'
+            f'<div class="dworld">{"".join(bands)}</div></div></div>')
 
 
 PRACTICE_BAR = (

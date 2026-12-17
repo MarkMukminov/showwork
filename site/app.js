@@ -111,7 +111,7 @@ function route() {
   try {
     if (page === 'script') showScript(path.slice(3));
     else if (page === 'map') { view.innerHTML = site.chain_map(); fitMap(); }
-    else if (page === 'diagram') view.innerHTML = site.diagram(everyStep);
+    else if (page === 'diagram') { dview = null; showDiagram(); }
     else if (page === 'checks') view.innerHTML = site.checks_page();
     else if (page === 'import' || page === 'add') showImport();
     else if (page === 'ai') showGuide();
@@ -171,8 +171,151 @@ addEventListener('keydown', e => {
 addEventListener('change', e => {
   if (!e.target.matches('[data-every-step]')) return;
   everyStep = e.target.checked;
-  view.innerHTML = site.diagram(everyStep);
+  showDiagram();
 });
+
+// The diagram is one canvas: wheel or pinch to zoom, drag to move, search to
+// turn every box gray except the ones that match.
+let dview = null, dquery = '', dturn = -1;  // dview: {x, y, k}, the canvas position
+const DZOOM = [0.1, 3];
+
+function showDiagram() {
+  view.innerHTML = site.diagram(everyStep);
+  const box = view.querySelector('.dview'), world = view.querySelector('.dworld');
+  if (!box) return;
+  const input = view.querySelector('[data-dsearch]');
+  input.value = dquery;
+  for (const b of world.querySelectorAll('.dbox[data-id]'))
+    b.dataset.text = (b.textContent + ' ' + (b.dataset.tip || '')).toLowerCase();
+  sizeDiagram();
+  if (!dview) fitDiagram();
+  else placeDiagram();
+  searchDiagram(false);
+}
+
+function sizeDiagram() {
+  const box = view.querySelector('.dview');
+  if (!box || pageName() !== 'diagram') return;
+  box.style.height = `${Math.max(320, innerHeight - (box.getBoundingClientRect().top + scrollY) - 16)}px`;
+}
+addEventListener('resize', sizeDiagram);
+
+function placeDiagram() {
+  const world = view.querySelector('.dworld');
+  if (world) world.style.transform = `translate(${dview.x}px,${dview.y}px) scale(${dview.k})`;
+}
+
+// Show the boxes in `only`, or the whole picture, as large as fits.
+function fitDiagram(only) {
+  const box = view.querySelector('.dview'), world = view.querySelector('.dworld');
+  if (!box) return;
+  let x = 0, y = 0, w = world.offsetWidth, h = world.offsetHeight;
+  if (only?.length) {
+    const at = only.map(b => { let l = 0, t = 0, n = b;  // offset from the world
+      for (; n && n !== world; n = n.offsetParent) { l += n.offsetLeft; t += n.offsetTop; }
+      return [l, t, l + b.offsetWidth, t + b.offsetHeight]; });
+    x = Math.min(...at.map(a => a[0])); y = Math.min(...at.map(a => a[1]));
+    w = Math.max(...at.map(a => a[2])) - x; h = Math.max(...at.map(a => a[3])) - y;
+  }
+  const pad = 24;
+  const k = Math.min(Math.max(Math.min((box.clientWidth - 2 * pad) / w, (box.clientHeight - 2 * pad) / h, only?.length ? 1 : 1.5), DZOOM[0]), DZOOM[1]);
+  dview = { k, x: (box.clientWidth - w * k) / 2 - x * k, y: (box.clientHeight - h * k) / 2 - y * k };
+  if (!only?.length) { dview.x = Math.max(pad, dview.x); dview.y = pad; }
+  placeDiagram();
+}
+
+// Zoom by `factor`, keeping the point (cx, cy) of the window where it is.
+function zoomDiagram(factor, cx, cy) {
+  const box = view.querySelector('.dview');
+  if (!box || !dview) return;
+  const k = Math.min(Math.max(dview.k * factor, DZOOM[0]), DZOOM[1]);
+  if (cx === undefined) { cx = box.clientWidth / 2; cy = box.clientHeight / 2; }
+  dview.x = cx - (cx - dview.x) * (k / dview.k);
+  dview.y = cy - (cy - dview.y) * (k / dview.k);
+  dview.k = k;
+  placeDiagram();
+}
+
+function searchDiagram(jump) {
+  const all = view.querySelector('.diagram');
+  if (!all) return;
+  const words = dquery.toLowerCase().split(/\s+/).filter(Boolean);
+  const hits = [];
+  for (const b of all.querySelectorAll('.dbox[data-id]')) {
+    const hit = words.length > 0 && words.every(w => b.dataset.text.includes(w));
+    b.classList.toggle('hit', hit);
+    if (hit) hits.push(b);
+  }
+  all.classList.toggle('searching', words.length > 0);
+  const count = all.querySelector('[data-dcount]');
+  count.textContent = words.length ? `${hits.length} found` : '';
+  if (!jump || !hits.length) return;
+  dturn = jump === 'next' ? (dturn + 1) % hits.length : -1;
+  fitDiagram(jump === 'next' ? [hits[dturn]] : hits);
+}
+
+addEventListener('input', e => {
+  if (!e.target.matches('[data-dsearch]')) return;
+  dquery = e.target.value;
+  dturn = -1;
+  searchDiagram('all');
+});
+addEventListener('keydown', e => {
+  if (!e.target.matches('[data-dsearch]')) return;
+  if (e.key === 'Enter') { e.preventDefault(); searchDiagram('next'); }
+  if (e.key === 'Escape') { e.target.value = dquery = ''; searchDiagram(false); }
+});
+addEventListener('click', e => {
+  const b = e.target.closest('[data-dzoom]');
+  if (!b) return;
+  if (b.dataset.dzoom === 'fit') fitDiagram();
+  else zoomDiagram(b.dataset.dzoom === 'in' ? 1.3 : 1 / 1.3);
+});
+addEventListener('wheel', e => {
+  const box = e.target.closest?.('.dview');
+  if (!box || !dview) return;
+  e.preventDefault();
+  const at = box.getBoundingClientRect();
+  zoomDiagram(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - at.left, e.clientY - at.top);
+}, { passive: false });
+
+const touches = new Map();  // pointer id -> last position
+let moved = 0, pinch = 0;
+addEventListener('pointerdown', e => {
+  const box = e.target.closest?.('.dview');
+  if (!box || !dview || e.target.closest('a')) return;
+  touches.set(e.pointerId, [e.clientX, e.clientY]);
+  moved = 0;
+  pinch = 0;
+  box.classList.add('drag');
+});
+addEventListener('pointermove', e => {
+  if (!touches.has(e.pointerId) || !dview) return;
+  const box = view.querySelector('.dview'), at = box.getBoundingClientRect();
+  const [px, py] = touches.get(e.pointerId);
+  touches.set(e.pointerId, [e.clientX, e.clientY]);
+  if (touches.size === 2) {  // two fingers: zoom around their middle
+    const [a, b] = [...touches.values()];
+    const gap = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinch) zoomDiagram(gap / pinch, (a[0] + b[0]) / 2 - at.left, (a[1] + b[1]) / 2 - at.top);
+    pinch = gap;
+    moved = 99;
+    return;
+  }
+  moved += Math.abs(e.clientX - px) + Math.abs(e.clientY - py);
+  dview.x += e.clientX - px;
+  dview.y += e.clientY - py;
+  placeDiagram();
+});
+for (const type of ['pointerup', 'pointercancel'])
+  addEventListener(type, e => {
+    touches.delete(e.pointerId);
+    pinch = 0;
+    if (!touches.size) view.querySelector('.dview')?.classList.remove('drag');
+  });
+addEventListener('click', e => {  // a drag is not a click on the box under it
+  if (moved > 5 && e.target.closest?.('.dview')) { e.stopPropagation(); e.preventDefault(); moved = 0; }
+}, true);
 
 // The whole map in one window: scale it to the space below the title.
 function fitMap() {

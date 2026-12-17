@@ -764,8 +764,23 @@ details.step.bad>summary .val,.mbox.out.bad b,.mbox.out .old{color:#c0261c}
 details.step.bad>summary{background:#fdf1f0}
 
 /* diagram */
-body.ondiagram main{max-width:none}
-.band{margin-top:34px}
+body.ondiagram main{max-width:none;padding-top:18px}
+body.ondiagram header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+body.ondiagram header h1,body.ondiagram header p{margin:0}
+.dview{position:relative;overflow:hidden;margin-top:10px;border:1px solid #e4e4e4;border-radius:8px;
+  background:#fafafa;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.dview.drag{cursor:grabbing}
+.dview:focus{outline:none}
+.dworld{position:absolute;left:0;top:0;transform-origin:0 0;width:max-content;will-change:transform}
+.dworld .scroll{overflow:visible;padding:0}
+.dtools{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;width:100%}
+.dtools input[type=search]{font:inherit;padding:5px 9px;width:230px;max-width:100%;border:1px solid #bbb;border-radius:6px}
+.dtools .small{min-width:32px}
+.dtools .check-line{margin:0 0 0 10px}
+.dcount{font-size:12.5px;color:#666;min-width:60px}
+.band{margin:0 0 34px;padding:0 24px}
+.band:first-child{margin-top:24px}
+.dworld .band h2{min-width:300px}
 .band h2{margin:0 0 12px;font-size:17px;border-bottom:1px solid #e4e4e4;padding-bottom:6px}
 .diagram .map{margin:0}
 .diagram path[data-a]{stroke:#b4b4b4;fill:none}
@@ -783,6 +798,10 @@ body.ondiagram main{max-width:none}
 .dbox.rule{border-color:#3d9a57;background:#e3f3e7;border-radius:20px;padding-left:14px}
 .dbox.rule.fail{border-color:#d2382a;background:#fbe3e0}
 .dbox.picked{box-shadow:0 0 0 3px #f2c230}
+.diagram.searching .dbox:not(.hit){background:#ececec;border-color:#d6d6d6}
+.diagram.searching .dbox:not(.hit) small,.diagram.searching .dbox:not(.hit) b{color:#b0b0b0}
+.diagram.searching path[data-a]{opacity:.35}
+.diagram.searching .dbox.hit{background:#ffe55c;border-color:#d1a300;z-index:1}
 .diagram.focus .dbox[data-id]:not(.lit):not(.picked),.diagram.focus path[data-a]:not(.lit){opacity:.16}
 .diagram.focus path.lit{stroke:#222;stroke-width:1.8}
 .dkeys{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:#555;width:100%}
