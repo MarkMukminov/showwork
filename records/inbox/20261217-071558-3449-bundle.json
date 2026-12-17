@@ -1,0 +1,227 @@
+{
+ "type": "bundle",
+ "records": [
+  {
+   "type": "version",
+   "id": "20261217-071449-eecb",
+   "script": "rde/rde_holes",
+   "date": "2026-12-16",
+   "name": "Mark",
+   "reason": "",
+   "values": {
+    "n_fill": {
+     "value": 5,
+     "was": 12
+    },
+    "wall": {
+     "value": 10,
+     "was": 20
+    }
+   },
+   "changes": [
+    [
+     "IPA hole tilt from straight",
+     "0 deg",
+     "45 deg"
+    ]
+   ],
+   "archive": {
+    "version": 3,
+    "signoffs": [],
+    "accepted": [
+     [
+      "Mark",
+      "IPA drill",
+      "IPA drill: at least 20 thou",
+      "Uhhhh, Wire EDM?",
+      "2026-12-16"
+     ]
+    ],
+    "inputs": [
+     [
+      "Total mass flow",
+      "0.6159 kg/s"
+     ],
+     [
+      "Injector pressure drop",
+      "2.186 bar"
+     ],
+     [
+      "Middle diameter",
+      "126.1 mm (4.963 in)"
+     ],
+     [
+      "Moles of N2O for 1 mole of fuel at phi = 1",
+      "9"
+     ],
+     [
+      "Molar mass of N2O",
+      "44.01 g/mol"
+     ],
+     [
+      "Molar mass of isopropanol",
+      "60.09 g/mol"
+     ],
+     [
+      "Feed pressure before the injector",
+      "13.12 bar"
+     ],
+     [
+      "Average chamber pressure",
+      "10.93 bar"
+     ],
+     [
+      "N2O tank temperature",
+      "292.69 K"
+     ],
+     [
+      "Liquid IPA density",
+      "785 kg/m³"
+     ],
+     [
+      "Discharge coefficient",
+      "0.5"
+     ],
+     [
+      "Smallest wall between holes",
+      "10 thou"
+     ],
+     [
+      "Smallest IPA drill",
+      "16 thou"
+     ],
+     [
+      "N2O hole tilt from straight",
+      "0 deg"
+     ],
+     [
+      "IPA hole tilt from straight",
+      "0 deg"
+     ],
+     [
+      "Thrust target",
+      "1 kN"
+     ],
+     [
+      "Specific impulse",
+      "165.6 s"
+     ],
+     [
+      "Standard gravity",
+      "9.807 m/s²"
+     ],
+     [
+      "Characteristic velocity",
+      "1412 m/s"
+     ],
+     [
+      "Throat area",
+      "7.954e-4 m²"
+     ],
+     [
+      "Expected wave speed",
+      "1844 m/s"
+     ],
+     [
+      "Annulus gap",
+      "2.21 mm (0.087 in)"
+     ],
+     [
+      "Detonation cell size",
+      "0.2715 mm (0.01069 in)"
+     ],
+     [
+      "Cells that the fill height must hold",
+      "5"
+     ]
+    ],
+    "answers": [
+     [
+      "N2O drill",
+      "59.5 thou (drill #53)",
+      true
+     ],
+     [
+      "IPA drill",
+      "16 thou (drill #78)",
+      true
+     ],
+     [
+      "Number of pairs",
+      "92",
+      true
+     ],
+     [
+      "Equivalence ratio",
+      "1.432",
+      true
+     ],
+     [
+      "Space between holes",
+      "46.99 thou",
+      true
+     ],
+     [
+      "Real thrust",
+      "1006 N",
+      true
+     ],
+     [
+      "Real chamber pressure",
+      "10.99 bar",
+      true
+     ],
+     [
+      "Fill height",
+      "1.837 mm (0.07233 in)",
+      true
+     ]
+    ]
+   }
+  },
+  {
+   "type": "reason",
+   "id": "20261217-071515-7987",
+   "script": "rde/rde_holes",
+   "date": "2026-12-16",
+   "name": "Mark",
+   "item": "Cd",
+   "label": "Discharge coefficient",
+   "text": "Educated guess from our past systems. N2O is two-phase at the holes, so no table gives Cd. The team will measure it with a flow test. The N2O inlets are chamfered, which raises Cd. One paper (Waxman et al., AIAA 2013-3636, not filed in sources/) reports about 20% more flow with chamfered or rounded inlets. The IPA inlets have no chamfer, which gives a lower Cd.",
+   "at": "204000"
+  },
+  {
+   "type": "reason",
+   "id": "20261217-071525-b0a7",
+   "script": "rde/rde_holes",
+   "date": "2026-12-16",
+   "name": "Mark",
+   "item": "d_fuel_min",
+   "label": "Smallest IPA drill",
+   "text": "Drill the small hole through a web of 1.5 to 2 mm only, after a counterbore from the manifold side. The hole is then about 5 diameters long, so a 16 thou carbide drill can make it. Test on a coupon first. A smaller hole is too hard to drill.",
+   "at": "803000"
+  },
+  {
+   "type": "reason",
+   "id": "20261217-071539-d5bf",
+   "script": "rde/rde_holes",
+   "date": "2026-12-16",
+   "name": "Mark",
+   "item": "theta_ox",
+   "label": "N2O hole tilt from straight",
+   "text": "A doublet with the N2O straight. N2O carries about 14 times more momentum than the IPA, so the sideways push of a tilted IPA jet turns the spray only about 3 degrees. Straight holes in a flat plate need no fixture.",
+   "at": "120000"
+  },
+  {
+   "type": "reason",
+   "id": "20261217-071549-73ee",
+   "script": "rde/rde_holes",
+   "date": "2026-12-16",
+   "name": "Mark",
+   "item": "theta_fuel",
+   "label": "IPA hole tilt from straight",
+   "text": "The IPA hole is tilted so that it meets the N2O jet. Cut a flat at the entry, square to the hole axis, with an end mill before the drill. Use 0 for a straight hole.",
+   "at": "585999"
+  }
+ ]
+}
