@@ -167,5 +167,7 @@ for i, sep in enumerate(separations, start=1):
     sheet.check(ok, f"Clear of resonance, m = {i}", 1, within=0, unit="-",
                 if_not="A chamber mode is inside the margin of the wave push.")
 
-sheet.results(*compared, *simple)
+# Four answers: how far each push is from its nearest mode. Click one to see
+# the natural and wave frequencies behind it. The simple modes stay in the steps.
+sheet.results(*(v for v in compared if v.symbol.startswith("df_")))
 sheet.show()
