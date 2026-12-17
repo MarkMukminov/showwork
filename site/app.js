@@ -110,7 +110,12 @@ function route() {
   document.body.classList.toggle('onmap', page === 'map');
   document.body.classList.toggle('ondiagram', page === 'diagram');
   try {
-    if (page === 'script') showScript(path.slice(3));
+    if (page === 'script') {
+      const [id, query] = path.slice(3).split('?');  // ?go=v12 opens that value
+      showScript(id);
+      const go = new URLSearchParams(query || '').get('go');
+      if (go) requestAnimationFrame(() => globalThis.go?.(go));
+    }
     else if (page === 'source') {  // the raw hash: the quote can hold & and ?
       view.innerHTML = '';
       import('./source.js').then(m => m.showSource(view, location.hash.slice('#/source/'.length)))

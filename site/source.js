@@ -118,8 +118,9 @@ export async function showSource(into, path) {
   const view = into.firstChild;
   view.querySelector('h1').textContent = name;
   view.querySelector('[data-back]').onclick = e => { e.preventDefault(); history.back(); };
-  if (!/^\w[\w.-]*$/.test(name)) return note(view, 'This is not a file of sources/.');
-  const url = `sources/${name}`;
+  const csv = /^scripts\/[\w-]+\/[\w.-]+\.csv$/.test(name);  // the numbers of a script
+  if (!csv && !/^\w[\w.-]*$/.test(name)) return note(view, 'This is not a file of sources/.');
+  const url = csv ? name : `sources/${name}`;
   view.querySelector('[data-file]').href = url;
   if (quote) view.querySelector('.source-quote').textContent = `“${quote}”`;
   try {

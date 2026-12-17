@@ -6,6 +6,7 @@ import re
 import shutil
 import sys
 import tempfile
+import types
 import unittest
 from xml.etree import ElementTree
 from pathlib import Path
@@ -2036,3 +2037,18 @@ class SourceFiles(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OriginLinks(unittest.TestCase):
+    """A value names the script, table or CSV file that it comes from, and links there."""
+
+    def test_a_linked_value_opens_the_value_in_its_script(self):
+        html = showwork_page.script_link(types.SimpleNamespace(id="a/b", title="Other"), "v3", True)
+        self.assertEqual(html, '<a href="#/s/a/b?go=v3">Other</a>')
+
+    def test_a_csv_value_opens_its_row(self):
+        sheet = types.SimpleNamespace(id="a/b", saved=True, csv={"P1": ("15.0", "bar", "x")})
+        v = types.SimpleNamespace(symbol="P1", saved=True, sheet=sheet)
+        html = showwork_page.csv_link(v, True)
+        self.assertIn('href="#/source/scripts/a/b.csv?q=P1%2C15.0%2Cbar"', html)
+        self.assertIn(">b.csv<", html)

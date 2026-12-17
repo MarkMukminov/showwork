@@ -130,9 +130,51 @@ def origin(v):
     return v.source.short if v.source else v.why or "our choice"
 
 
+def script_link(other_sheet, key, web, words=None):
+    """A link to a value of another script, which opens at that value."""
+    words = esc(words or other_sheet.title)
+    if not web:
+        return words
+    return f'<a href="#/s/{esc(other_sheet.id)}?go={esc(key)}">{words}</a>'
+
+
+def csv_row(v):
+    """The CSV row of a value: the text that the viewer highlights."""
+    text, _, _ = v.sheet.csv[v.symbol]
+    unit = v.sheet.csv[v.symbol][1]
+    return f"{v.symbol},{text},{unit}"
+
+
+def csv_link(v, web, words=None):
+    """A link to the CSV file of a value, at its row. "" if it has none."""
+    if not (v.saved and v.sheet.saved and v.symbol in (v.sheet.csv or {})):
+        return ""
+    name = f"scripts/{v.sheet.id}.csv"
+    words = esc(words or f"{v.sheet.id.split('/')[-1]}.csv")
+    if not web:
+        return words
+    return (f'<a href="#/source/{esc(urllib.parse.quote(name, safe="/"))}'
+            f'?q={urllib.parse.quote(csv_row(v), safe="")}">{words}</a>')
+
+
+def table_link(v, web):
+    """A link to the table of a value, at its row. The words alone if it has no file."""
+    table = v.table
+    row = table.row_of(v.shown if v.equation else v.given)
+    quote = type(table).row_quote(table.rows[row]) if row is not None else ""
+    found = source_open(table.source, quote, web, esc(table.title)) if table.source else ""
+    return found or (f'<a data-go="{v.key}">{esc(table.title)}</a>' if web else esc(table.title))
+
+
 def origin_words(v, sheet, web):
     """origin() as HTML, with the words of the script editable."""
-    if v.equation or v.code or v.link or v.table:
+    if v.link:
+        return "from " + script_link(v.link.sheet, v.link.key, web)
+    if v.table:
+        return "from table " + table_link(v, web)
+    if v.saved and v.sheet.saved and csv_link(v, web):
+        return "from " + csv_link(v, web)
+    if v.equation or v.code:
         return esc(origin(v))
     if v.source:
         return say(sheet, "source", v.source.short, web)
@@ -625,7 +667,7 @@ def code_row(v, sheet, script, web):
     {problems}
     {why_line(sheet, v, web)}
     <p class="note">{esc(note)}
-      {f"Source: {say(sheet, 'csv', csv_from, web)}." if csv_from else ""}
+      {f"Source: {say(sheet, 'csv', csv_from, web)}. File: {csv_link(v, web)}." if csv_from else ""}
       A sweep cannot change it.</p>
     {drawn}
     {raw}
@@ -733,8 +775,7 @@ def input_row(v, sheet, script, web):
     if v.link:
         other = v.link.sheet
         step = f"step {v.link.number}" if v.link.equation else "a starting value"
-        title = (f'<a href="#/s/{esc(other.id)}">{esc(other.title)}</a>'
-                 if web else esc(other.title))
+        title = script_link(other, v.link.key, web)
         evidence = (f"<p><b>From another script:</b> {title}, {step} "
                     f"({esc(v.link.label.lower())}).</p>")
         if v.web_link:
@@ -748,6 +789,8 @@ def input_row(v, sheet, script, web):
         evidence = "<p><b>No outside source.</b> The reason is above.</p>"
     if v.table:
         evidence = lookup(v, web) + evidence
+    if csv_link(v, web):
+        evidence += f"<p><b>CSV file:</b> {csv_link(v, web)}</p>"
 
     bounds = (f"<p><b>Could be</b> {v.bounds[0]} to {v.bounds[1]} "
               f"{esc(unit)}.</p>" if v.bounds else "")

@@ -125,7 +125,7 @@ document.addEventListener('click', e => {
   }
   const el = e.target.closest('[data-go]');
   const inner = e.target.closest('button');  // a button on the line has its own job
-  if (el && !(inner && inner !== el && el.contains(inner))) {
+  if (el && !e.target.closest('a[href]') && !(inner && inner !== el && el.contains(inner))) {
     e.preventDefault();
     go(el.dataset.go);
     return;
