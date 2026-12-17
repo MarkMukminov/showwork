@@ -137,6 +137,22 @@ To practice, download `scripts/tutorial/ebike.py` (or use the links on **Import 
 
 Read the AI result yourself, and compare each quote with its source. `scripts/tutorial/old_charger.py` is an example of an old script with a template.
 
+### Sources
+
+A source can have a copy of its file in `sources/`. The **open** link of a value then opens that file in the website, and highlights the quote.
+
+```python
+PEGASUS = Source("ARIS PEGASUS report", "The full reference.",
+                 file="sources/pegasus_report.pdf")
+```
+
+- Copy `quote=` exactly from the file. A match ignores spaces and line breaks. Never write a quote from memory.
+- If you did not read the file, leave `quote` empty. The viewer then says that no exact location is recorded.
+- Never invent a file path, a source, or a quote. If a file is missing, ask for it.
+- A web page such as NIST or CODATA stays a `url=`.
+- The repo is public, and GitHub refuses a file over 100 MB. Keep only the title page and the cited pages of a PDF. Write their page numbers in `sources/index.json`.
+- `python3 scripts/rde/_lint.py` fails if a file is missing or a quote is not in it. It needs `pypdf` or `pdftotext` for a PDF.
+
 ### A module that the browser cannot run
 
 The website runs Python in your browser. The browser has `numpy`, `scipy`, `matplotlib`, `pandas`, and `sympy`. It cannot run a module such as `cantera`. Then you run the script on your computer, and import its numbers as a CSV file.

@@ -8,7 +8,7 @@ THE FORMAT
   "title": "How long to charge the battery?",
   "subtitle": "One sentence on what the script does.",
   "sources": {
-    "label": {"short": "Charger label", "citation": "The full reference.", "url": ""}
+    "label": {"short": "Charger label", "citation": "The full reference.", "url": "", "file": ""}
   },
   "inputs": [
     {"symbol": "E", "code": "battery_wh", "number": 500, "unit": "Wh", "label": "Battery energy",
@@ -46,6 +46,8 @@ RULES
 4. A step with no "equation" is for a loop, a solver, an "if", or anything that is not one line. Give "code", "number" (what my script gets), "from" (the symbols that it uses), and "lines" [first, last].
 5. Order the steps so that each one uses only earlier symbols.
 6. Sources: only sources that my script names, for example in a comment. Never invent a source or a quote. No source is fine. The page then says "our choice".
+   A source that is a file in the sources/ folder gets "file": "sources/<name>". Copy "quote" exactly from that file, because the website highlights it. If you did not read the file, leave "quote" empty.
+   Never invent a file path, a source, or a quote. If a source is a document and its file is not in sources/, ask me to add the file. A web page stays a "url", with no file.
 7. "bounds" [low, high] is only for a number that is not well known.
    The page lists the values that the team tunes first. Add "trivial": true to a constant, a property, or a measured fact. Add "trivial": false to a fudge factor or a modelling choice.
 8. "figures" is optional. With "over" (or "at" for a table), x, y, and z are symbols, and the equations draw the figure. A step with no equation cannot be in such a figure. With no "over", x, y, z, and the columns are names of lists or arrays in my script. Other kinds: {"kind": "path3d", "x": "east", "y": "north", "z": "up"}.
