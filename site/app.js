@@ -125,7 +125,7 @@ function route() {
       view.innerHTML = '';
       import('./source.js').then(m => m.listSources(view)).catch(showError);
     }
-    else if (page === 'map') { view.innerHTML = site.chain_map(); fitMap(); }
+    else if (page === 'map') location.replace('#/diagram');  // the Diagram page took its place
     else if (page === 'diagram') { dview = null; showDiagram(); }
     else if (page === 'checks') view.innerHTML = site.checks_page();
     else if (page === 'import' || page === 'add') showImport();
@@ -182,6 +182,16 @@ addEventListener('click', e => {
 });
 addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.matches('.dbox[data-id]')) lightChain(e.target);
+  if (e.key.toLowerCase() === 's' && e.shiftKey && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    quickShare();
+  }
+});
+document.addEventListener('click', e => {  // a plain click shares. Shift or Cmd opens the page.
+  const link = e.target.closest('#share');
+  if (!link || e.shiftKey || e.metaKey || e.ctrlKey) return;
+  e.preventDefault();
+  quickShare();
 });
 addEventListener('change', e => {
   if (!e.target.matches('[data-every-step]')) return;

@@ -389,6 +389,7 @@ button.small{border:1px solid #d6d6d6;background:#fff;border-radius:6px;font-siz
 nav #share{color:#161616;background:#fff3bf;border:1px solid #e8cf4f;border-radius:20px;
   padding:1px 12px}
 nav #share[hidden]{display:none}
+nav #share.idle{background:none;border-color:#ddd;color:#999}
 nav #share .count{display:inline-block;min-width:17px;text-align:center;background:#161616;
   color:#fff;border-radius:20px;font-size:11.5px;margin-left:3px}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);width:max-content;z-index:60;max-width:min(360px,calc(100vw - 28px));

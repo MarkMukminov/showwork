@@ -96,7 +96,8 @@ function showCount() {
   const link = document.getElementById('share');
   const items = outbox();
   const fresh = items.filter(i => !i.sent).length;
-  link.hidden = !items.length;
+  link.hidden = false;  // always there, so the hotkey has a place
+  link.classList.toggle('idle', !items.length);
   link.innerHTML = fresh ? `Share <b class="count">${fresh}</b>` : 'Share';
 }
 
@@ -169,31 +170,41 @@ const bundleOf = items => JSON.stringify(
   {type: 'bundle', records: items.flatMap(i => recordsIn(i.content))}, null, 1) + '\n';
 
 // All new records go in one file, so one commit shares everything.
-async function shareAll() {
+async function shareAll(stay = false) {
   const records = outbox().filter(i => i.path.startsWith('records/'));
   if (!records.length) return;
   const one = records.length === 1;
   await shareTo(one ? records[0].path : `records/inbox/${stamp()}-bundle.json`,
-    one ? records[0].content : bundleOf(records), records.map(i => i.path));
+    one ? records[0].content : bundleOf(records), records.map(i => i.path), stay);
+}
+
+// The Share button and its hotkey (Ctrl+Shift+S): share every change at once,
+// and stay on this page. A file of code still needs the Share page.
+function quickShare() {
+  const items = outbox();
+  if (!items.length) return toast('Nothing waits to be shared.');
+  if (items.some(i => !i.path.startsWith('records/'))) { location.hash = '#/share'; return; }
+  shareAll(true);
 }
 
 // With a key, the website saves. Without one, GitHub opens with the file.
-async function shareTo(path, content, paths) {
+async function shareTo(path, content, paths, stay = false) {
+  const after = () => stay && pageName() !== 'share' ? showCount() : showShare();
   const mark = () => setOutbox(outbox().map(i => paths.includes(i.path) ? {...i, sent: Date.now()} : i));
   if (!gitHubKey()) {
     openGitHub(path, content);
     mark();
-    return showShare();
+    return after();
   }
   for (const button of view.querySelectorAll('[data-share-all], [data-share-file]')) button.disabled = true;
   try {
     await commitFile(path, content);
   } catch (err) {
     tell('Not saved', why(err));
-    return showShare();
+    return after();
   }
   mark();
-  showShare();
+  after();
   toast('Saved. Your team sees it in about 1 minute.');
   setTimeout(() => lookForNews(), 80000);
 }
