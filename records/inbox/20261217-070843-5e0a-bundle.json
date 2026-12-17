@@ -1,0 +1,29 @@
+{
+ "type": "bundle",
+ "records": [
+  {
+   "type": "quest",
+   "id": "20261217-070728-713d",
+   "script": "rde/rde_cell_size",
+   "date": "2026-12-16",
+   "name": "Mark",
+   "item": "lam",
+   "title": "See if anyone agrees with Ng / verify our calc",
+   "how": "paper",
+   "text": "no idea if accurate rn"
+  },
+  {
+   "type": "accept",
+   "id": "20261217-070818-5d15",
+   "script": "rde/rde_cell_size",
+   "date": "2026-12-16",
+   "name": "Mark",
+   "item": "lam",
+   "check": "Fit against Ng 2007",
+   "value": "0.2715 mm",
+   "reason": "We lowkey can't make it work if the cell size is much bigger so we just have to pray for small",
+   "fingerprint": "bc94b158",
+   "version": "20261217-065733-a449"
+  }
+ ]
+}
