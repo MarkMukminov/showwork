@@ -679,6 +679,18 @@ def code_row(v, sheet, script, web):
 </details>"""
 
 
+def eq_origin(eq, v, sheet, web):
+    """Where the equation of a step comes from, as a link on the row itself."""
+    source = eq.source
+    if not source:
+        return ""
+    words = esc(source.short + (f", {eq.where}" if eq.where else ""))
+    found = source_open(source, eq.quote, web, words)
+    if not found and source.url.startswith(("https://", "http://")) and web:
+        found = f'<a href="{esc(source.url)}" target="_blank" rel="noopener">{words}</a>'
+    return f'<small class="how">{found or words}</small>'
+
+
 def step_row(v, sheet, script, web):
     if v.code:
         return code_row(v, sheet, script, web)
@@ -731,6 +743,9 @@ def step_row(v, sheet, script, web):
         math_part = f'<div class="math">{worked_math(v)}</div>'
         heading = "Source of the equation"
 
+    how = eq_origin(eq, v, sheet, web)
+    if how and middle.endswith("</span>"):  # the source, under the equation
+        middle = middle[:-len("</span>")] + how + "</span>"
     return f"""
 <details class="step{' bad' if status == 'fail' else ''}" id="{v.key}">
   <summary>
