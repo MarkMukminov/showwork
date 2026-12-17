@@ -180,12 +180,15 @@ sheet = Sheet("IPA/N2O detonation cell size",
 KAN = Source("Kaneshige, Akbar, Shepherd 1997",
              "M. Kaneshige, R. Akbar, J.E. Shepherd. Hydrocarbon - Air - Nitrous "
              "Oxide Detonations. Western States Section, Combustion Institute, 1997.",
-             url="https://shepherd.caltech.edu/EDL/publications/reprints/cs97.pdf")
+             url="https://shepherd.caltech.edu/EDL/publications/reprints/cs97.pdf",
+    file="sources/kaneshige_1997.pdf")
 CRECK = Source("CRECK mechanism", "CRECK_2003_TPRF_HT_ALC_NOX, team copy, without "
                "CH2NO and CH3OCHO (broken high-temperature fits).")
-CEA = Source("Team CEA run", "Team CEA run at phi 1.3, 230 K, 12 bar.")
+CEA = Source("Team CEA run", "Team CEA run at phi 1.3, 230 K, 12 bar.",
+    file="sources/cea_detonation_2026-12-12.out")
 OURS = Source("Our script", "Math of this script. No outside source.")
-NG07 = Source("Ng, Ju, Lee 2007", "Ng, Ju, Lee, 2007. Not read. Coefficients not checked.")
+NG07 = Source("Ng, Ju, Lee 2007", "Ng, Ju, Lee, 2007. Not read. Coefficients not checked.",
+    file="sources/ng_ju_lee_2007.pdf")
 FOIL = "minimum and maximum values are"
 
 COLUMNS = ["Test", "Mixture", "Press. kPa", "DCJ m/s", "min cell mm", "max cell mm"]

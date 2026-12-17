@@ -18,7 +18,8 @@ sheet = Sheet(
 CEA_ROCKET = Source(
     "NASA CEARUN, rocket run",
     "NASA Glenn CEA2, rocket run of 14 Dec 2026. 2-propanol at 293 K and N2O, "
-    "phi = 1.3, chamber 12 bar, equilibrium.")
+    "phi = 1.3, chamber 12 bar, equilibrium.",
+    file="sources/cea_rocket_2026-12-14.out")
 TEAM = Source(
     "Team derivation",
     "Separation of the wave equation in an annulus, with rigid walls, a rigid "

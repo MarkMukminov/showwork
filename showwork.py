@@ -261,11 +261,12 @@ def tree_tex(node, term):
 class Source:
     """A paper, a report, or a document."""
 
-    def __init__(self, short, citation, url="", original=""):
+    def __init__(self, short, citation, url="", original="", file=""):
         self.short = short
         self.citation = citation
         self.url = url
         self.original = original  # the paper that this source quotes
+        self.file = file    # a copy under sources/, such as "sources/a.pdf"
 
 
 class Equation:
@@ -316,6 +317,11 @@ class Table:
         self.title, self.columns, self.source = title, list(columns), source
         self.rows = [list(row) for row in rows]
         self.key = self.columns.index(key)
+
+    @staticmethod
+    def row_quote(row):
+        """The start of a row, as the source prints it: the words to find."""
+        return " ".join(f"{x:g}" if isinstance(x, float) else str(x) for x in row[:2])
 
     def row_of(self, number):
         """The index of the row with this number, or None."""

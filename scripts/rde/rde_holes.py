@@ -265,7 +265,8 @@ PEGASUS = Source(
     "ARIS PEGASUS report",
     "ARIS PEGASUS Final Report, Combustion Chamber Documentation. It cites "
     "Bykovskii, Zhdan, Vedernikov, Continuous spin detonations, J. Propulsion "
-    "and Power 22(6), 2006. We did not read that paper.")
+    "and Power 22(6), 2006. We did not read that paper.",
+    file="sources/pegasus_report.pdf")
 
 
 def yes_no(n):

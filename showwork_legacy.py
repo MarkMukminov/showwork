@@ -117,7 +117,8 @@ def build(path, template=None, uploaded=None):
         url = str(s.get("url", ""))
         sources[key] = Source(
             str(s["short"]), str(s.get("citation") or s["short"]),
-            url if url.startswith(("http://", "https://")) else "")
+            url if url.startswith(("http://", "https://")) else "",
+            file=str(s.get("file", "")))
 
     def source_of(item, where):
         key = item.get("source")

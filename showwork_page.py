@@ -10,6 +10,7 @@ test values, and sweeps.
 """
 import html
 import json
+import urllib.parse
 from datetime import datetime
 from pathlib import Path
 
@@ -288,13 +289,26 @@ def open_callouts(sheet):
 
 # ---------------------------------------------------------------- evidence
 
-def source_line(source, where="", sheet=None, web=False):
+def source_open(source, quote="", web=False, words="open"):
+    """A link to the copy of a source in sources/, at the quote. "" if none."""
+    if not source.file.startswith("sources/"):
+        return ""
+    name = source.file[len("sources/"):]
+    if not web:  # a page in out/, without the viewer
+        return f'<a href="../{esc(source.file)}">{words}</a>'
+    query = f"?q={urllib.parse.quote(quote, safe='')}" if quote else ""
+    return f'<a href="#/source/{esc(urllib.parse.quote(name))}{query}">{words}</a>'
+
+
+def source_line(source, where="", sheet=None, web=False, quote=""):
     title = say(sheet, "source", source.short, web) + (
         f", {say(sheet, 'eq', where, web)}" if where else "")
-    web = source.url.startswith(("https://", "http://"))
-    open_link = (f' · <a href="{esc(source.url)}" target="_blank" '
-                 'rel="noopener">open</a>') if web else ""
-    return f"<b>{title}</b>{open_link}"
+    copy = source_open(source, quote, web)
+    links = [copy] if copy else []
+    if source.url.startswith(("https://", "http://")):
+        links.append(f'<a href="{esc(source.url)}" target="_blank" rel="noopener">'
+                     f'{"original site" if copy else "open"}</a>')
+    return f"<b>{title}</b>" + "".join(f" · {link}" for link in links)
 
 
 def quotation(quote, sheet=None, web=False):
@@ -429,7 +443,7 @@ def check_card(c, v=None, web=False):
                  else "Where the reference comes from")
         parts.append(
             f'<details class="inner"><summary>{words}'
-            f"</summary>{math}<p>{source_line(c.source, '', c.home, web)}</p>"
+            f"</summary>{math}<p>{source_line(c.source, '', c.home, web, c.quote)}</p>"
             f"{quotation(c.quote, c.home, web)}"
             f"{citation(c.source, c.home, web)}</details>")
     return f'<div class="check {kind}"{about}>{"".join(parts)}{buttons}</div>'
@@ -479,12 +493,21 @@ def lookup(v, web=False):
     def cells(values, tag="td"):
         return "".join(f"<{tag}>{words(x)}</{tag}>" for x in values)
 
+    # A table from a file in sources/ links each row to its place in the file.
+    linked = bool(table.source and table.source.file)
+
+    def line(i):
+        extra = ""
+        if linked:
+            quote = table.row_quote(table.rows[i])
+            extra = f'<td>{source_open(table.source, quote, web, "source")}</td>'
+        mark = ' class="picked"' if i == row else ""
+        return f"<tr{mark}>{cells(table.rows[i])}{extra}</tr>"
+
     def grid(indexes):
-        body = "".join(
-            f'<tr class="picked">{cells(table.rows[i])}</tr>' if i == row
-            else f"<tr>{cells(table.rows[i])}</tr>" for i in indexes)
-        return (f'<table class="lookup"><tr>{cells(table.columns, "th")}</tr>'
-                f"{body}</table>")
+        head = cells(table.columns, "th") + ("<th></th>" if linked else "")
+        body = "".join(line(i) for i in indexes)
+        return f'<table class="lookup"><tr>{head}</tr>{body}</table>'
 
     total = len(table.rows)
     near = (range(max(0, row - 3), min(total, row + 4)) if row is not None
@@ -680,7 +703,7 @@ def step_row(v, sheet, script, web):
     <h4>Numbers used</h4>
     <table class="uses">{numbers}</table>
     <h4>{heading}</h4>
-    <p>{source_line(eq.source, eq.where, sheet, web)}</p>
+    <p>{source_line(eq.source, eq.where, sheet, web, eq.quote)}</p>
     {quotation(eq.quote, sheet, web)}
     {assumes}{notes}{again}{feeds}{passes}
     <details class="inner"><summary>Full citation and code line</summary>
@@ -718,7 +741,7 @@ def input_row(v, sheet, script, web):
             evidence += (f'<p class="cite">The script itself says {esc(v.scripted)} '
                          f"{esc(unit)}.</p>")
     elif v.source:
-        evidence = (f"<p>{source_line(v.source, '', sheet, web)}</p>"
+        evidence = (f"<p>{source_line(v.source, '', sheet, web, v.quote)}</p>"
                     f"{quotation(v.quote, sheet, web)}"
                     f"{citation(v.source, sheet, web)}")
     else:

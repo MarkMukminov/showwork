@@ -15,7 +15,8 @@ sheet.also = {"mm": ("in", 25.4)}  # show each length in mm and in inches
 
 DECK = Source(
     "Team kick-off deck",
-    "CPL - RDRE - Kick-off, slide 17: 1 kN thrust target.")
+    "CPL - RDRE - Kick-off, slide 17: 1 kN thrust target.",
+    file="sources/kickoff_deck.pdf")
 ISP_DEF = Source(
     "Definition of specific impulse",
     "Thrust = mass flow x Isp x standard gravity. No specific book cited.")
@@ -39,17 +40,20 @@ TEAM = Source(
 CEA_ROCKET = Source(
     "NASA CEARUN, rocket run",
     "NASA Glenn CEA2, rocket run of 14 Dec 2026. 2-propanol at 293 K and N2O, "
-    "phi = 1.3, chamber 12 bar, equilibrium.")
+    "phi = 1.3, chamber 12 bar, equilibrium.",
+    file="sources/cea_rocket_2026-12-14.out")
 PEGASUS = Source(
     "ARIS PEGASUS report",
     "ARIS PEGASUS Final Report, Combustion Chamber Documentation. It cites "
     "Bykovskii, Zhdan, Vedernikov, Continuous spin detonations, J. Propulsion "
-    "and Power 22(6), 2006. We did not read that paper.")
+    "and Power 22(6), 2006. We did not read that paper.",
+    file="sources/pegasus_report.pdf")
 EBNOTHER = Source(
     "Ebnöther CFD thesis",
     "T. Ebnöther. CFD Analysis of an RDE Combustion Process. MSE project "
     "thesis 2, HS25/26, section 3, page 9 of 55. It takes the rules for gases "
-    "from Bykovskii et al., which it cites as [10]. We did not read that paper.")
+    "from Bykovskii et al., which it cites as [10]. We did not read that paper.",
+    file="sources/ebnoether_thesis.pdf")
 
 # ================================================================ rules
 
