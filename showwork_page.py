@@ -86,8 +86,7 @@ def say(sheet, slot, said, web=False, now=None, record=None):
                  f'data-script="{esc(sheet.id)}" tabindex="0"')
     if record:
         who = record.get("name") or "someone"
-        tip = (f"Edited by {who}, {record.get('date', '')}. "
-               f"The script says: {said}")
+        tip = f"Edited by {who}, {record.get('date', '')}."
         attrs += f' data-tip="{esc(tip)}"'
     return f'<span class="w{" edited" if record else ""}"{attrs}>{esc(now)}</span>'
 

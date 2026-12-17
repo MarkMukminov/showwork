@@ -1791,7 +1791,7 @@ class EditedWords(Folder):
         page = self.page()
         self.assertIn("Fuel &lt;mix&gt;", page)
         self.assertNotIn("<mix>", page)
-        self.assertIn("The script says: Mix ratio", page)
+        self.assertNotIn("The script says: Mix ratio", page)
         self.assertEqual(self.path.read_text(), self.SCRIPT)
         self.change("title", "Mix", "")
         self.change("label:p", "Mix ratio", "Mix ratio")  # typing it again also restores
