@@ -1138,7 +1138,7 @@ def range_note(sheet):
 
 # ---------------------------------------------------------------- trace
 
-def trace(answer):
+def trace(answer, web=False):
     """Only the values that lead to one answer. Left to right.
 
     A short chain shows each value as a box. A long chain shows only the
@@ -1173,11 +1173,25 @@ def trace(answer):
             return []
         return [u for u in unique(v.uses.values()) if not (u.equation or u.code)]
 
+    def cited(v):
+        """A starting value names its script, file or source, with a link."""
+        if v.equation or v.code or compact:
+            return ""
+        if v.link:
+            return "from " + script_link(v.link.sheet, v.link.key, web)
+        if v.saved and v.sheet.saved and csv_link(v, web):
+            return "from " + csv_link(v, web)
+        if v.source:
+            words = esc(v.source.short)
+            return source_open(v.source, v.quote, web, words) or words
+        return ""
+
     def lines_of(v):
         """About how many lines of text the box holds."""
         extra = v.also_text.strip()
         starts = starts_of(v)
-        count = bool(extra) + bool(v.table) + (1 + (2 < len(starts) <= 4) if starts else 0)
+        count = (bool(extra) + bool(v.table) + bool(cited(v)) + 1 * bool(cited(v) and not roomy)
+                 + (1 + (2 < len(starts) <= 4) if starts else 0))
         if roomy:
             return count + 1 + -(-len(v.label) * 6 // (wide - 16))
         return count + 2
@@ -1240,6 +1254,8 @@ def trace(answer):
             words += '<small class="tbl">from a table</small>'
         if v.saved and v.sheet.saved:
             words += '<small class="tbl">from the CSV</small>'
+        if cited(v):
+            words += f'<small class="tbl how">{cited(v)}</small>'
         starts = starts_of(v)
         if starts:
             names = (", ".join(tex(name_tex(u.symbol)) for u in starts)
@@ -1262,14 +1278,14 @@ def trace(answer):
             '</span></p>')
 
 
-def traces(sheet):
+def traces(sheet, web=False):
     panels = []
     for i, v in enumerate(sheet.answers):
         hidden = "" if i == 0 else " hidden"
         panels.append(
             f'<div class="trace" data-for="{v.key}"{hidden}>'
             f'<p class="trace-title">How the code got the '
-            f'<b>{esc(v.label.lower())}</b></p>{trace(v)}</div>')
+            f'<b>{esc(v.label.lower())}</b></p>{trace(v, web)}</div>')
     return '<div class="traces">' + "".join(panels) + "</div>"
 
 
@@ -1542,7 +1558,7 @@ def body(sheet, script, web=False, official=None):
                         for i, v in enumerate(sheet.answers))
         answers = station(
             "answers", "Answers",
-            f'<div class="results">{cards}</div>{range_note(sheet)}{traces(sheet)}',
+            f'<div class="results">{cards}</div>{range_note(sheet)}{traces(sheet, web)}',
             " <span>click one to trace it</span>")
 
     tools = ""
