@@ -98,7 +98,8 @@ function showError(e) {
 }
 
 const hashPath = () => decodeURIComponent(location.hash.slice(1)) || '/';
-const pageName = () => hashPath().startsWith('/s/') ? 'script' : hashPath().slice(1) || 'home';
+const pageName = () => hashPath().startsWith('/s/') ? 'script'
+  : hashPath().startsWith('/source/') ? 'source' : hashPath().slice(1) || 'home';
 
 function route() {
   const path = hashPath();
@@ -110,6 +111,11 @@ function route() {
   document.body.classList.toggle('ondiagram', page === 'diagram');
   try {
     if (page === 'script') showScript(path.slice(3));
+    else if (page === 'source') {  // the raw hash: the quote can hold & and ?
+      view.innerHTML = '';
+      import('./source.js').then(m => m.showSource(view, location.hash.slice('#/source/'.length)))
+        .catch(showError);
+    }
     else if (page === 'map') { view.innerHTML = site.chain_map(); fitMap(); }
     else if (page === 'diagram') { dview = null; showDiagram(); }
     else if (page === 'checks') view.innerHTML = site.checks_page();

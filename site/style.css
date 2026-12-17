@@ -807,3 +807,16 @@ body.ondiagram header h1,body.ondiagram header p{margin:0}
 .dkeys{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:#555;width:100%}
 .dkeys i{position:static;display:inline-block;width:22px;height:13px;padding:0;margin-right:5px;
   vertical-align:-2px;border-radius:4px;cursor:default}
+
+/* source viewer */
+.source-view h1{margin-bottom:6px}
+.source-quote{color:#555;font-size:14px}
+.source-note{font-weight:600}
+.source-text{font-size:12px;line-height:1.45;overflow-x:auto;background:#fafafa;
+  border:1px solid #e4e4e4;border-radius:8px;padding:12px}
+.source-text mark,.source-hit{background:#ffe033}
+.source-page{margin:18px 0}
+.source-page figcaption{font-size:12.5px;color:#666;margin-bottom:4px}
+.source-page>div{position:relative;box-shadow:0 0 0 1px #ddd;background:#fff;overflow:hidden}
+.source-page canvas{display:block}
+.source-hit{position:absolute;mix-blend-mode:multiply;pointer-events:none}
