@@ -7,7 +7,8 @@
    323,
    324
   ],
-  "of": 582
+  "of": 582,
+  "title": "ARIS PEGASUS final report"
  },
  "ebnoether_thesis.pdf": {
   "pages": [
@@ -15,26 +16,36 @@
    10,
    21
   ],
-  "of": 162
+  "of": 162,
+  "title": "Ebnöther thesis (OST)"
  },
  "kickoff_deck.pdf": {
   "pages": [
    1,
    17
   ],
-  "of": 27
+  "of": 27,
+  "title": "Kick-off deck"
  },
  "kaneshige_1997.pdf": {
   "pages": [
    1,
    3
   ],
-  "of": 9
+  "of": 9,
+  "title": "Kaneshige and Shepherd, detonation database (1997)"
  },
  "ng_ju_lee_2007.pdf": {
   "pages": [
    1
   ],
-  "of": 7
+  "of": 7,
+  "title": "Ng, Ju and Lee (2007)"
+ },
+ "cea_detonation_2026-12-12.out": {
+  "title": "NASA CEA run, detonation (12 Dec 2026)"
+ },
+ "cea_rocket_2026-12-14.out": {
+  "title": "NASA CEA run, rocket (14 Dec 2026)"
  }
 }

@@ -177,7 +177,8 @@ def origin_words(v, sheet, web):
     if v.equation or v.code:
         return esc(origin(v))
     if v.source:
-        return say(sheet, "source", v.source.short, web)
+        words = say(sheet, "source", v.source.short, web)
+        return source_open(v.source, v.quote, web, words) or words
     return why_of(v, web) if v.why else "our choice"
 
 

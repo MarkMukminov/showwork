@@ -106,6 +106,20 @@ async function showPdf(into, url, name, quote, wantPage) {
   return hit;
 }
 
+// The page that lists every file of sources/.
+export async function listSources(into) {
+  const index = await (await fetch('sources/index.json')).json();
+  const rows = Object.entries(index).map(([name, s]) => {
+    const kept = s.pages ? `${s.pages.length} of ${s.of} pages kept (${s.pages.join(', ')})` : 'whole file';
+    return `<tr><td><a href="#/source/${encodeURIComponent(name)}">${s.title || name}</a></td>` +
+      `<td>${name}</td><td>${kept}</td></tr>`;
+  }).join('');
+  into.innerHTML = '<div class="source-view"><h1>Sources</h1><p class="source-note">Copies of the files ' +
+    'that the scripts cite. A PDF keeps only its title page and the cited pages. ' +
+    'Open one to read it.</p><table class="lookup"><tr><th>File</th><th>Name</th><th>Kept</th></tr>' +
+    rows + '</table></div>';
+}
+
 export async function showSource(into, path) {
   const [file, query] = path.split('?');
   const name = decodeURIComponent(file);

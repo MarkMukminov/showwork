@@ -121,6 +121,10 @@ function route() {
       import('./source.js').then(m => m.showSource(view, location.hash.slice('#/source/'.length)))
         .catch(showError);
     }
+    else if (page === 'sources') {
+      view.innerHTML = '';
+      import('./source.js').then(m => m.listSources(view)).catch(showError);
+    }
     else if (page === 'map') { view.innerHTML = site.chain_map(); fitMap(); }
     else if (page === 'diagram') { dview = null; showDiagram(); }
     else if (page === 'checks') view.innerHTML = site.checks_page();
