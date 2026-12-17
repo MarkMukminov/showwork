@@ -84,7 +84,7 @@ def say(sheet, slot, said, web=False, now=None, record=None):
     if edit:
         attrs = (f' data-w="{esc(slot)}" data-old="{esc(said)}" '
                  f'data-script="{esc(sheet.id)}" tabindex="0"')
-    if record:
+    if record and not slot.startswith("why:"):  # a reason shows no history
         who = record.get("name") or "someone"
         tip = f"Edited by {who}, {record.get('date', '')}."
         attrs += f' data-tip="{esc(tip)}"'
