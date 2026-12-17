@@ -108,8 +108,10 @@ a_s = sheet.input(
     source=CEA_ROCKET, quote="SON VEL,M/SEC     1001.7", bounds=(900, 1100))
 margin = sheet.input(
     "margin", 0.10, "-", "How close counts as resonance",
-    why="A starting value that Claude chose, not a team decision. Set your "
-        "own. Keep it above the 4% error of the thin ring formula.",
+    why="Team decision 2026-12-16: 10% on the m = 1 and m = 2 modes. Keep it "
+        "above the 4% error of the thin ring formula. The m = 3 and m = 4 "
+        "modes sit too close for any chamber length, so they are for "
+        "information only.",
     bounds=(0.05, 0.2))
 D_mean = sheet.use("rde_sizing", "D_mean", why="The middle of the ring.")
 w = sheet.use("rde_sizing", "w", why="The annulus gap.")
@@ -163,9 +165,12 @@ for m in (1, 2, 3, 4):
 sheet.section("Requirements", "Is each mode far enough from the push?")
 for i, sep in enumerate(separations, start=1):
     ok = sheet.step(clear_rule(i), f"ok_{i}", "-", f"Clear of resonance, m = {i}",
-                    why="A starting rule.", **{sep.symbol: sep, "margin": margin})
-    sheet.check(ok, f"Clear of resonance, m = {i}", 1, within=0, unit="-",
-                if_not="A chamber mode is inside the margin of the wave push.")
+                    why="A hard rule for m = 1 and 2. For m = 3 and 4 the row "
+                        "is for information only.",
+                    **{sep.symbol: sep, "margin": margin})
+    if i <= 2:
+        sheet.check(ok, f"Clear of resonance, m = {i}", 1, within=0, unit="-",
+                    if_not="A chamber mode is inside the margin of the wave push.")
 
 # Four answers: how far each push is from its nearest mode. Click one to see
 # the natural and wave frequencies behind it. The simple modes stay in the steps.

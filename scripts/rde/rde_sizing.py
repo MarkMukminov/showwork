@@ -70,6 +70,10 @@ def choose_choked(A_t, A_ring):
     return 1.0 if A_t < A_ring else 0.0
 
 
+def choose_tube(P1, P1_need):
+    return 1.0 if abs(P1 - P1_need) <= 0.03 * P1_need else 0.0
+
+
 def choose_gap(w, w_min):
     return 1.0 if w >= w_min else 0.0
 
@@ -93,6 +97,17 @@ THROAT = Equation(
 THROAT_GAP = Equation(
     "t_exit = A_t / (pi * D_mean)", "Throat gap on the middle diameter", TEAM)
 RING = Equation("A_ring = pi * D_mean * w", "Open area of the annulus", TEAM)
+THROAT_TARGET = Equation(
+    "A_t_target = A_ring / margin_t", "Largest throat that chokes with margin",
+    TEAM)
+P1_TUBE = Equation(
+    "P1_need = (F * cstar / A_t_target + p_a * cstar) / Ivac",
+    "Chamber pressure that fits the thrust to a fixed throat", TEAM,
+    assumes=["Thrust = mdot * Ivac - p_a * A_t, with A_t = mdot * cstar / P1",
+             "The CEA values cstar and Ivac stay the same when P1 changes"])
+TUBE_OK = Rule("ok_tube", ["P1", "P1_need"], choose_tube, "-",
+               "1 if the P1 input is within 3% of the tube value", TEAM,
+               tag=yes_no)
 FEED_OK = Rule("ok_feed", ["P_feed", "P1"], choose_feed, "-",
                "1 if the feed pressure is above the chamber", TEAM, tag=yes_no)
 CHOKED_OK = Rule("ok_choked", ["A_t", "A_ring"], choose_choked, "-",
@@ -151,11 +166,24 @@ M_fuel = sheet.input("M_fuel", 60.0950, "g/mol", "Molar mass of isopropanol",
                      why="Molecular property.", source=NIST_IPA,
                      quote="Molecular weight: 60.0950")
 
-P1 = sheet.input("P1", 12, "bar", "Average chamber pressure",
-                 why="TOAD reached 179 psi (12.3 bar) last year. CEA uses this "
-                     "as the unburned gas pressure.")
-stiff = sheet.input("stiff", 0.15, "-", "Injector stiffness",
-                    why="Feed is 15% above the chamber, to prevent backflow.")
+P1 = sheet.input("P1", 10.9, "bar", "Average chamber pressure",
+                 why="Team decision 2026-12-16: thrust and the 5.05 in tube are "
+                     "fixed, so the chamber pressure is a result, not a choice. "
+                     "The row 'Chamber pressure that the tube gives' below "
+                     "computes it (about 10.9 bar). Type that value here. "
+                     "Higher pressure gives a smaller engine and smaller cells. "
+                     "Lower pressure gives more cells in the fill height. "
+                     "TOAD reached 179 psi (12.3 bar) last year.")
+stiff = sheet.input("stiff", 0.20, "-", "Injector stiffness",
+                    why="Team decision 2026-12-16: the injector drop is 20% of "
+                        "the chamber pressure at the start of the burn. In a "
+                        "blowdown the feed pressure falls faster than the "
+                        "chamber pressure, so the drop shrinks during the burn. "
+                        "Near the end the feed can fall below the chamber and "
+                        "the detonation can die into a deflagration. The team "
+                        "accepts this for a short burn if detonation is "
+                        "confirmed first, with a fast pressure sensor or a "
+                        "photodiode. Hot gas can also flow back into the holes.")
 
 cstar = sheet.input("cstar", 1411.5, "m/s", "Characteristic velocity",
                     why="CEA value at phi = 1.3 and 12 bar.",
@@ -172,13 +200,16 @@ D_CJ = sheet.input(
         "estimate of a feed below ambient temperature.",
     source=CEA,
     quote="DET VEL,M/SEC     2299.8   2302.7   2305.3")
-k_D = sheet.input("k_D", 0.875, "-", "Wave speed factor",
-                  why="Guess: a real engine has losses, so 0.875 of ideal.",
+k_D = sheet.input("k_D", 0.8, "-", "Wave speed factor",
+                  why="Guess: a real engine has losses, so 0.8 of ideal. The "
+                      "range is 0.80 to 0.95 in the bounds.",
                   bounds=(0.80, 0.95))
 
-cell = sheet.input("cell", 7, "mm", "Detonation cell size",
-                   why="Educated guess from CH4 and NH3. Not yet sourced for "
-                       "N2O and isopropanol.")
+cell = sheet.input("cell", 0.2716, "mm", "Detonation cell size",
+                   why="From rde_cell_size at 10.92 bar (run of 2026-12-16). The "
+                       "model flags a warning: it is 74% below the Ng 2007 "
+                       "value of 1.038 mm, so treat it as a lower bound. "
+                       "Rerun it when P1 changes.")
 n_min = sheet.input("n_min", 2.4, "-", "Cells that the gap must hold",
                     why="The middle of the published rule (2.4 ± 1). PEGASUS "
                         "CC-001 says 2.5 to 3 (PDF page 323).",
@@ -188,14 +219,31 @@ n_len = sheet.input("n_len", 24, "-", "Cells that the chamber length must hold",
                     why="The middle of the published rule (24 ± 10).",
                     source=EBNOTHER,
                     quote="Combustion chamber length: Lmin ≈ 2h ≈ (24 ± 10) λ")
-w = sheet.input("w", 19.05, "mm", "Annulus gap",
-                why="Holds more than 2.4 cells, and two stock sizes make it.")
-D_i = sheet.input("D_i", 50.8, "mm", "Center body outer diameter",
-                  why="Made larger so that the injector holes fit.")
-L_c = sheet.input("L_c", 80, "mm", "Chamber length",
-                  why="A starting value, not a team decision. It is the "
-                      "PEGASUS Gen1 length (PDF page 324). Set your own.",
-                  source=PEGASUS, quote="Lc = 80mm")
+w = sheet.input("w", 2.2098, "mm", "Annulus gap",
+                why="Team decision: the gap is the N2O drill #51 (67 thou) plus "
+                    "two walls of 10 thou. The N2O hole nearly fills the gap, so "
+                    "the drill sets it.")
+margin_t = sheet.input("margin_t", 1.10, "-", "Annulus area over throat area",
+                       why="Team decision: the throat must be smaller than the "
+                           "annulus, so the exit chokes. A margin of 1.10 keeps "
+                           "the throat 10% smaller. A larger margin gives a "
+                           "larger engine for the same gap.")
+D_i = sheet.input("D_i", 123.8504, "mm", "Center body outer diameter",
+                  why="Team decision 2026-12-16: the outer tube is a stock tube "
+                      "bored to a 5.05 in inside diameter (128.27 mm). This is "
+                      "that diameter minus two gaps. Boring only makes the hole "
+                      "larger, so a 5.00 in stock tube leaves room for its "
+                      "25 thou tolerance. The gap and the throat datum off this "
+                      "bore. Keep the two parts concentric with pilot fits in "
+                      "the injector plate.")
+L_c = sheet.input("L_c", 74.93, "mm", "Chamber length",
+                  why="Team decision 2026-12-16: one fixed length of 2.95 in, cut "
+                      "from stock. No closed formula sets the length. Reported "
+                      "bands are 25 to 75 mm, and chambers near 20 to 40 mm "
+                      "burn fully in some tests. Long chambers may let old "
+                      "products disturb the next fill. A tube cannot get longer "
+                      "but it can be cut shorter. Buy more than 3 in, because "
+                      "the tube also needs a pilot seat in the plate.")
 
 # ================================================================ steps
 
@@ -266,6 +314,27 @@ t_exit = sheet.step(THROAT_GAP, "t_exit", "mm", "Throat gap",
 A_ring = sheet.step(RING, "A_ring", "m^2", "Annulus area",
                     why="The throat must be smaller than this.",
                     D_mean=D_mean, w=w)
+
+sheet.section("Tube choice", "What chamber pressure does the 5.05 in tube give?")
+A_t_target = sheet.step(THROAT_TARGET, "A_t_target", "m^2",
+                        "Throat area that the tube allows",
+                        why="The annulus area divided by the margin.",
+                        A_ring=A_ring, margin_t=margin_t)
+P1_need = sheet.step(P1_TUBE, "P1_need", "bar",
+                     "Chamber pressure that the tube gives",
+                     why="Thrust and the throat area fix the pressure. It uses "
+                         "the CEA c* and Ivac from one pressure, so it is "
+                         "approximate.", key=True,
+                     F=F, cstar=cstar, A_t_target=A_t_target, p_a=p_a, Ivac=Ivac)
+ok_tube = sheet.step(TUBE_OK, "ok_tube", "-", "P1 input matches the tube",
+                     why="A hard rule: the P1 input is within 3% of the tube value.",
+                     P1=P1, P1_need=P1_need)
+sheet.check(ok_tube, "P1 input matches the tube", 1, within=0, unit="-",
+            if_not="Type the P1_need value into the P1 input, or change the "
+                   "tube or the margin.")
+sheet.check(D_o, "Outer bore is 5.05 in", 128.27, within=0.01, unit="mm",
+            if_not="The center body diameter and the gap no longer match the "
+                   "5.05 in tube.")
 
 sheet.section("Requirements", "Does the design keep each hard rule?")
 RULES = [

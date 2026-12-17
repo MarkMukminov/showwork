@@ -335,19 +335,32 @@ rho_fuel = sheet.input(
     why="Handbook value. No source read yet.")
 Cd = sheet.input(
     "Cd", 0.5, "-", "Discharge coefficient",
-    why="Educated guess from our past systems.")
+    why="Educated guess from our past systems. Team decision 2026-12-16: the "
+        "N2O is two-phase at the holes, so no table gives Cd. The team will "
+        "measure it with a flow test. The N2O inlets are chamfered, which "
+        "raises Cd. One paper (Waxman et al., AIAA 2013-3636, not filed in "
+        "sources/) reports about 20% more flow with chamfered or rounded "
+        "inlets. The IPA inlets have no chamfer, which gives a lower Cd.")
 wall = sheet.input(
-    "wall", 20, "thou", "Smallest wall between holes",
-    why="Our choice, so that the plate holds.")
+    "wall", 10, "thou", "Smallest wall between holes",
+    why="Our choice. The gap is the N2O drill plus two walls of this size.")
 d_fuel_min = sheet.input(
-    "d_fuel_min", 20, "thou", "Smallest IPA drill",
-    why="A smaller hole is too hard to drill.")
+    "d_fuel_min", 16, "thou", "Smallest IPA drill",
+    why="Team decision 2026-12-16: drill the small hole through a web of 1.5 "
+        "to 2 mm only, after a counterbore from the manifold side. The hole is "
+        "then about 5 diameters long, so a 16 thou carbide drill can make it. "
+        "Test on a coupon first. A smaller hole is too hard to drill.")
 theta_ox = sheet.input(
-    "theta_ox", 45, "deg", "N2O hole tilt from straight",
-    why="First choice, so that the jets hit each other.")
+    "theta_ox", 0, "deg", "N2O hole tilt from straight",
+    why="Team decision 2026-12-16: a doublet with the N2O straight. N2O carries "
+        "about 14 times more momentum than the IPA, so the sideways push of a "
+        "tilted IPA jet turns the spray only about 3 degrees. Straight holes "
+        "in a flat plate need no fixture.")
 theta_fuel = sheet.input(
     "theta_fuel", 45, "deg", "IPA hole tilt from straight",
-    why="First choice. Use 0 for a straight, easy to drill hole.")
+    why="Team decision 2026-12-16: the IPA hole is tilted so that it meets the "
+        "N2O jet. Cut a flat at the entry, square to the hole axis, with an "
+        "end mill before the drill. Use 0 for a straight hole.")
 
 # ================================================================ steps
 
@@ -459,10 +472,14 @@ D = sheet.use("rde_sizing", "D", why="The wave speed.")
 w = sheet.use("rde_sizing", "w", why="The annulus gap.")
 cell = sheet.use("rde_sizing", "cell", why="Still an unsourced guess.")
 n_fill = sheet.input(
-    "n_fill", 12, "-", "Cells that the fill height must hold",
-    why="The middle of the published range.", source=PEGASUS,
+    "n_fill", 5, "-", "Cells that the fill height must hold",
+    why="Team decision 2026-12-16: a minimum of 5 cells, with a target of 6. "
+        "The published range is 12 ± 5, so this is below it. The team chose "
+        "the lower value because the fill height stays at a few cells in a "
+        "small engine at this pressure. PEGASUS does not give a reason for "
+        "its number.", source=PEGASUS,
     quote="The Chamber’s critical length Lcr shall be greater than (12 ± 5)λ.",
-    bounds=(7, 17))
+    bounds=(3, 17))
 
 F_real = sheet.step(THRUST, "F_real", "N", "Real thrust",
                     why="With a whole number of pairs.", key=True,
