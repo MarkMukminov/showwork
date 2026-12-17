@@ -1,5 +1,7 @@
 """Check each sheet.use() in the RDE scripts before you import a script.
 
+It also checks each file= of a Source, and that each quote is in its file.
+
 The website gives an error if a script takes a value that the other page does
 not have. This check finds that before the import.
 
@@ -16,6 +18,7 @@ ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT))
 
 import showwork  # noqa: E402
+import showwork_lint  # noqa: E402
 
 
 def uses(path):
@@ -72,6 +75,7 @@ def lint(root=ROOT, folder="rde"):
 
 if __name__ == "__main__":
     errors, warnings = lint()
+    errors += showwork_lint.check_sources(ROOT)
     for text in errors:
         print("ERROR  ", text)
     for text in warnings:

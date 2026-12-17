@@ -15,6 +15,7 @@ sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
 
 import showwork
+import showwork_page
 import showwork_lint
 import showwork_avatar  # noqa: E402
 import showwork_marks  # noqa: E402
@@ -1996,6 +1997,41 @@ class RdeLinkLinter(unittest.TestCase):
             errors, _ = linter.lint(folder)
             self.assertEqual(len(errors), 1)
             self.assertIn("L_c", errors[0])
+
+
+class SourceFiles(unittest.TestCase):
+    def test_each_file_and_quote_of_the_repo_checks_out(self):
+        import shutil
+        import showwork_lint
+        try:
+            import pypdf  # noqa: F401
+        except ImportError:
+            if not shutil.which("pdftotext"):
+                self.skipTest("no PDF reader: pip install pypdf")
+        self.assertEqual(showwork_lint.check_sources(Path(__file__).parent), [])
+
+    def test_a_missing_file_and_a_wrong_quote_fail(self):
+        import showwork_lint
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "scripts").mkdir()
+            (Path(folder) / "sources").mkdir()
+            (Path(folder) / "sources" / "run.out").write_text("DET VEL,M/SEC   2299.8\n")
+            (Path(folder) / "scripts" / "a.py").write_text(
+                'A = Source("a", "a", file="sources/run.out")\n'
+                'B = Source("b", "b", file="sources/gone.pdf")\n'
+                'sheet.input("x", 1, "m", "X", "w", source=A, quote="DET VEL,M/SEC 2299.8")\n'
+                'sheet.input("y", 1, "m", "Y", "w", source=A, quote="DET VEL 9999")\n')
+            errors = showwork_lint.check_sources(folder)
+        self.assertEqual(len(errors), 2)
+        self.assertIn("gone.pdf", errors[0])
+        self.assertIn("9999", errors[1])
+
+    def test_the_open_link_goes_to_the_viewer_with_the_quote(self):
+        source = showwork.Source("s", "s", url="https://example.org",
+                                 file="sources/a.pdf")
+        line = showwork_page.source_line(source, web=True, quote="a & b")
+        self.assertIn('href="#/source/a.pdf?q=a%20%26%20b"', line)
+        self.assertIn("original site", line)
 
 
 if __name__ == "__main__":

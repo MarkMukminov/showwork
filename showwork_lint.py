@@ -4,7 +4,11 @@ A fixed program does this. No AI. From the showwork folder:
     python3 lint.py path/to/script.py
 """
 import ast
+import re
+import shutil
+import subprocess
 import tempfile
+import unicodedata
 import traceback
 from pathlib import Path
 
@@ -130,3 +134,102 @@ def in_words(found):
     lines.append(", ".join(f"{n} {word}{'' if n == 1 else 's'}"
                            for n, word in counts if n) + ".")
     return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- sources/
+
+def plain(text, drop_hyphens=False):
+    """The text without spaces. site/source.js uses the same rules."""
+    text = unicodedata.normalize("NFKC", text)
+    text = re.sub("[‐-―−]", "-", text)
+    text = re.sub("[‘’]", "'", text)
+    text = re.sub("[“”]", '"', text)
+    text = re.sub(r"[\s­]", "", text)
+    return text.replace("-", "") if drop_hyphens else text
+
+
+def quote_in(quote, text):
+    return any(plain(quote, drop) in plain(text, drop) for drop in (False, True))
+
+
+def file_texts(path):
+    """The text of a source file, once for each reader that this computer has."""
+    if path.suffix.lower() != ".pdf":
+        return [path.read_text(encoding="utf-8", errors="replace")]
+    found = []
+    try:
+        from pypdf import PdfReader
+        found.append("\n".join(page.extract_text() or "" for page in PdfReader(path).pages))
+    except ImportError:
+        pass
+    if shutil.which("pdftotext"):
+        done = subprocess.run(["pdftotext", str(path), "-"], capture_output=True)
+        found.append(done.stdout.decode("utf-8", "replace"))
+    return found
+
+
+def cited(code):
+    """(sources with a file, quotes) of one script.
+
+    sources: {name: (line, file)}. quotes: [(line, source name, quote)].
+    """
+    tree = ast.parse(code)
+    constants, sources, quotes = {}, {}, []
+
+    def value(node):
+        if isinstance(node, ast.Name):
+            return constants.get(node.id)
+        try:
+            return ast.literal_eval(node)
+        except ValueError:
+            return None
+
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+            name, call = node.targets[0].id, node.value
+            if isinstance(call, ast.Call) and getattr(call.func, "id", "") == "Source":
+                file = next((value(k.value) for k in call.keywords if k.arg == "file"), "")
+                if file:
+                    sources[name] = (node.lineno, file)
+            else:
+                constants[name] = value(call)
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        kind = getattr(node.func, "attr", getattr(node.func, "id", ""))
+        keys = {k.arg: k.value for k in node.keywords}
+        source, quote = keys.get("source"), keys.get("quote")
+        if kind == "Equation":
+            source = node.args[2] if len(node.args) > 2 else source
+            quote = node.args[4] if len(node.args) > 4 else quote
+        name = getattr(source, "id", None)
+        if quote is not None and value(quote):
+            quotes.append((node.lineno, name, value(quote)))
+        if kind == "Table" and len(node.args) > 2:  # each row is a quote too
+            rows = value(node.args[2]) or []
+            quotes += [(node.lineno, name, showwork.Table.row_quote(row)) for row in rows]
+    return sources, quotes
+
+
+def check_sources(root):
+    """Each file= must exist, and each quote must be in its file."""
+    root, errors, texts = Path(root), [], {}
+    for path in sorted((root / "scripts").rglob("*.py")):
+        where = path.relative_to(root).as_posix()
+        sources, quotes = cited(path.read_text(encoding="utf-8"))
+        ready = set()
+        for name, (line, file) in sources.items():
+            target = root / file
+            if not file.startswith("sources/") or ".." in file or not target.is_file():
+                errors.append(f"{where}:{line} {name}: there is no file {file} under sources/.")
+                continue
+            if file not in texts:
+                texts[file] = file_texts(target)
+            if not texts[file]:
+                errors.append(f"{where}:{line} cannot read {file}. Run: pip install pypdf")
+                continue
+            ready.add(name)
+        for line, name, quote in quotes:
+            if name in ready and not any(quote_in(quote, t) for t in texts[sources[name][1]]):
+                errors.append(f"{where}:{line} the quote is not in {sources[name][1]}: {quote!r}")
+    return errors
