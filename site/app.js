@@ -127,6 +127,7 @@ function route() {
     }
     else if (page === 'map') location.replace('#/diagram');  // the Diagram page took its place
     else if (page === 'diagram') { dview = null; showDiagram(); }
+    else if (page === 'cad') { view.innerHTML = site.cad_table(); drawReport(view); drawCad(view); }
     else if (page === 'checks') view.innerHTML = site.checks_page();
     else if (page === 'import' || page === 'add') showImport();
     else if (page === 'ai') showGuide();

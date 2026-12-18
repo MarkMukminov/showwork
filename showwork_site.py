@@ -264,6 +264,67 @@ def chain_map(practice=False):
             f"</header>{drawing}{broken}")
 
 
+# ---------------------------------------------------------------- CAD table
+
+LENGTH = (0, 1, 0, 0, 0)
+
+
+# Scripts about the gas, not about a part. Their lengths start unmarked.
+NOT_GEOMETRY = ("rde_cell_size",)
+
+
+def is_dimension(v):
+    """The default: a length, or an angle in degrees, is a dimension for CAD."""
+    if v.sheet.id.split("/")[-1] in NOT_GEOMETRY:
+        return False
+    return v.dims == LENGTH or v.unit == "deg"
+
+
+def cad_table(practice=False):
+    """Every value of every script, with a box to mark it as a dimension.
+
+    A length starts marked. The reader marks or unmarks each value, and the
+    page keeps the choice on this computer. The page script (site/cad.js) reads
+    the data attributes.
+    """
+    found = load_all(practice)
+    run = new_run()
+    body = []
+    for sid, sheet, _ in sorted(found, key=lambda f: f[0]):
+        if not sheet or run.status_of(sid):
+            continue
+        rows = []
+        for v in sheet.values:
+            if v.link:
+                continue  # the page that computes it lists it
+            mark = is_dimension(v)
+            if v.dims == LENGTH:
+                mm = f"{v.si * 1e3:.4f}".rstrip("0").rstrip(".")
+                inch = f"{v.si / 0.0254:.5f}".rstrip("0").rstrip(".")
+                number = f'<td class="n" data-mm="{mm}" data-in="{inch}">{mm}</td><td class="n">{inch}</td>'
+            else:
+                number = (f'<td class="n" colspan="2" data-plain="{page.esc(v.text)}">'
+                          f"{page.esc(v.text)}</td>")
+            rows.append((not mark, v.line, (
+                f'<tr data-cad="{page.esc(sid)}:{page.esc(v.symbol)}" data-default="{int(mark)}">'
+                f'<td><input type="checkbox" aria-label="Dimension"></td>'
+                f'<td><a href="#/s/{page.esc(sid)}?go={v.key}">{page.esc(v.label)}</a></td>'
+                f"<td>{page.sym(v)}</td>{number}</tr>")))
+        rows.sort(key=lambda r: r[:2])
+        body.append(f'<tbody><tr class="cad-script"><th colspan="5"><a href="#/s/{page.esc(sid)}">'
+                    f"{page.esc(sheet.title)}</a></th></tr>{''.join(r[2] for r in rows)}</tbody>")
+    return (
+        '<div class="cad"><div class="crumbs"><a href="#/diagram">← Diagram</a></div>'
+        '<h1>CAD table</h1><p class="sub">Every length starts marked as a dimension. '
+        "Mark or unmark a value with its box. Your choice stays on this computer.</p>"
+        '<div class="dtools"><label class="check-line"><input type="checkbox" data-cad-only checked> '
+        'Show only dimensions</label><button class="small" data-cad-copy>Copy for CAD</button>'
+        '<button class="small" data-cad-csv>Download CSV</button>'
+        '<span class="dcount" data-cad-count></span></div>'
+        '<table class="lookup cad-table"><thead><tr><th>Dimension</th><th>Name</th><th>Symbol</th>'
+        f"<th>mm</th><th>in</th></tr></thead>{''.join(body)}</table></div>")
+
+
 # ---------------------------------------------------------------- diagram
 
 def diagram(show_all=False, practice=False):
@@ -456,6 +517,7 @@ def diagram(show_all=False, practice=False):
             '<button class="small" data-dzoom="in" aria-label="Zoom in">+</button>'
             '<button class="small" data-dzoom="out" aria-label="Zoom out">−</button>'
             '<button class="small" data-dzoom="fit">Fit</button>'
+            '<a class="button small" href="#/cad">CAD table</a>'
             f'<label class="check-line"><input type="checkbox" data-every-step{checked}> '
             f'Show every step</label></div><p class="dkeys">{keys}</p></header>')
     marker = ('<svg width="0" height="0" style="position:absolute"><marker id="tip" '
