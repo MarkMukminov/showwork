@@ -405,6 +405,12 @@ rho_ox = state(P_feed, "", QUALITY, MIX_FEED, "rho_ox",
                "N2O density before the injector", "before the injector")
 rho_oxc = state(P1, "c", QUALITY_C, MIX_CHAMBER, "rho_oxc",
                 "N2O density at chamber pressure", "in the chamber")
+T_feed = sheet.step(
+    pick_at_pressure("T_feed", P_feed.symbol, P_feed.symbol, 0, "K",
+                     "N2O temperature before the injector"),
+    "T_feed", "K", "N2O temperature before the injector",
+    why="The boiling temperature at the feed pressure. The plenum and its O-rings "
+        "get this cold while the N2O flows.", **{P_feed.symbol: P_feed})
 
 sheet.section("Drills", "Which drill does each hole need?")
 given = dict(mdot=mdot, dP=dP, rho_ox=rho_ox, rho_fuel=rho_fuel, Cd=Cd,

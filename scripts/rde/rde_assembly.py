@@ -107,7 +107,8 @@ def seal(kind, low, high, cs, land):
                 sized by the ring inside diameter. high = plenum wall radius.
     kind "out": the outer seal. Pressure is inside it, so the groove is sized
                 by the ring outside diameter. low = plenum wall radius.
-    kind "mid": the seal on the rib. Pressure is on the inboard side.
+    kind "mid": the seal on the rib. Fluid is on both sides, so the groove may
+                be sized by the ring ID or by the ring OD. Either may fit.
                 low and high are the two edges of the rib.
     Gives (dash, ring ID, groove inner wall r, groove outer wall r, fits).
     """
@@ -117,13 +118,14 @@ def seal(kind, low, high, cs, land):
         if abs(size - cs / IN) > 0.0015:
             continue
         ring_id = inside * IN
-        if kind == "in":
-            inner = ring_id / 2
-            outer = inner + width
-        else:
-            outer = (ring_id + 2 * size * IN) / 2
-            inner = outer - width
-        found.append((dash, ring_id, inner, outer))
+        by_od = (ring_id + 2 * size * IN) / 2          # groove outer wall radius
+        sizing = []
+        if kind in ("in", "mid"):                      # sized by the ring inside diameter
+            sizing.append((ring_id / 2, ring_id / 2 + width))
+        if kind in ("out", "mid"):                     # sized by the ring outside diameter
+            sizing.append((by_od - width, by_od))
+        for inner, outer in sizing:
+            found.append((dash, ring_id, inner, outer))
     if kind == "in":
         good = [r for r in found if r[3] <= high - land]
         pick = max(good, key=lambda r: r[3]) if good else min(found, key=lambda r: r[3])
@@ -155,7 +157,10 @@ def seal_rule(kind, field, low, high, unit, label, tag=None):
         return value
 
     return Rule(f"{field}_{kind}", names, choose, unit, label, AS568,
-                assumes=["Standard sizes only, from the table",
+                assumes=["FKM rings, the team choice of 2026-12-18",
+                         "The middle seal has fluid on both sides, so it may be "
+                         "sized by the ring ID or the ring OD",
+                         "Standard sizes only, from the table",
                          "The groove width is the widest in the Parker chart",
                          "The groove sits one land away from the plenum wall"],
                 tag=tag, table=ORING_TABLE if field == "dash" else None)
@@ -256,11 +261,13 @@ S_FACE = Equation(
     "s_face = (x_ip_ex - a_ip) - x_ox_out", "Wall between the two holes at the face",
     TEAM)
 X_RIB_IN = Equation(
-    "x_rib_in = x_ox_out + chamfer_ox + wall", "Inboard edge of the rib", TEAM,
-    assumes=["The N2O plenum reaches past the hole, its chamfer, and a wall"])
+    "x_rib_in = x_ox_out + chamfer_ox + margin_ox", "Inboard edge of the rib", TEAM,
+    assumes=["The N2O hole may sit right on the wall of its plenum, "
+             "so the plenum reaches only past the hole and its chamfer"])
 X_RIB_OUT = Equation(
     "x_rib_out = x_ip_in - a_ip - cone", "Outboard edge of the rib", TEAM,
-    assumes=["The IPA plenum reaches past the entry and a landing for the cone cut"])
+    assumes=["The IPA hole may sit right on the wall of its plenum, "
+             "so the landing is as wide as the input cone"])
 RIB_AVAIL = Equation("rib_avail = x_rib_out - x_rib_in", "Width of the rib", TEAM)
 RIB_NEED = Equation(
     "rib_need = G_g + 2 * land", "Rib width that a seal groove needs", TEAM,
@@ -399,7 +406,7 @@ OK_IN = Rule("ok_in", ["fits_in"], lambda fits_in: 1.0 if fits_in >= 0.5 else 0.
 OK_OUT = Rule("ok_out", ["fits_out"], lambda fits_out: 1.0 if fits_out >= 0.5 else 0.0,
               "-", "1 if a standard O-ring fits for the outer seal", AS568, tag=yes_no)
 OK_DRILL = Rule("ok_drill", ["AR", "AR_max"], choose_le, "-",
-                "1 if the IPA hole is not longer than the drill limit", TEAM,
+                "1 if the IPA hole is not longer than the EDM limit", TEAM,
                 tag=yes_no)
 OK_GAP = Rule("ok_gap", ["w_cad", "w"],
               lambda w_cad, w: 1.0 if abs(w_cad - w) < 2.54e-6 else 0.0, "-",
@@ -414,6 +421,13 @@ OK_WEB = Rule("ok_web", ["sigma_web", "sigma_max"], choose_le, "-",
               tag=yes_no)
 OK_PITCH = Rule("ok_pitch", ["pitch_b", "pitch_min"], choose_ok, "-",
                 "1 if the bolts clear each other", TEAM, tag=yes_no)
+OK_THREAD = Rule("ok_thread", ["t_floor", "thread_L", "land"],
+                 lambda t_floor, thread_L, land: 1.0 if t_floor >= thread_L + land else 0.0,
+                 "-", "1 if the port thread fits in the plate behind the plena", TEAM,
+                 tag=yes_no)
+OK_COLD = Rule("ok_cold", ["T_feed", "T_seal_min"], choose_ok, "-",
+               "1 if the N2O is warmer than the low limit of the O-ring", PARKER,
+               tag=yes_no)
 OK_PORT_OX = Rule("ok_port_ox", ["v_port_ox", "v_jet"], choose_le, "-",
                   "1 if the N2O port speed is below the hole jet speed", TEAM,
                   tag=yes_no)
@@ -459,6 +473,7 @@ theta_fuel = sheet.use("rde_holes", "theta_fuel",
                            "the circle, so its spacing rule is conservative for a "
                            "tilt in the radial plane.")
 wall = sheet.use("rde_holes", "wall", why="The smallest wall.")
+T_feed = sheet.use("rde_holes", "T_feed", why="The N2O temperature in the plenum.")
 dP = sheet.use("rde_holes", "dP_inj", why="The pressure drop of the holes.")
 rho_ox = sheet.use("rde_holes", "rho_ox", why="The N2O density before the holes.")
 rho_fuel = sheet.use("rde_holes", "rho_fuel", why="The IPA density.")
@@ -472,22 +487,31 @@ P_real = sheet.use("rde_holes", "P_real", why="The chamber pressure of the real 
 # ================================================================ new inputs
 
 t_web = sheet.input(
-    "t_web", 2.0, "mm", "Web under the holes",
-    why="Our proposal of 2026-12-16, not yet confirmed: the small holes go through a "
-        "thin web of 1.5 to 2 mm. The hole plate is a separate plate from the "
-        "manifold plate.")
+    "t_web", 6.5, "mm", "Web under the holes",
+    why="Our proposal of 2026-12-18, not yet confirmed. The team keeps the face seal "
+        "on the rib and will EDM the IPA holes. The rib needs 4.7 mm, but standard "
+        "O-ring sizes jump 3.2 mm in radius, so the smallest web that holds a "
+        "standard ring is 6.5 mm (AS568-050). The tilted IPA hole gets longer with "
+        "the web. The hole plate is a separate plate from the manifold plate.")
 t_pilot = sheet.input(
     "t_pilot", 3.0, "mm", "Depth of the pilot fits",
     why="Our guess. The pilot fits for the tube and the center body are cut into the "
         "chamber face of the hole plate.", trivial=False)
+margin_ox = sheet.input(
+    "margin_ox", 0.0, "mm", "Gap between the N2O chamfer and the rib wall",
+    why="Team decision 2026-12-18: a hole may sit right on the wall of its plenum, "
+        "which gives the rib more room. The value is zero. Our concern: a drill "
+        "that breaks out at the corner of a wall. Check it on a coupon.",
+    trivial=False)
 chamfer_ox = sheet.input(
     "chamfer_ox", 0.2, "mm", "Chamfer width at the N2O inlet",
     why="Our guess. A 90 degree spot drill gives a chamfer as wide as its depth. "
         "Set it from the real depth of the cut.", trivial=False)
 cone = sheet.input(
-    "cone", 0.3, "mm", "Landing past the IPA entry",
-    why="Our guess. The 45 degree cone cut that starts the hole needs room past the "
-        "entry of the hole.", trivial=False)
+    "cone", 0.0, "mm", "Landing past the IPA entry",
+    why="Team decision 2026-12-18: the IPA hole may sit right on the wall of its "
+        "plenum, so the landing is zero. This gives the rib more room. Ask the "
+        "EDM shop if the hole can start at a plenum wall.", trivial=False)
 b_ox = sheet.input(
     "b_ox", 8, "mm", "Width of the N2O plenum",
     why="Our guess. A wide plenum feeds the holes better, but a wide span needs a "
@@ -499,8 +523,9 @@ depth_plen = sheet.input(
     "depth_plen", 10, "mm", "Depth of the plena",
     why="Our guess. It sets the cross section of each plenum.", trivial=False)
 t_floor = sheet.input(
-    "t_floor", 6, "mm", "Plate thickness behind the plena",
-    why="Our guess. The ports are cut into this thickness.", trivial=False)
+    "t_floor", 16, "mm", "Plate thickness behind the plena",
+    why="Our guess. The NPT threads of the ports are cut into this thickness, so "
+        "it must hold the thread and one land.", trivial=False)
 
 cs_mid = sheet.input(
     "cs_mid", 0.070, "inch", "O-ring cross section, middle seal",
@@ -536,37 +561,50 @@ p_bolt = sheet.input(
     why="1/4-20 UNC: 20 threads per inch.", trivial=True)
 d_head = sheet.input(
     "d_head", 9.525, "mm", "Bolt head diameter",
-    why="A 1/4 in socket head cap screw has a 3/8 in head. Check your bolt.",
-    trivial=True)
+    why="NEEDS REVIEW. A 1/4 in socket head cap screw has a 3/8 in head. Not "
+        "sourced. Check your bolt.", trivial=False)
 d_clear = sheet.input(
     "d_clear", 6.756, "mm", "Bolt clearance hole",
-    why="0.266 in, a common close fit for a 1/4 in bolt. Not sourced.",
-    trivial=False)
+    why="NEEDS REVIEW. 0.266 in, a common close fit for a 1/4 in bolt. Not "
+        "sourced.", trivial=False)
 S_bolt = sheet.input(
     "S_bolt", 1170, "MPa", "Tensile strength of the bolt",
-    why="Placeholder: 170 ksi, a typical alloy steel socket head screw. Not "
-        "sourced. A stainless 18-8 screw is about 3 times weaker, so the bolt count "
-        "would be about 3 times higher. Replace it with the value of your bolt.",
-    trivial=False, bounds=(500, 1200))
+    why="NEEDS REVIEW. Placeholder: 170 ksi, a typical alloy steel socket head "
+        "screw. Not sourced. A stainless 18-8 screw is about 2.5 times weaker, so "
+        "the bolt count would be about 2.5 times higher. The team will go through "
+        "the bolt calculation and replace it with the value of the real bolt.",
+    trivial=False, bounds=(450, 1200))
 k_bolt = sheet.input(
     "k_bolt", 0.5, "-", "Load limit as a part of the tensile strength",
-    why="Our guess. Half of the tensile strength is a conservative limit.",
-    trivial=False)
+    why="NEEDS REVIEW. Our guess, not sourced. Half of the tensile strength is a "
+        "conservative limit. The team will go through the bolt calculation.",
+    trivial=False, bounds=(0.3, 0.7))
 edge = sheet.input(
     "edge", 6, "mm", "Plate edge past the bolt hole",
     why="Our guess.", trivial=False)
 
 npt_ox = sheet.input(
-    "npt_ox", 0.25, "inch", "NPT size of each N2O port",
-    why="Team uses NPT on the GSE. The size is our guess. The passage into the "
-        "plenum is limited by the plenum width, so several small ports do the work "
-        "of one large port. Choose 1/4, 3/8, 1/2, or 3/4 in.", trivial=False)
+    "npt_ox", 0.5, "inch", "NPT size of each N2O port",
+    why="Team decision 2026-12-18: half inch NPT on the N2O feed. The passage "
+        "into the plenum is limited by the plenum width. Choose 1/4, 3/8, 1/2, or "
+        "3/4 in.", trivial=False)
 n_ports_ox = sheet.input(
     "n_ports_ox", 4, "-", "Number of N2O ports",
     why="Our guess. The ports are spaced evenly around the plenum.", trivial=False)
 npt_ip = sheet.input(
-    "npt_ip", 0.25, "inch", "NPT size of each IPA port",
-    why="Our guess. Choose 1/4, 3/8, 1/2, or 3/4 in.", trivial=False)
+    "npt_ip", 0.5, "inch", "NPT size of each IPA port",
+    why="Team decision 2026-12-18: half inch NPT on the IPA feed. Choose 1/4, "
+        "3/8, 1/2, or 3/4 in.", trivial=False)
+thread_L = sheet.input(
+    "thread_L", 13.56, "mm", "Thread length of the NPT port",
+    why="Our value from memory of the ASME B1.20.1 table: 0.534 in for 1/2 NPT. "
+        "NOT SOURCED. Check the standard, and change it if you change the size.",
+    trivial=False, bounds=(10, 15))
+T_seal_min = sheet.input(
+    "T_seal_min", 247.15, "K", "Lowest temperature of the O-ring compound",
+    why="Parker, section 2.2.7: a static FKM seal is limited to about -26 C. "
+        "Certain FKM compounds go to -46 C (226.9 K). Change this to the limit of "
+        "the compound that you buy.", trivial=False, bounds=(226.9, 247.15))
 n_ports_ip = sheet.input(
     "n_ports_ip", 1, "-", "Number of IPA ports", why="Our guess.", trivial=False)
 
@@ -604,10 +642,10 @@ n_lhs = sheet.input(
 seed = sheet.input("seed", 1, "-", "Seed of the random numbers",
                    why="The same seed gives the same run.", trivial=True)
 AR_max = sheet.input(
-    "AR_max", 5, "-", "Longest IPA hole in hole diameters",
-    why="Our guess, not a team decision: a hole of about 5 diameters is easy for a "
-        "carbide micro drill, and far longer holes break drills. A tilted hole is "
-        "longer than the web.",
+    "AR_max", 20, "-", "Longest IPA hole in hole diameters",
+    why="Our guess, not sourced. The team will use EDM for the IPA holes "
+        "(2026-12-18). A drill is easy to about 5 diameters. Get the limit from the "
+        "EDM shop quote. A tilted hole is longer than the web.",
     trivial=False)
 
 # ================================================================ steps
@@ -642,7 +680,7 @@ x_ip_in = sheet.step(X_IP_IN, "x_ip_in", "mm", "IPA hole middle at the entry",
                      x_ip_ex=x_ip_ex, t_web=t_web, theta_fuel=theta_fuel)
 x_rib_in = sheet.step(X_RIB_IN, "x_rib_in", "mm", "Rib inboard edge",
                       why="The N2O plenum ends here.", x_ox_out=x_ox_out,
-                      chamfer_ox=chamfer_ox, wall=wall)
+                      chamfer_ox=chamfer_ox, margin_ox=margin_ox)
 x_rib_out = sheet.step(X_RIB_OUT, "x_rib_out", "mm", "Rib outboard edge",
                        why="The IPA plenum starts here.", x_ip_in=x_ip_in, a_ip=a_ip,
                        cone=cone)
@@ -667,11 +705,11 @@ L_drill = sheet.step(DRILL_PATH, "L_drill", "mm", "Length of the IPA hole",
 AR = sheet.step(DRILL_RATIO, "AR", "-", "IPA hole length in diameters",
                 why="A micro drill breaks more often as this rises.", key=True,
                 L_drill=L_drill, d_fuel=d_fuel)
-ok_drill = sheet.step(OK_DRILL, "ok_drill", "-", "Drill can make the IPA hole",
-                      why="A hard rule from the team limit.", AR=AR, AR_max=AR_max)
-sheet.check(ok_drill, "Drill can make the IPA hole", 1, within=0, unit="-",
-            if_not="The tilted IPA hole is too long for a micro drill. Make the web "
-                   "thinner, or use hole EDM.")
+ok_drill = sheet.step(OK_DRILL, "ok_drill", "-", "EDM can make the IPA hole",
+                      why="A hard rule from the EDM limit.", AR=AR, AR_max=AR_max)
+sheet.check(ok_drill, "EDM can make the IPA hole", 1, within=0, unit="-",
+            if_not="The tilted IPA hole is longer than the EDM limit. Make the web "
+                   "thinner, or ask the shop for the real limit.")
 
 w_cad = sheet.step(W_CAD, "w_cad", "mm", "Gap from the bore and the center body",
                    why="The two diameters in the CAD must give the gap.", D_o=D_o, D_i=D_i)
@@ -848,6 +886,17 @@ ok_port_ox = sheet.step(OK_PORT_OX, "ok_port_ox", "-", "N2O port slower than the
 ok_port_ip = sheet.step(OK_PORT_IP, "ok_port_ip", "-", "IPA port slower than the jet",
                         why="A feed that is faster than the holes feeds them unevenly.",
                         v_port_ip=v_port_ip, v_jet_ip=v_jet_ip)
+ok_thread = sheet.step(OK_THREAD, "ok_thread", "-", "Port thread fits in the plate",
+                       why="The thread must not reach the plenum.", t_floor=t_floor,
+                       thread_L=thread_L, land=land)
+sheet.check(ok_thread, "Port thread fits in the plate", 1, within=0, unit="-",
+            if_not="Make the plate behind the plena thicker, or use a smaller port.")
+ok_cold = sheet.step(OK_COLD, "ok_cold", "-", "N2O warmer than the O-ring limit",
+                     why="The N2O boils at the feed pressure, so the plenum is cold.",
+                     T_feed=T_feed, T_seal_min=T_seal_min)
+sheet.check(ok_cold, "N2O warmer than the O-ring low limit", 1, within=0, unit="-",
+            if_not="Use an FKM compound that is rated for a lower temperature, "
+                   "or another material.")
 sheet.check(ok_port_ox, "N2O port slower than the jet", 1, within=0, unit="-",
             if_not="Use more ports, a bigger thread, or a wider N2O plenum.")
 sheet.check(ok_port_ip, "IPA port slower than the jet", 1, within=0, unit="-",
