@@ -1,0 +1,12 @@
+{
+ "type": "words",
+ "id": "20261218-214956-cf6f",
+ "script": "rde/rde_cell_size",
+ "date": "2026-12-18",
+ "name": "Mark",
+ "item": "subtitle",
+ "old": "Cantera ZND profile, then a cell size from measured N2O cells. Premixed gas only.",
+ "text": "Cantera ZND profile, then a cell size from measured N2O cells. Premixed gas only. Process goes as: use conservation equations to find CJ speed and density after shock,",
+ "label": "Cantera ZND profile, then a cell size from measured N2O cells. Premixed gas only",
+ "at": "900000"
+}
