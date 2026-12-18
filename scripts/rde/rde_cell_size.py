@@ -221,7 +221,7 @@ def solved(symbol, number, unit, label, why, function, **uses):
     return v
 
 
-P1 = sheet.input("P1", args.P or 10.93, "bar", "Initial pressure",
+P1 = sheet.input("P1", args.P or 7.45, "bar", "Initial pressure",
                  why="First-pass average chamber pressure.", trivial=False)
 T1 = sheet.input("T1", args.T, "K", "Initial temperature",
                  why="Team choice. IPA is liquid here, so the gas model is ideal.",

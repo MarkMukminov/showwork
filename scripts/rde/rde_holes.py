@@ -98,6 +98,12 @@ NEEDS = ("mdot", "dP", "rho_ox", "rho_fuel", "Cd", "D_mean", "wall", "d_fuel_min
 # NIST saturation data. Columns: T (K), P (bar), liquid density, vapor density
 # (kg/m^3), liquid enthalpy, vapor enthalpy (kJ/mol).
 SAT_TEXT = """
+211.58 4.015 1147.9 10.795 2.0608 17.103
+216.67 4.989 1131.3 13.261 2.4585 17.202
+221.12 5.978 1116.5 15.757 2.8094 17.282
+225.15 6.995 1102.8 18.317 3.1297 17.349
+228.75 8.008 1090.3 20.873 3.4187 17.404
+231.93 8.990 1079.1 23.355 3.6758 17.448
 234.95 10.000 1068.3 25.918 3.9215 17.486
 237.72 11.000 1058.1 28.468 4.1490 17.518
 240.31 12.000 1048.5 31.031 4.3635 17.544
@@ -153,7 +159,7 @@ def interp(x, at, column):
         if low[at] <= x <= high[at]:
             part = (x - low[at]) / (high[at] - low[at])
             return low[column] + part * (high[column] - low[column])
-    raise ValueError(f"{x:g} is outside the N2O table (10 to 50 bar).")
+    raise ValueError(f"{x:g} is outside the N2O table (4 to 50 bar).")
 
 
 # ================================================================ sources
@@ -161,7 +167,7 @@ def interp(x, at, column):
 NIST = Source(
     "NIST WebBook",
     "NIST Chemistry WebBook, fluid properties of nitrous oxide, saturation "
-    "curve, 10 to 50 bar.",
+    "curve, 4 to 50 bar. The rows at 4 to 9 bar were added on 2026-12-18 for the lower chamber pressure.",
     url="https://webbook.nist.gov/chemistry/fluid/")
 TEAM = Source(
     "Team relation",

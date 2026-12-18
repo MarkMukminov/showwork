@@ -1,54 +1,54 @@
 name,value,unit,source
-P1,10.93,bar,rde_cell_size.py run on 2026-12-16
-T1,295.0,K,rde_cell_size.py run on 2026-12-16
-phi,1.3,-,rde_cell_size.py run on 2026-12-16
-T_cal,295.0,K,rde_cell_size.py run on 2026-12-16
-p_26,100.0,kPa,rde_cell_size.py run on 2026-12-16
-lo_26,7.0,mm,rde_cell_size.py run on 2026-12-16
-hi_26,10.0,mm,rde_cell_size.py run on 2026-12-16
-p_27,100.0,kPa,rde_cell_size.py run on 2026-12-16
-lo_27,15.0,mm,rde_cell_size.py run on 2026-12-16
-hi_27,30.0,mm,rde_cell_size.py run on 2026-12-16
-p_76,57.2,kPa,rde_cell_size.py run on 2026-12-16
-lo_76,3.5,mm,rde_cell_size.py run on 2026-12-16
-hi_76,8.0,mm,rde_cell_size.py run on 2026-12-16
-p_77,62.2,kPa,rde_cell_size.py run on 2026-12-16
-lo_77,7.5,mm,rde_cell_size.py run on 2026-12-16
-hi_77,14.5,mm,rde_cell_size.py run on 2026-12-16
-p_78,72.2,kPa,rde_cell_size.py run on 2026-12-16
-lo_78,10.0,mm,rde_cell_size.py run on 2026-12-16
-hi_78,19.0,mm,rde_cell_size.py run on 2026-12-16
-p_79,77.2,kPa,rde_cell_size.py run on 2026-12-16
-lo_79,13.5,mm,rde_cell_size.py run on 2026-12-16
-hi_79,20.0,mm,rde_cell_size.py run on 2026-12-16
-a0,30.465860763763,-,rde_cell_size.py run on 2026-12-16
-a1,89.55438805808153,-,rde_cell_size.py run on 2026-12-16
-a2,-130.792822369483,-,rde_cell_size.py run on 2026-12-16
-a3,42.02450507117405,-,rde_cell_size.py run on 2026-12-16
-b1,-0.0292912838385,-,rde_cell_size.py run on 2026-12-16
-b2,1.02632507306471e-05,-,rde_cell_size.py run on 2026-12-16
-b3,-1.031921244571857e-09,-,rde_cell_size.py run on 2026-12-16
-di_26,0.45586633952829525,mm,rde_cell_size.py run on 2026-12-16
-di_27,1.078190337913775,mm,rde_cell_size.py run on 2026-12-16
-di_76,0.7125512272332869,mm,rde_cell_size.py run on 2026-12-16
-D_76,2176.3648233796443,m/s,rde_cell_size.py run on 2026-12-16
-di_77,1.112615339553564,mm,rde_cell_size.py run on 2026-12-16
-D_77,2112.3125764719675,m/s,rde_cell_size.py run on 2026-12-16
-di_78,1.601484693302287,mm,rde_cell_size.py run on 2026-12-16
-D_78,2060.900371055307,m/s,rde_cell_size.py run on 2026-12-16
-di_79,2.3635365800263943,mm,rde_cell_size.py run on 2026-12-16
-D_79,2014.269296924211,m/s,rde_cell_size.py run on 2026-12-16
-A_min,6.952156723113414,-,rde_cell_size.py run on 2026-12-16
-A_max,19.674822422024793,-,rde_cell_size.py run on 2026-12-16
-D,2295.0146525833907,m/s,rde_cell_size.py run on 2026-12-16
-TvN,1970.2666118967863,K,rde_cell_size.py run on 2026-12-16
-r_CJ,1.8390093576952806,-,rde_cell_size.py run on 2026-12-16
-di,0.033794485009838005,mm,rde_cell_size.py run on 2026-12-16
-sigma,125643156.71922888,1/s,rde_cell_size.py run on 2026-12-16
-t_lo,8.473963489083105e-08,s,rde_cell_size.py run on 2026-12-16
-t_hi,6.628265537763509e-08,s,rde_cell_size.py run on 2026-12-16
-Other conditions (computed by the code) | P1 (bar),6.0;12.0;24.0;12.0,,rde_cell_size.py run on 2026-12-16
-Other conditions (computed by the code) | phi,1.3;1.3;1.3;1.0,,rde_cell_size.py run on 2026-12-16
-Other conditions (computed by the code) | D (m/s),2276.0;2298.0;2319.0;2238.0,,rde_cell_size.py run on 2026-12-16
-Other conditions (computed by the code) | Induction length (mm),0.0507;0.0318;0.02;0.0343,,rde_cell_size.py run on 2026-12-16
-Other conditions (computed by the code) | Cell (mm),0.41;0.26;0.16;0.28,,rde_cell_size.py run on 2026-12-16
+P1,7.45,bar,rde_cell_size.py run on 2026-12-18
+T1,295.0,K,rde_cell_size.py run on 2026-12-18
+phi,1.3,-,rde_cell_size.py run on 2026-12-18
+T_cal,295.0,K,rde_cell_size.py run on 2026-12-18
+p_26,100.0,kPa,rde_cell_size.py run on 2026-12-18
+lo_26,7.0,mm,rde_cell_size.py run on 2026-12-18
+hi_26,10.0,mm,rde_cell_size.py run on 2026-12-18
+p_27,100.0,kPa,rde_cell_size.py run on 2026-12-18
+lo_27,15.0,mm,rde_cell_size.py run on 2026-12-18
+hi_27,30.0,mm,rde_cell_size.py run on 2026-12-18
+p_76,57.2,kPa,rde_cell_size.py run on 2026-12-18
+lo_76,3.5,mm,rde_cell_size.py run on 2026-12-18
+hi_76,8.0,mm,rde_cell_size.py run on 2026-12-18
+p_77,62.2,kPa,rde_cell_size.py run on 2026-12-18
+lo_77,7.5,mm,rde_cell_size.py run on 2026-12-18
+hi_77,14.5,mm,rde_cell_size.py run on 2026-12-18
+p_78,72.2,kPa,rde_cell_size.py run on 2026-12-18
+lo_78,10.0,mm,rde_cell_size.py run on 2026-12-18
+hi_78,19.0,mm,rde_cell_size.py run on 2026-12-18
+p_79,77.2,kPa,rde_cell_size.py run on 2026-12-18
+lo_79,13.5,mm,rde_cell_size.py run on 2026-12-18
+hi_79,20.0,mm,rde_cell_size.py run on 2026-12-18
+a0,30.465860763763,-,rde_cell_size.py run on 2026-12-18
+a1,89.55438805808153,-,rde_cell_size.py run on 2026-12-18
+a2,-130.792822369483,-,rde_cell_size.py run on 2026-12-18
+a3,42.02450507117405,-,rde_cell_size.py run on 2026-12-18
+b1,-0.0292912838385,-,rde_cell_size.py run on 2026-12-18
+b2,1.02632507306471e-05,-,rde_cell_size.py run on 2026-12-18
+b3,-1.031921244571857e-09,-,rde_cell_size.py run on 2026-12-18
+di_26,0.45586633952829525,mm,rde_cell_size.py run on 2026-12-18
+di_27,1.078190337913775,mm,rde_cell_size.py run on 2026-12-18
+di_76,0.7125512272332869,mm,rde_cell_size.py run on 2026-12-18
+D_76,2176.3648233796443,m/s,rde_cell_size.py run on 2026-12-18
+di_77,1.112615339553564,mm,rde_cell_size.py run on 2026-12-18
+D_77,2112.3125764719675,m/s,rde_cell_size.py run on 2026-12-18
+di_78,1.601484693302287,mm,rde_cell_size.py run on 2026-12-18
+D_78,2060.900371055307,m/s,rde_cell_size.py run on 2026-12-18
+di_79,2.3635365800263943,mm,rde_cell_size.py run on 2026-12-18
+D_79,2014.269296924211,m/s,rde_cell_size.py run on 2026-12-18
+A_min,6.952156723113414,-,rde_cell_size.py run on 2026-12-18
+A_max,19.674822422024793,-,rde_cell_size.py run on 2026-12-18
+D,2282.7636968023235,m/s,rde_cell_size.py run on 2026-12-18
+TvN,1954.9277020814257,K,rde_cell_size.py run on 2026-12-18
+r_CJ,1.8406069720202043,-,rde_cell_size.py run on 2026-12-18
+di,0.0437545369319508,mm,rde_cell_size.py run on 2026-12-18
+sigma,88342017.09125446,1/s,rde_cell_size.py run on 2026-12-18
+t_lo,1.0807682386449666e-07,s,rde_cell_size.py run on 2026-12-18
+t_hi,8.42218972838545e-08,s,rde_cell_size.py run on 2026-12-18
+Other conditions (computed by the code) | P1 (bar),6.0;12.0;24.0;12.0,,rde_cell_size.py run on 2026-12-18
+Other conditions (computed by the code) | phi,1.3;1.3;1.3;1.0,,rde_cell_size.py run on 2026-12-18
+Other conditions (computed by the code) | D (m/s),2276.0;2298.0;2319.0;2238.0,,rde_cell_size.py run on 2026-12-18
+Other conditions (computed by the code) | Induction length (mm),0.0507;0.0318;0.02;0.0343,,rde_cell_size.py run on 2026-12-18
+Other conditions (computed by the code) | Cell (mm),0.41;0.26;0.16;0.28,,rde_cell_size.py run on 2026-12-18

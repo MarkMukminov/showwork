@@ -166,14 +166,16 @@ M_fuel = sheet.input("M_fuel", 60.0950, "g/mol", "Molar mass of isopropanol",
                      why="Molecular property.", source=NIST_IPA,
                      quote="Molecular weight: 60.0950")
 
-P1 = sheet.input("P1", 10.9, "bar", "Average chamber pressure",
-                 why="Team decision 2026-12-16: thrust and the 5.05 in tube are "
-                     "fixed, so the chamber pressure is a result, not a choice. "
-                     "The row 'Chamber pressure that the tube gives' below "
-                     "computes it (about 10.9 bar). Type that value here. "
-                     "Higher pressure gives a smaller engine and smaller cells. "
-                     "Lower pressure gives more cells in the fill height. "
-                     "TOAD reached 179 psi (12.3 bar) last year.")
+P1 = sheet.input("P1", 7.45, "bar", "Average chamber pressure",
+                 why="Team decision 2026-12-18: thrust and the 5.05 in tube are "
+                     "fixed, and the throat follows the annulus, so the chamber "
+                     "pressure falls when the gap widens. It is a result, not a "
+                     "choice. The row 'Chamber pressure that the tube gives' "
+                     "below computes it (about 7.45 bar for a 3.4 mm gap). Type "
+                     "that value here. Lower pressure gives a larger cell and "
+                     "fewer cells in the fill height. This value is below the "
+                     "15 to 30 bar of the cell size fit. TOAD reached 179 psi "
+                     "(12.3 bar) last year.")
 stiff = sheet.input("stiff", 0.20, "-", "Injector stiffness",
                     why="Team decision 2026-12-16: the injector drop is 20% of "
                         "the chamber pressure at the start of the burn. In a "
@@ -205,10 +207,10 @@ k_D = sheet.input("k_D", 0.8, "-", "Wave speed factor",
                       "range is 0.80 to 0.95 in the bounds.",
                   bounds=(0.80, 0.95))
 
-cell = sheet.input("cell", 0.2715, "mm", "Detonation cell size",
-                   why="From rde_cell_size at 10.93 bar (run of 2026-12-16). The "
-                       "model flags a warning: it is 74% below the Ng 2007 "
-                       "value of 1.038 mm, so treat it as a lower bound. "
+cell = sheet.input("cell", 0.3515, "mm", "Detonation cell size",
+                   why="From rde_cell_size at 7.45 bar (run of 2026-12-18). The "
+                       "model flags a warning: it is 75% below the Ng 2007 "
+                       "value of 1.381 mm, so treat it as a lower bound. "
                        "Rerun it when P1 changes.")
 n_min = sheet.input("n_min", 2.4, "-", "Cells that the gap must hold",
                     why="The middle of the published rule (2.4 ± 1). PEGASUS "
@@ -219,23 +221,28 @@ n_len = sheet.input("n_len", 24, "-", "Cells that the chamber length must hold",
                     why="The middle of the published rule (24 ± 10).",
                     source=EBNOTHER,
                     quote="Combustion chamber length: Lmin ≈ 2h ≈ (24 ± 10) λ")
-w = sheet.input("w", 2.2098, "mm", "Annulus gap",
-                why="Team decision: the gap is the N2O drill #51 (67 thou) plus "
-                    "two walls of 10 thou. The N2O hole nearly fills the gap, so "
-                    "the drill sets it.")
+w = sheet.input("w", 3.4, "mm", "Annulus gap",
+                why="Team decision 2026-12-18: a gap of 3.4 mm, so that both the "
+                    "N2O hole and the IPA hole fit across it and each gets its "
+                    "own ring plenum in a two-plate injector. The throat "
+                    "follows the annulus, so the chamber pressure falls. The "
+                    "gap needs at least (2.4 ± 1) cells by the Bykovskii rule. "
+                    "Other teams use 7.5 mm and more, and the team reads that "
+                    "rule as a minimum with no maximum. A wider gap lowers the "
+                    "cells in the fill height.")
 margin_t = sheet.input("margin_t", 1.10, "-", "Annulus area over throat area",
                        why="Team decision: the throat must be smaller than the "
                            "annulus, so the exit chokes. A margin of 1.10 keeps "
                            "the throat 10% smaller. A larger margin gives a "
                            "larger engine for the same gap.")
-D_i = sheet.input("D_i", 123.8504, "mm", "Center body outer diameter",
+D_i = sheet.input("D_i", 121.47, "mm", "Center body outer diameter",
                   why="Team decision 2026-12-16: the outer tube is a stock tube "
                       "bored to a 5.05 in inside diameter (128.27 mm). This is "
-                      "that diameter minus two gaps. Boring only makes the hole "
-                      "larger, so a 5.00 in stock tube leaves room for its "
-                      "25 thou tolerance. The gap and the throat datum off this "
-                      "bore. Keep the two parts concentric with pilot fits in "
-                      "the injector plate.")
+                      "that diameter minus two gaps of 3.4 mm. Boring only makes "
+                      "the hole larger, so a 5.00 in stock tube leaves room for "
+                      "its 25 thou tolerance. The gap and the throat datum off "
+                      "this bore. Keep the two parts concentric with pilot fits "
+                      "in the injector plate.")
 L_c = sheet.input("L_c", 74.93, "mm", "Chamber length",
                   why="Team decision 2026-12-16: one fixed length of 2.95 in, cut "
                       "from stock. No closed formula sets the length. Reported "
