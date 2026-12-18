@@ -564,6 +564,8 @@ view.addEventListener('click', e => {
     closeDialog(button.dataset.resolve, button.dataset.what, button.dataset.script ?? current);
   else if (has('data-need')) questDialog({script: current, item: about.item, title: about.label});
   else if (has('data-new-quest')) questDialog({});
+  else if (has('data-edit-quest')) editQuestDialog(button.closest('[data-quest]').dataset);
+  else if (has('data-comment-quest')) questNoteDialog(button.closest('[data-quest]').dataset);
   else if (has('data-claim')) claimDialog(button.closest('[data-quest]').dataset);
   else if (has('data-found')) foundDialog(button.closest('[data-quest]').dataset);
   else if (has('data-try')) tryIt(button.dataset);
@@ -830,6 +832,7 @@ const CLOSE = {
   quest: ['Remove this quest', 'Remove it'],
   claim: ['Drop this claim', 'Drop it'],
   found: ['Reopen this quest', 'Reopen it and take the trophy back'],
+  qnote: ['Remove this comment', 'Remove it'],
   require: ['Delete this requirement', 'Delete it'],
 };
 
@@ -894,6 +897,33 @@ function questDialog(about) {
       remember(f.name);
       send(site.new_record('quest', about.script ?? f.script,
         JSON.stringify({...f, item: about.item || ''})));
+    });
+}
+
+function editQuestDialog(q) {
+  const levels = [['', 'No priority'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']];
+  ask('Edit this quest',
+    `<label>Which value do we need?<input name="title" value="${esc(q.title || '')}"></label>` +
+    '<p>How can we get it?</p>' + picks('how', marks.how, q.how) +
+    `<label>Why do we need it?<input name="text" value="${esc(q.why || '')}"></label>` +
+    '<label>Priority<select name="priority">' + levels.map(([k, name]) =>
+      `<option value="${k}"${k === (q.priority || '') ? ' selected' : ''}>${name}</option>`).join('') +
+    '</select></label>' + nameBox(),
+    'Save the changes',
+    f => {
+      remember(f.name);
+      send(site.new_record('qedit', q.script, JSON.stringify({...f, quest: q.quest})));
+    });
+}
+
+function questNoteDialog(q) {
+  ask('Comment on this quest',
+    `<p><b>${esc(q.title)}</b></p>` +
+    '<label>Your comment<textarea name="text" rows="3"></textarea></label>' + nameBox(),
+    'Post the comment',
+    f => {
+      remember(f.name);
+      send(site.new_record('qnote', q.script, JSON.stringify({...f, quest: q.quest})));
     });
 }
 

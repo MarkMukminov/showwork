@@ -23,6 +23,9 @@ def live(records):
     return [r for r in records if r["id"] not in closed]
 
 
+PRIORITY = {"high": (1, "High"), "medium": (2, "Medium"), "low": (3, "Low")}
+
+
 def how_of(r):
     return r.get("how") if r.get("how") in HOW else "other"
 
@@ -53,6 +56,20 @@ def quests(records, sheet=None):
                           "title": r.get("title", ""), "how": how_of(r),
                           "why": r.get("text", ""), "by": r.get("name", ""),
                           "record": r["id"]})
+    # An edit changes a quest. The latest edit of each quest wins.
+    edits = {}
+    for r in sorted((r for r in now if r["type"] == "qedit"),
+                    key=lambda r: (r["id"][:15], str(r.get("at", "")))):
+        edits[r.get("quest")] = r
+    for q in found:
+        e = edits.get(q["key"], {})
+        q["title"] = e.get("title") or q["title"]
+        q["how"] = how_of(e) if e.get("how") in HOW else q["how"]
+        q["why"] = e["text"] if "text" in e else q["why"]
+        q["priority"] = e.get("priority") if e.get("priority") in PRIORITY else ""
+        q["edited"] = e.get("name", "")
+        q["comments"] = [r for r in now
+                         if r["type"] == "qnote" and r.get("quest") == q["key"]]
     for q in found:
         v = values.get(q["item"])
         q["script"] = sheet.id if sheet else ""
@@ -120,6 +137,14 @@ def badges(sheet, symbol):
     return out
 
 
+def comment(c, web):
+    drop = (f' <button class="small" data-resolve="{esc(c["id"])}" data-what="qnote" '
+            f'data-script="{esc(c.get("script", ""))}">Remove</button>' if web else "")
+    return (f'<p class="qnote">{avatar.who(c.get("name", ""))} '
+            f'<span class="cite">{esc(c.get("date", ""))}</span> '
+            f'{esc(c.get("text", ""))}{drop}</p>')
+
+
 def card(q, sheet, web):
     """One quest that is still open."""
     where = (f'<a href="#/s/{esc(sheet.id)}">{esc(sheet.title)}</a>'
@@ -137,6 +162,8 @@ def card(q, sheet, web):
                        "<button data-claim>Claim it too…</button>")
         else:
             buttons = '<button class="primary" data-claim>Claim it…</button>'
+        buttons += ('<button data-edit-quest>Edit…</button>'
+                    '<button data-comment-quest>Comment…</button>')
         if q["record"]:
             buttons += (f'<button data-resolve="{esc(q["record"])}" data-what="quest" '
                         f'data-script="{esc(q["script"])}">Remove…</button>')
@@ -145,14 +172,21 @@ def card(q, sheet, web):
         facts.append(f"get it by {HOW[q['how']][0].lower()}")
     if q["by"]:
         facts.append(f"asked by {esc(q['by'])}")
+    if q["priority"]:
+        facts.insert(0, f'<b class="prio {q["priority"]}">'
+                        f'{PRIORITY[q["priority"]][1]} priority</b>')
+    if q["edited"]:
+        facts.append(f"edited by {esc(q['edited'])}")
     why = f'<p>{esc(q["why"])}</p>' if q["why"] else ""
+    notes = "".join(comment(c, web) for c in q["comments"])
     return (f'<div class="quest" data-quest="{esc(q["key"])}" '
             f'data-script="{esc(q["script"])}" data-title="{esc(q["title"])}" '
             f'data-unit="{esc(q["unit"])}" data-number="{1 if q["number"] else 0}" '
-            f'data-how="{esc(q["how"])}">'
+            f'data-how="{esc(q["how"])}" data-why="{esc(q["why"])}" '
+            f'data-priority="{esc(q["priority"])}">'
             f'<b>{icon("claimed" if q["claims"] else "quest")}{esc(q["title"])}</b>'
             f'<span class="cite">{" · ".join(facts)}</span>'
-            f'{why}{who}<div class="acts">{buttons}</div></div>')
+            f'{why}{who}{notes}<div class="acts">{buttons}</div></div>')
 
 
 def page(groups, records, web=True, practice=False):
@@ -165,7 +199,9 @@ def page(groups, records, web=True, practice=False):
     sheets = {sheet.id: sheet for sheet, _ in groups if sheet}
     wanted = [(q, sheet) for sheet, mine in groups
               for q in quests(mine, sheet) if not q["results"]]
-    wanted.sort(key=lambda pair: bool(pair[0]["claims"]))  # free ones first
+    # The urgent ones come first, then the free ones.
+    wanted.sort(key=lambda pair: (PRIORITY.get(pair[0]["priority"], (9,))[0],
+                                  bool(pair[0]["claims"])))
     done = [r for r in live(records) if r["type"] == "found"][::-1]
 
     people = {}

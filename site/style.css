@@ -822,3 +822,9 @@ body.ondiagram header h1,body.ondiagram header p{margin:0}
 .source-page>div{position:relative;box-shadow:0 0 0 1px #ddd;background:#fff;overflow:hidden}
 .source-page canvas{display:block}
 .source-hit{position:absolute;mix-blend-mode:multiply;pointer-events:none}
+
+.prio{font-weight:600}
+.prio.high{color:#b3261e}
+.prio.medium{color:#8a5a2b}
+.prio.low{color:#666}
+.quest .qnote{border-left:3px solid #e4e4e4;padding-left:10px;margin:8px 0 0}

@@ -640,6 +640,45 @@ class Quests(Folder):
                             "got": "0.7", "text": "CFD run"}, script="")
         self.assertIn("Neo trophy", showwork_site.quests())
 
+    def test_edit_prioritize_and_comment(self):
+        low = self.save("quest", {"title": "Low one", "how": "sim", "name": "Ben"},
+                        script="")
+        top = self.save("quest", {"title": "Top one", "how": "sim", "name": "Ben"},
+                        script="")
+        self.save("qedit", {"quest": top["id"], "title": "Top <i>one", "how": "test",
+                            "priority": "high", "text": "New why", "name": "Ana"},
+                  script="")
+        self.save("qedit", {"quest": low["id"], "title": "Low one", "how": "sim",
+                            "priority": "low", "name": "Ana"}, script="")
+        note = self.save("qnote", {"quest": top["id"], "text": "Ask the lab",
+                                   "name": "Cy"}, script="")
+        page = showwork_site.quests()
+        self.assertIn("Top &lt;i&gt;one", page)
+        self.assertIn("High priority", page)
+        self.assertIn("New why", page)
+        self.assertIn("Ask the lab", page)
+        self.assertLess(page.index("Top &lt;i&gt;one"), page.index("Low one"))
+        # The latest edit wins, and removing a comment hides it.
+        self.save("qedit", {"quest": top["id"], "title": "Top two", "how": "test",
+                            "priority": "", "name": "Ana"}, script="")
+        self.save("close", {"target": note["id"], "name": "Cy"}, script="")
+        page = showwork_site.quests()
+        self.assertIn("Top two", page)
+        self.assertNotIn("Ask the lab", page)
+        self.assertNotIn("High priority", page)
+        with self.assertRaisesRegex(ValueError, "High, Medium or Low"):
+            self.save("qedit", {"quest": top["id"], "title": "x", "priority": "urgent",
+                                "name": "Ana"}, script="")
+        with self.assertRaisesRegex(ValueError, "not open"):
+            self.save("qnote", {"quest": "nope", "text": "x", "name": "Ana"}, script="")
+
+    def test_edit_a_range_quest(self):
+        self.save("qedit", {**self.QUEST, "title": "Cell size", "priority": "medium",
+                            "text": "Needed for the gap"})
+        page = showwork_site.quests()
+        self.assertIn("Medium priority", page)
+        self.assertIn("Needed for the gap", page)
+
     def test_a_quest_on_a_computed_value(self):
         self.save("quest", {"title": "Wave speed from CEA", "item": "D_CJ",
                             "how": "sim", "name": "Ben"})

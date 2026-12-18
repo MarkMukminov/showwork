@@ -1362,7 +1362,8 @@ def new_record(kind, script_id, fields, trial="{}"):
     if script_id:
         sheet = load(script_id)  # official values only, never test values
         records = sheet.records
-    elif kind in ("quest", "claim", "found", "close", "person", "report", "fix"):
+    elif kind in ("quest", "claim", "found", "close", "person", "report", "fix",
+                  "qedit", "qnote"):
         sheet = None
         records = [r for r in showwork.Run(ROOT).records if r["script"] == ""]
     else:
@@ -1422,7 +1423,7 @@ def new_record(kind, script_id, fields, trial="{}"):
                       fingerprint=v.check_mark(check), version=sheet.version_id)
     elif kind == "close":
         closable = ("flag", "accept", "comment", "quest", "claim", "found",
-                    "require")
+                    "require", "qnote")
         target = next((r for r in records if r["id"] == fields.get("target")
                        and r["type"] in closable), None)
         if not target:
@@ -1442,6 +1443,24 @@ def new_record(kind, script_id, fields, trial="{}"):
         need("name", "Type your name.")
         record.update(item=item, title=title, how=fields["how"],
                       text=str(fields.get("text") or "").strip())
+    elif kind in ("qedit", "qnote"):
+        q = next((q for q in quest_list.quests(records, sheet)
+                  if q["key"] == fields.get("quest")), None)
+        if not q or q["results"]:
+            raise ValueError("That quest is not open now. Reload the page.")
+        need("name", "Type your name.")
+        if kind == "qnote":
+            record.update(quest=q["key"], text=need("text", "Write the comment first."))
+        else:
+            if fields.get("how") not in callout.HOW and fields.get("how"):
+                raise ValueError("Pick how to get it.")
+            priority = fields.get("priority") or ""
+            if priority and priority not in quest_list.PRIORITY:
+                raise ValueError("Pick High, Medium or Low.")
+            record.update(quest=q["key"], title=need("title", "Say which value you need."),
+                          how=fields.get("how") or "", priority=priority,
+                          text=str(fields.get("text") or "").strip(),
+                          at=now.strftime("%f"))  # the latest one wins
     elif kind in ("claim", "found"):
         q = next((q for q in quest_list.quests(records, sheet)
                   if q["key"] == fields.get("quest")), None)

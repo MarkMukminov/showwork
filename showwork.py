@@ -718,7 +718,8 @@ _loading = None  # [run, script id, sheet] while a script runs
 # "tune" changes or deletes a check of the script, or brings back its numbers.
 RECORD_TYPES = ("signoff", "comment", "version", "flag", "accept", "close",
                 "quest", "claim", "found", "person", "report", "fix",
-                "upload", "link", "status", "mark", "reason", "require", "tune", "words")
+                "upload", "link", "status", "mark", "reason", "require", "tune", "words",
+                "qedit", "qnote")
 
 SCRIPT_ID = re.compile(r"[\w-]+(/[\w-]+)*")
 
