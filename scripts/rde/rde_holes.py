@@ -8,7 +8,7 @@ import math
 from showwork import Equation, Rule, Sheet, Source, Table
 
 sheet = Sheet(
-    "RDE injector drill sizes",
+    "Injector drill sizes",
     "Which standard drills give the flow, the mixture, and a face that fits?")
 sheet.also = {"mm": ("in", 25.4)}
 

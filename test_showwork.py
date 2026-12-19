@@ -397,7 +397,7 @@ class Website(Folder):
         (self.root / "scripts/rde/broken.py").write_text("1 / 0\n")
         home = showwork_site.home()
         self.assertIn("did not run", home)
-        self.assertIn("RDE combustion chamber sizing", home)
+        self.assertIn("Combustion chamber sizing", home)
         self.assertIn("ZeroDivisionError", showwork_site.chain_map())
 
     def test_a_loop_between_scripts_is_refused(self):
@@ -729,6 +729,28 @@ class Trades(Folder):
                               "https")):
             with self.assertRaisesRegex(ValueError, word):
                 self.save("trade", {**self.FIELDS, **change}, script="")
+
+
+class ScriptNumbers(unittest.TestCase):
+    def test_a_script_keeps_its_number(self):
+        saved = {"a/one": 1, "a/two": 2, "a/gone": 3}
+        numbers = showwork.number_scripts(saved, {"a/one", "a/two", "a/new", "a/newer"})
+        self.assertEqual(numbers["a/one"], 1)
+        self.assertEqual(numbers["a/two"], 2)
+        self.assertEqual(numbers["a/new"], 4)  # the next after the highest, 3
+        self.assertEqual(numbers["a/newer"], 5)
+        self.assertNotIn("a/gone", numbers)
+
+    def test_every_real_script_has_one_unique_number(self):
+        numbers = showwork.script_numbers(HERE)
+        self.assertEqual(len(set(numbers.values())), len(numbers))
+        saved = json.loads((HERE / "scripts" / "numbers.json").read_text())
+        self.assertEqual(saved, numbers, "Run python3 scripts/rde/_lint.py to number new scripts.")
+        self.assertFalse(any(i.startswith("tutorial/") for i in numbers))
+
+    def test_the_number_shows_on_the_page_and_the_card(self):
+        self.assertIn('class="snum"', showwork_site.script(CHAMBER))
+        self.assertIn('class="snum"', showwork_site.home())
 
 
 class Tooltips(unittest.TestCase):

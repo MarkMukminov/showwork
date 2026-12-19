@@ -7,7 +7,7 @@ Read this file from top to bottom: sources, equations, inputs, steps, checks.
 from showwork import Equation, Sheet, Source
 
 sheet = Sheet(
-    "RDE combustion chamber sizing",
+    "Combustion chamber sizing",
     "The smallest chamber that can hold one detonation wave. "
     "Hydrogen and air at room conditions.")
 

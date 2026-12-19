@@ -6,7 +6,7 @@ Run, from the showwork folder:  python3 run.py rde/rde_sizing
 from showwork import Equation, Rule, Sheet, Source
 
 sheet = Sheet(
-    "RDE first-pass sizing",
+    "First-pass sizing",
     "Mass flow, mixture, pressures, detonation speed, and annulus. N2O and isopropanol.")
 
 sheet.also = {"mm": ("in", 25.4)}  # show each length in mm and in inches

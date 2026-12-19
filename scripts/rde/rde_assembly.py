@@ -11,7 +11,7 @@ from functools import lru_cache
 from showwork import Equation, Rule, Sheet, Source, Table
 
 sheet = Sheet(
-    "RDE injector assembly",
+    "Injector assembly",
     "Two plates, three O-rings, bolts, ports, and the effect of tolerances.")
 sheet.also = {"mm": ("in", 25.4)}
 

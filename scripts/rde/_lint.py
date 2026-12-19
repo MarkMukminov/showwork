@@ -76,6 +76,7 @@ def lint(root=ROOT, folder="rde"):
 if __name__ == "__main__":
     errors, warnings = lint()
     errors += showwork_lint.check_sources(ROOT)
+    showwork.script_numbers(ROOT, save=True)  # a new script gets its number
     for text in errors:
         print("ERROR  ", text)
     for text in warnings:

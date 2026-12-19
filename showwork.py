@@ -721,6 +721,36 @@ RECORD_TYPES = ("signoff", "comment", "version", "flag", "accept", "close",
                 "upload", "link", "status", "mark", "reason", "require", "tune", "words",
                 "qedit", "qnote", "trade")
 
+def number_scripts(saved, ids):
+    """{script id: number}. A script keeps its number. A new one gets the next."""
+    numbers = {i: n for i, n in saved.items() if i in ids}
+    top = max(saved.values(), default=0)
+    for i in sorted(ids):
+        if i not in numbers:
+            top += 1
+            numbers[i] = top
+    return numbers
+
+
+def script_numbers(root, save=False):
+    """The numbers of the scripts of a folder, from scripts/numbers.json.
+
+    The tutorial scripts have none. save=True writes the new numbers to the file.
+    """
+    root = Path(root)
+    path = root / "scripts" / "numbers.json"
+    try:
+        saved = json.loads(path.read_text())
+    except (OSError, ValueError):
+        saved = {}
+    ids = {i for i in Run(root).scripts() if not i.startswith("tutorial/")}
+    numbers = number_scripts(saved, ids)
+    if save and numbers != saved:
+        path.write_text(json.dumps(dict(sorted(numbers.items(), key=lambda p: p[1])),
+                                   indent=1) + "\n")
+    return numbers
+
+
 SCRIPT_ID = re.compile(r"[\w-]+(/[\w-]+)*")
 
 

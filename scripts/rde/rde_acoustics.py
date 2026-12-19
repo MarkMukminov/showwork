@@ -9,7 +9,7 @@ from math import pi as PI, sqrt as root
 from showwork import Equation, Rule, Sheet, Source
 
 sheet = Sheet(
-    "RDE chamber acoustics",
+    "Chamber acoustics",
     "The natural frequencies of the gas in the annulus, the frequencies of "
     "the detonation wave, and the difference between them.")
 

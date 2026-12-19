@@ -100,6 +100,13 @@ def used_scripts(sheet):
 
 # ---------------------------------------------------------------- pages
 
+def badge(script_id):
+    """The small number at the top right of a script."""
+    n = showwork.script_numbers(ROOT).get(script_id)
+    return (f'<span class="snum" data-tip="Number of this script">{n}</span>'
+            if n else "")
+
+
 def card(script_id, sheet, error):
     esc = page.esc
     if not sheet:
@@ -116,7 +123,7 @@ def card(script_id, sheet, error):
         facts.append(page.many(comments, "comment"))
     uses = ", ".join(other.title for other in used_scripts(sheet))
     uses = f'<span class="cite">Takes numbers from: {esc(uses)}</span>' if uses else ""
-    return (f'<a class="card" href="#/s/{esc(script_id)}">'
+    return (f'<a class="card" href="#/s/{esc(script_id)}">{badge(script_id)}'
             f"<b>{esc(sheet.title)}</b>"
             f'<span class="q">{esc(sheet.subtitle)}</span>'
             f'<span class="state">{page.dot(kind)}{esc(words)} '
@@ -541,8 +548,9 @@ def script(script_id, trial="{}"):
     official = load(script_id) if trial else None
     practice = script_id.startswith(PRACTICE)
     bar = PRACTICE_BAR if practice else gone_banner(script_id)
-    return (bar + page.body(sheet, f"scripts/{script_id}.py", web=True,
-                            official=official)
+    return (bar + badge(script_id)
+            + page.body(sheet, f"scripts/{script_id}.py", web=True,
+                        official=official)
             + ("" if practice else version_list(script_id)))
 
 
