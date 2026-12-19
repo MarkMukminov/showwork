@@ -719,7 +719,7 @@ _loading = None  # [run, script id, sheet] while a script runs
 RECORD_TYPES = ("signoff", "comment", "version", "flag", "accept", "close",
                 "quest", "claim", "found", "person", "report", "fix",
                 "upload", "link", "status", "mark", "reason", "require", "tune", "words",
-                "qedit", "qnote")
+                "qedit", "qnote", "trade")
 
 SCRIPT_ID = re.compile(r"[\w-]+(/[\w-]+)*")
 

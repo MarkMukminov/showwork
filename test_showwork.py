@@ -686,6 +686,51 @@ class Quests(Folder):
         self.assertIn("wanted", showwork_site.script(CHAMBER))
 
 
+class Trades(Folder):
+    FIELDS = {"title": "Fuel <b>", "options": ["IPA", "Ethanol"], "name": "Ana",
+              "rows": [{"label": "Cost", "cells": [
+                  {"text": "$4 per liter", "source": "Vendor quote", "url": "https://example.com/q"},
+                  {"text": "$3 per liter", "source": "", "url": ""}]},
+                       {"label": "", "cells": [{"ref": CHAMBER + ":lam"},
+                                               {"ref": CHAMBER + ":lam"}]}]}
+
+    def test_a_trade_shows_values_and_sources(self):
+        self.save("trade", self.FIELDS, script="")
+        page = showwork_site.trades()
+        self.assertIn("Fuel &lt;b&gt;", page)
+        self.assertIn("$4 per liter", page)
+        self.assertIn("Vendor quote", page)
+        self.assertIn("no source yet", page)
+        self.assertIn(showwork_site.load(CHAMBER).value("lam").text, page)
+        self.assertIn(f"#/s/{CHAMBER}?go=", page)
+        self.assertIn(CHAMBER, showwork_site.trade_choices())
+
+    def test_edit_and_remove_a_trade(self):
+        first = self.save("trade", self.FIELDS, script="")
+        self.save("trade", {**self.FIELDS, "title": "Fuel two", "trade": first["id"]},
+                  script="")
+        page = showwork_site.trades()
+        self.assertIn("Fuel two", page)
+        self.assertEqual(page.count('class="trade"'), 1)
+        self.save("close", {"target": first["id"], "name": "Ana"}, script="")
+        self.assertNotIn("Fuel two", showwork_site.trades())
+
+    def test_bad_trades(self):
+        for change, word in (({"title": ""}, "title"),
+                             ({"options": ["IPA", "ipa"]}, "different"),
+                             ({"options": ["IPA", ""]}, "both"),
+                             ({"rows": []}, "row"),
+                             ({"rows": [{"label": "x", "cells": [{"ref": "nope:x"}, {"text": "1"}]}]},
+                              "not there"),
+                             ({"rows": [{"label": "", "cells": [{"text": "1"}, {"text": "2"}]}]},
+                              "Name each row"),
+                             ({"rows": [{"label": "x", "cells": [
+                                 {"text": "1", "url": "javascript:alert(1)"}, {"text": "2"}]}]},
+                              "https")):
+            with self.assertRaisesRegex(ValueError, word):
+                self.save("trade", {**self.FIELDS, **change}, script="")
+
+
 class Tooltips(unittest.TestCase):
     def test_every_icon_says_what_it_is(self):
         self.assertEqual(set(showwork_marks.ICONS), set(showwork_marks.TIPS))

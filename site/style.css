@@ -828,3 +828,22 @@ body.ondiagram header h1,body.ondiagram header p{margin:0}
 .prio.medium{color:#8a5a2b}
 .prio.low{color:#666}
 .quest .qnote{border-left:3px solid #e4e4e4;padding-left:10px;margin:8px 0 0}
+
+/* Trades */
+.trades .trade{border:1px solid #e4e4e4;border-radius:10px;padding:14px 16px;margin-top:14px}
+.trades .trade h3{margin:0 0 2px;font-size:17px}
+.tradetab{border-collapse:collapse;width:100%;margin-top:10px;font-size:14px}
+.tradetab th,.tradetab td{border-top:1px solid #eee;padding:8px 12px 8px 0;text-align:left;vertical-align:top}
+.tradetab thead th{border-top:0;font-size:15px}
+.tradetab tbody th{font-weight:500;color:#555;width:26%}
+.tradetab td b{display:block}
+.tradetab small.src{display:block;margin-top:3px;font-size:12.5px}
+.trades.no-sources small.src{display:none}
+dialog.wide{width:min(720px,calc(100vw - 40px));max-height:calc(100vh - 60px);overflow:auto}
+dialog .topts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+dialog .trow{border:1px solid #e4e4e4;border-radius:10px;padding:4px 12px 12px;margin-top:14px}
+dialog .tcell{border:0;padding:0;margin:10px 0 0;min-width:0}
+dialog .tcell legend{font-weight:600;font-size:13.5px;padding:0}
+dialog .tcell select,dialog .tcell input{width:100%;margin-top:6px;font:inherit;font-size:13.5px}
+dialog .trow>.small{margin-top:12px}
+dialog [data-add-row]{margin-top:14px}

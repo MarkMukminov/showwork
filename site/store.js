@@ -272,7 +272,7 @@ const isScriptPath = path =>
 const WORDS = {signoff: 'Sign-off', comment: 'Comment', flag: 'Flag', accept: 'Accepted check',
   close: 'Closed an item', version: 'New official values', quest: 'New quest',
   claim: 'Quest claim', found: 'Quest result',
-  qedit: 'Quest edit', qnote: 'Quest comment', person: 'Character claim',
+  qedit: 'Quest edit', qnote: 'Quest comment', trade: 'Trade', person: 'Character claim',
   report: 'Bug or request', fix: 'Report update', upload: 'Script file',
   link: 'Link between scripts', status: 'Page',
   mark: 'Value moved in the list', require: 'Requirement',

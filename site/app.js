@@ -59,7 +59,7 @@ async function boot() {
   config = JSON.parse(await get('site/config.json'));
   const listed = await teamList();
   const modules = ['showwork.py', 'showwork_figures.py', 'showwork_legacy.py', 'showwork_marks.py',
-    'showwork_characters.py', 'showwork_avatar.py', 'showwork_quests.py', 'showwork_page.py',
+    'showwork_characters.py', 'showwork_avatar.py', 'showwork_quests.py', 'showwork_trades.py', 'showwork_page.py',
     'showwork_reports.py', 'showwork_lint.py', 'showwork_notes.py', 'showwork_values.py',
     'showwork_map.py', 'showwork_words.py',
     'showwork_site.py'];
@@ -132,6 +132,7 @@ function route() {
     else if (page === 'import' || page === 'add') showImport();
     else if (page === 'ai') showGuide();
     else if (page === 'quests') view.innerHTML = site.quests();
+    else if (page === 'trades') { view.innerHTML = site.trades(); drawTrades(view); }
     else if (page === 'me') showMe();
     else if (page === 'tutorial') showTutorial();
     else if (page === 'share') showShare();
@@ -564,6 +565,8 @@ view.addEventListener('click', e => {
     closeDialog(button.dataset.resolve, button.dataset.what, button.dataset.script ?? current);
   else if (has('data-need')) questDialog({script: current, item: about.item, title: about.label});
   else if (has('data-new-quest')) questDialog({});
+  else if (has('data-new-trade')) tradeDialog();
+  else if (has('data-edit-trade')) tradeDialog(JSON.parse(button.closest('[data-trade]').dataset.trade));
   else if (has('data-edit-quest')) editQuestDialog(button.closest('[data-quest]').dataset);
   else if (has('data-comment-quest')) questNoteDialog(button.closest('[data-quest]').dataset);
   else if (has('data-claim')) claimDialog(button.closest('[data-quest]').dataset);
@@ -833,6 +836,7 @@ const CLOSE = {
   claim: ['Drop this claim', 'Drop it'],
   found: ['Reopen this quest', 'Reopen it and take the trophy back'],
   qnote: ['Remove this comment', 'Remove it'],
+  trade: ['Remove this trade', 'Remove it'],
   require: ['Delete this requirement', 'Delete it'],
 };
 

@@ -258,6 +258,7 @@ For the right column, use checks (`sheet.check`) and sign-offs by people.
 | `showwork_lint.py`, `lint.py` | The script checker. |
 | `showwork_reports.py` | Bugs and feature requests. |
 | `showwork_quests.py` | The quests page and the trophies. |
+| `showwork_trades.py` | The Trades page: two options side by side. |
 | `showwork_marks.py` | The callout types and all the icons. |
 | `showwork_avatar.py` | Who claimed which character. |
 | `showwork_characters.py` | The 30 character drawings. They are fan art. The characters belong to Nintendo. |

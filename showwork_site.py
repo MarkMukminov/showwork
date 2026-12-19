@@ -17,6 +17,7 @@ import showwork_page as page
 import showwork_lint
 import showwork_notes
 import showwork_quests as quest_list
+import showwork_trades as trade_list
 import showwork_reports as bugs
 import showwork_words
 from showwork import fmt, parse_unit
@@ -716,6 +717,18 @@ def quests():
     return quest_list.page(groups, records)
 
 
+def trades():
+    """The page where the team compares two options."""
+    records = [r for r in new_run().records if r["script"] == ""]
+    sheets = {i: s for i, s, _ in load_all() if s}
+    return trade_list.view(records, sheets)
+
+
+def trade_choices():
+    """JSON of every value that a trade can take from a script."""
+    return trade_list.choices([(i, s) for i, s, _ in load_all() if s])
+
+
 def reports(waiting="[]"):
     """The page of bugs and ideas. waiting: JSON list of ids not yet shared."""
     return bugs.page(new_run().records, json.loads(waiting))
@@ -1363,7 +1376,7 @@ def new_record(kind, script_id, fields, trial="{}"):
         sheet = load(script_id)  # official values only, never test values
         records = sheet.records
     elif kind in ("quest", "claim", "found", "close", "person", "report", "fix",
-                  "qedit", "qnote"):
+                  "qedit", "qnote", "trade"):
         sheet = None
         records = [r for r in showwork.Run(ROOT).records if r["script"] == ""]
     else:
@@ -1423,7 +1436,7 @@ def new_record(kind, script_id, fields, trial="{}"):
                       fingerprint=v.check_mark(check), version=sheet.version_id)
     elif kind == "close":
         closable = ("flag", "accept", "comment", "quest", "claim", "found",
-                    "require", "qnote")
+                    "require", "qnote", "trade")
         target = next((r for r in records if r["id"] == fields.get("target")
                        and r["type"] in closable), None)
         if not target:
@@ -1443,6 +1456,14 @@ def new_record(kind, script_id, fields, trial="{}"):
         need("name", "Type your name.")
         record.update(item=item, title=title, how=fields["how"],
                       text=str(fields.get("text") or "").strip())
+    elif kind == "trade":
+        need("name", "Type your name.")
+        key = str(fields.get("trade") or "")
+        if key and not any(t["key"] == key for t in trade_list.trades(records)):
+            raise ValueError("That trade is not there now. Reload the page.")
+        record.update(trade_list.part(fields, load), at=now.strftime("%f"))
+        if key:
+            record["trade"] = key  # an edit: the latest record of a key wins
     elif kind in ("qedit", "qnote"):
         q = next((q for q in quest_list.quests(records, sheet)
                   if q["key"] == fields.get("quest")), None)
