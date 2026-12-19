@@ -323,7 +323,7 @@ function unkeep(path) {
 
 // ---------------------------------------------------------------- the team
 
-const REPO_FILE = /^(scripts\/.*\.(py|audit\.json|csv)|records\/.*\.json)$/;
+const REPO_FILE = /^(scripts\/.*\.(py|audit\.json|csv)|scripts\/numbers\.json|records\/.*\.json)$/;
 
 async function teamList() {
   return JSON.parse(await get('files.json'))

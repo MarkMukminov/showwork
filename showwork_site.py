@@ -548,9 +548,9 @@ def script(script_id, trial="{}"):
     official = load(script_id) if trial else None
     practice = script_id.startswith(PRACTICE)
     bar = PRACTICE_BAR if practice else gone_banner(script_id)
-    return (bar + badge(script_id)
-            + page.body(sheet, f"scripts/{script_id}.py", web=True,
-                        official=official)
+    body = page.body(sheet, f"scripts/{script_id}.py", web=True, official=official)
+    body = body.replace("<header>", "<header>" + badge(script_id), 1)  # top right
+    return (bar + body
             + ("" if practice else version_list(script_id)))
 
 
