@@ -1,9 +1,9 @@
 {
- "rde/rde_chamber": 1,
- "rde/test_burn": 2,
- "rde/rde_sizing": 3,
- "rde/rde_cell_size": 4,
- "rde/rde_acoustics": 5,
- "rde/rde_holes": 6,
- "rde/rde_assembly": 7
+ "rde/rde_chamber": -1,
+ "rde/test_burn": 0,
+ "rde/rde_sizing": 1,
+ "rde/rde_cell_size": 2,
+ "rde/rde_acoustics": 3,
+ "rde/rde_holes": 4,
+ "rde/rde_assembly": 5
 }

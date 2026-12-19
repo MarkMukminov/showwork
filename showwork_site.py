@@ -104,7 +104,7 @@ def badge(script_id):
     """The small number at the top right of a script."""
     n = showwork.script_numbers(ROOT).get(script_id)
     return (f'<span class="snum" data-tip="Number of this script">{n}</span>'
-            if n else "")
+            if n is not None else "")
 
 
 def card(script_id, sheet, error):

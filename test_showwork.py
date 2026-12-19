@@ -748,6 +748,10 @@ class ScriptNumbers(unittest.TestCase):
         self.assertEqual(saved, numbers, "Run python3 scripts/rde/_lint.py to number new scripts.")
         self.assertFalse(any(i.startswith("tutorial/") for i in numbers))
 
+    def test_zero_and_negative_numbers_show(self):
+        self.assertIn(">0<", showwork_site.script("rde/test_burn"))
+        self.assertIn(">-1<", showwork_site.script(CHAMBER))
+
     def test_the_number_shows_on_the_page_and_the_card(self):
         self.assertIn('class="snum"', showwork_site.script(CHAMBER))
         self.assertIn('class="snum"', showwork_site.home())
