@@ -100,13 +100,24 @@
    ]
   },
   {
-   "label": "Ideal Isp at sea level, CEA gas basis, 12 bar",
+   "label": "Ideal Isp at sea level, gas fuel (CEA, 12 bar)",
    "cells": [
     {
      "ref": "rde/rde_fuel_trade:Isp_eth"
     },
     {
      "ref": "rde/rde_fuel_trade:Isp_met"
+    }
+   ]
+  },
+  {
+   "label": "Ideal Isp at sea level, liquid fuel, N2O gas (CEA, 12 bar)",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:Isp_eth_liq"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:Isp_met_liq"
     }
    ]
   },

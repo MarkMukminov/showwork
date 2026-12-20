@@ -47,6 +47,20 @@ CEA_MEOH = Source(
     "'Pin = 174.0 PSIA' in the file.",
     file="sources/cea_rocket_methanol_gas_2026-12-20.out")
 
+LIQ_ETOH = Source(
+    "NASA CEARUN, rocket run, liquid ethanol",
+    "NASA Glenn CEA2, rocket run of 20 Dec 2026. Liquid ethanol C2H5OH(L) at "
+    "290 K (energy -278,412 kJ/kmol) and N2O as a gas at 290 K, equilibrium. "
+    "Values are from the first 'Pin = 174.0 PSIA' block with equilibrium: 12 bar, "
+    "phi = 1.3. The N2O is still a gas, so its heat of vaporization is not taken off.",
+    file="sources/cea_rocket_ethanol_liquid_2026-12-20.out")
+LIQ_MEOH = Source(
+    "NASA CEARUN, rocket run, liquid methanol",
+    "NASA Glenn CEA2, rocket run of 20 Dec 2026. Liquid methanol CH3OH(L) at "
+    "290 K (energy -239,565 kJ/kmol) and N2O as a gas at 290 K, equilibrium. "
+    "Values are from the first 'Pin = 174.0 PSIA' block: 12 bar, phi = 1.3. The "
+    "N2O is still a gas, so its heat of vaporization is not taken off.",
+    file="sources/cea_rocket_methanol_liquid_2026-12-20.out")
 DET_ETOH = Source(
     "NASA CEARUN, detonation run, ethanol",
     "NASA Glenn CEA2, Chapman-Jouguet detonation run of 20 Dec 2026. Ethanol "
@@ -72,8 +86,8 @@ ISP_EXIT = Equation(
     assumes=["The exit is a sonic throat with no nozzle after it",
              "Throat area = mdot * cstar / P1, so mdot drops out",
              "An ideal flame, not a real detonation",
-             "Fuel and N2O are gases, so the heat of vaporization is not "
-             "taken off. We assume that this shifts both fuels alike"])
+             "In the gas rows, fuel and N2O are gases. In the liquid rows only "
+             "the fuel is a liquid (N2O is still a gas)"])
 
 # ================================================================ inputs
 
@@ -119,6 +133,19 @@ iv_met = sheet.input("Ivac_met", 1961.0, "m/s", "Methanol Ivac",
                      why="CEA, 12 bar, phi = 1.3, gas basis.",
                      source=CEA_MEOH, quote="Ivac, M/SEC                1961.0")
 
+csl_eth = sheet.input("cstar_eth_liq", 1577.0, "m/s", "Ethanol c*, liquid fuel",
+                      why="CEA, 12 bar, phi = 1.3, fuel as a liquid, N2O as a gas.",
+                      source=LIQ_ETOH, quote="CSTAR, M/SEC               1577.0")
+ivl_eth = sheet.input("Ivac_eth_liq", 1947.0, "m/s", "Ethanol Ivac, liquid fuel",
+                      why="CEA, 12 bar, phi = 1.3, fuel as a liquid, N2O as a gas.",
+                      source=LIQ_ETOH, quote="Ivac, M/SEC                1947.0")
+csl_met = sheet.input("cstar_met_liq", 1561.4, "m/s", "Methanol c*, liquid fuel",
+                      why="CEA, 12 bar, phi = 1.3, fuel as a liquid, N2O as a gas.",
+                      source=LIQ_MEOH, quote="CSTAR, M/SEC               1561.4")
+ivl_met = sheet.input("Ivac_met_liq", 1928.8, "m/s", "Methanol Ivac, liquid fuel",
+                      why="CEA, 12 bar, phi = 1.3, fuel as a liquid, N2O as a gas.",
+                      source=LIQ_MEOH, quote="Ivac, M/SEC                1928.8")
+
 D_eth = sheet.input("D_CJ_eth", 2292.6, "m/s", "Ethanol ideal detonation speed",
                     why="CEA, unburned gas at 290 K and 12 bar, phi = 1.3. The "
                         "fourth value of the row, 12.0 bar.",
@@ -158,5 +185,12 @@ Isp_met = sheet.step(ISP_EXIT, "Isp_met", "s", "Methanol Isp",
                      why="Ideal Isp at sea level with a sonic exit.", key=True,
                      Ivac=iv_met, p_a=p_a, cstar=cs_met, P1=P1, g0=g0)
 
-sheet.results(OF_eth, OF_met, Isp_eth, Isp_met, D_eth, D_met)
+Isp_eth_l = sheet.step(ISP_EXIT, "Isp_eth_liq", "s", "Ethanol Isp, liquid fuel",
+                       why="Ideal Isp with the fuel as a liquid.", key=True,
+                       Ivac=ivl_eth, p_a=p_a, cstar=csl_eth, P1=P1, g0=g0)
+Isp_met_l = sheet.step(ISP_EXIT, "Isp_met_liq", "s", "Methanol Isp, liquid fuel",
+                       why="Ideal Isp with the fuel as a liquid.", key=True,
+                       Ivac=ivl_met, p_a=p_a, cstar=csl_met, P1=P1, g0=g0)
+
+sheet.results(OF_eth, OF_met, Isp_eth, Isp_met, Isp_eth_l, Isp_met_l, D_eth, D_met)
 sheet.show()
