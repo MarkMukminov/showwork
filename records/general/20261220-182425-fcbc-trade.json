@@ -111,6 +111,17 @@
    ]
   },
   {
+   "label": "Ideal detonation speed, 12 bar, 290 K, phi = 1.3",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:D_CJ_eth"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:D_CJ_met"
+    }
+   ]
+  },
+  {
    "label": "Liquid density, about 20 C (kg/m^3)",
    "cells": [
     {

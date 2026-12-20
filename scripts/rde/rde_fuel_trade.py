@@ -47,6 +47,17 @@ CEA_MEOH = Source(
     "'Pin = 174.0 PSIA' in the file.",
     file="sources/cea_rocket_methanol_gas_2026-12-20.out")
 
+DET_ETOH = Source(
+    "NASA CEARUN, detonation run, ethanol",
+    "NASA Glenn CEA2, Chapman-Jouguet detonation run of 20 Dec 2026. Ethanol "
+    "and N2O as gases, unburned gas at 290 K and 12 bar, phi = 1.3.",
+    file="sources/cea_detonation_ethanol_gas_2026-12-20.out")
+DET_MEOH = Source(
+    "NASA CEARUN, detonation run, methanol",
+    "NASA Glenn CEA2, Chapman-Jouguet detonation run of 20 Dec 2026. Methanol "
+    "and N2O as gases, unburned gas at 290 K and 12 bar, phi = 1.3.",
+    file="sources/cea_detonation_methanol_gas_2026-12-20.out")
+
 # ================================================================ equations
 
 OF_MASS = Equation(
@@ -108,6 +119,17 @@ iv_met = sheet.input("Ivac_met", 1961.0, "m/s", "Methanol Ivac",
                      why="CEA, 12 bar, phi = 1.3, gas basis.",
                      source=CEA_MEOH, quote="Ivac, M/SEC                1961.0")
 
+D_eth = sheet.input("D_CJ_eth", 2292.6, "m/s", "Ethanol ideal detonation speed",
+                    why="CEA, unburned gas at 290 K and 12 bar, phi = 1.3. The "
+                        "fourth value of the row, 12.0 bar.",
+                    source=DET_ETOH,
+                    quote="DET VEL,M/SEC     2288.5   2289.9   2291.3   2292.6")
+D_met = sheet.input("D_CJ_met", 2273.2, "m/s", "Methanol ideal detonation speed",
+                    why="CEA, unburned gas at 290 K and 12 bar, phi = 1.3. The "
+                        "fourth value of the row, 12.0 bar.",
+                    source=DET_MEOH,
+                    quote="DET VEL,M/SEC     2269.4   2270.7   2272.0   2273.2")
+
 # ================================================================ steps
 
 sheet.section("Mixture", "How much of each is fuel, and how much is N2O?")
@@ -136,5 +158,5 @@ Isp_met = sheet.step(ISP_EXIT, "Isp_met", "s", "Methanol Isp",
                      why="Ideal Isp at sea level with a sonic exit.", key=True,
                      Ivac=iv_met, p_a=p_a, cstar=cs_met, P1=P1, g0=g0)
 
-sheet.results(OF_eth, OF_met, Isp_eth, Isp_met)
+sheet.results(OF_eth, OF_met, Isp_eth, Isp_met, D_eth, D_met)
 sheet.show()
