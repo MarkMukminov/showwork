@@ -26,7 +26,37 @@
    ]
   },
   {
-   "label": "",
+   "label": "Cell size (hand calc pending)",
+   "cells": [
+    {
+     "text": "TBD",
+     "source": "Placeholder. Needs a rerun of the cell size fit for each fuel.",
+     "url": ""
+    },
+    {
+     "text": "TBD",
+     "source": "Placeholder. Needs a rerun of the cell size fit for each fuel.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Surface tension (to find)",
+   "cells": [
+    {
+     "text": "TBD",
+     "source": "Placeholder. Needs a sourced value.",
+     "url": ""
+    },
+    {
+     "text": "TBD",
+     "source": "Placeholder. Needs a sourced value.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Molar mass of the fuel",
    "cells": [
     {
      "ref": "rde/rde_fuel_trade:M_eth"
@@ -48,7 +78,7 @@
    ]
   },
   {
-   "label": "",
+   "label": "O/F mass ratio, phi = 1.3",
    "cells": [
     {
      "ref": "rde/rde_fuel_trade:OF_eth"
@@ -59,7 +89,7 @@
    ]
   },
   {
-   "label": "",
+   "label": "Fuel share of the propellant mass",
    "cells": [
     {
      "ref": "rde/rde_fuel_trade:x_eth"
@@ -70,24 +100,13 @@
    ]
   },
   {
-   "label": "",
+   "label": "Ideal Isp at sea level, CEA gas basis, 12 bar",
    "cells": [
     {
-     "ref": "rde/rde_fuel_trade:Isp_eth_team"
+     "ref": "rde/rde_fuel_trade:Isp_eth"
     },
     {
-     "ref": "rde/rde_fuel_trade:Isp_met_team"
-    }
-   ]
-  },
-  {
-   "label": "",
-   "cells": [
-    {
-     "ref": "rde/rde_fuel_trade:Isp_eth_liq"
-    },
-    {
-     "ref": "rde/rde_fuel_trade:Isp_met_liq"
+     "ref": "rde/rde_fuel_trade:Isp_met"
     }
    ]
   },
