@@ -42,6 +42,7 @@ UNITS = {
     "thou": _unit(25.4e-6, m=1), "inch": _unit(25.4e-3, m=1),
     "deg": _unit(math.pi / 180),
     "m": _unit(1, m=1), "cm": _unit(1e-2, m=1), "mm": _unit(1e-3, m=1),
+    "um": _unit(1e-6, m=1),
     "km": _unit(1e3, m=1),
     "s": _unit(1, s=1), "ms": _unit(1e-3, s=1), "h": _unit(3600, s=1),
     "Hz": _unit(1, s=-1), "kHz": _unit(1e3, s=-1),

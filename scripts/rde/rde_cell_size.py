@@ -6,6 +6,11 @@ after the solver is in equations.
 
 Limits: ideal gas, premixed, no liquid, no injector mixing, no curvature.
 A real engine with liquid propellant will have larger cells than this.
+One test shows by how much. Kadosh and Michaels 2022 (Shock Waves 32:231-234,
+doi 10.1007/s00193-021-01064-0) sprayed liquid ethanol (30 um drops) into
+gaseous O2 at 298 K and 101 kPa. The measured cells were about 2 times the Ng
+gas estimate for the same mix. That is one fuel with one oxidizer, not IPA with
+N2O. The paper is not in sources/, so no Source() cites it yet.
 
 This script needs Cantera and the CRECK mechanism file on this computer.
 The browser website cannot run it.
@@ -292,7 +297,9 @@ if args.P in (None, 12) and args.T == 230 and args.phi == 1.3:
 
 sheet.section("Cell size", "How wide are the cells?")
 lam = sheet.step(Equation("lam = A * di", "Cell width from the fit", OURS), "lam", "mm",
-                 "Cell width", why="The estimate.", A=A_mid, di=di, key=True)
+                 "Cell width", why="The estimate for premixed gas. Liquid fuel gives "
+                 "larger cells. See Limits at the top of the script.",
+                 A=A_mid, di=di, key=True)
 lam_lo = sheet.step(Equation("lam_lo = A * di", "Low end", OURS), "lam_lo", "mm",
                     "Cell width, low end", why="Smallest fit constant.", A=A_min, di=di)
 lam_hi = sheet.step(Equation("lam_hi = A * di", "High end", OURS), "lam_hi", "mm",
@@ -318,7 +325,9 @@ coeff = {name: sheet.input(name, value, "-", f"Ng coefficient {name}", why=NOTE,
 NG_EQ = Equation("lam_Ng = di * (a0 + a1 / chi + a2 / chi**2 + a3 / chi**3"
                  " + b1 * chi + b2 * chi**2 + b3 * chi**3)", "Ng cell width", NG07)
 lam_ng = sheet.step(NG_EQ, "lam_Ng", "mm", "Cell width, Ng 2007",
-                    why="Second method. It gives 3 to 4 times the CH4/N2O cells.",
+                    why="Second method. It gives 3 to 4 times the CH4/N2O cells. "
+                        "This is a gas estimate. With liquid fuel, one test (ethanol "
+                        "and O2) measured about 2 times more.",
                     di=di, chi=chi, **coeff)
 sheet.check(lam, "Fit against Ng 2007", NG_EQ, within=0.5, level="warn",
             di=di, chi=chi, **coeff,

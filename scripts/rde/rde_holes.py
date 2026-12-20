@@ -271,8 +271,47 @@ PEGASUS = Source(
     "ARIS PEGASUS report",
     "ARIS PEGASUS Final Report, Combustion Chamber Documentation. It cites "
     "Bykovskii, Zhdan, Vedernikov, Continuous spin detonations, J. Propulsion "
-    "and Power 22(6), 2006. We did not read that paper.",
+    "and Power 22(6), 2006. The team read that paper on 2026-12-19. See the source below.",
     file="sources/pegasus_report.pdf")
+BYKOVSKII = Source(
+    "Bykovskii 2006",
+    "F. A. Bykovskii, S. A. Zhdan, E. F. Vedernikov, Continuous spin "
+    "detonations, Journal of Propulsion and Power 22(6):1204-1216, 2006. "
+    "The team read the whole paper on 2026-12-19. Its fill rule, "
+    "h = (12 ± 5)a, is a fit to tests with gas mixtures. The cell width a is "
+    "the value at the mean chamber pressure. The paper says that fine drops "
+    "and fast mixing lower the critical height, but it gives no number.",
+    file="sources/bykovskii_2006.pdf")
+CAO_CURVED = Source(
+    "Cao 2025, curved channel",
+    "L. Cao, K. Wang, W. Fan, Propagation characteristics of stable "
+    "detonation waves in curved channels with the lateral expansion effect, "
+    "Physics of Fluids 37, 016137 (2025), doi 10.1063/5.0246300. "
+    "Ethylene, oxygen and nitrogen in a semi-confined curved channel.",
+    file="sources/cao_2025_curved_channel.pdf")
+CAO_RADIAL = Source(
+    "Cao 2025, radial expansion",
+    "L. Cao, K. Wang, Z. Jiao, Z. Zhang, W. Fan, Propagation of detonation "
+    "waves influenced by radial expansion on inner side in curved channels, "
+    "Chinese Journal of Aeronautics 39(5):103936, doi "
+    "10.1016/j.cja.2025.103936. Ethylene, oxygen and nitrogen in a disk "
+    "chamber with injection from the outer side and no inner wall.",
+    file="sources/cao_2025_radial_expansion.pdf")
+WANG = Source(
+    "Wang 2023, kerosene layers",
+    "F. Wang, C. Weng, H. Zhang, Semi-confined layered kerosene/air "
+    "two-phase detonations bounded by nitrogen gas, Combustion and Flame 258, "
+    "113104 (2023), doi 10.1016/j.combustflame.2023.113104. A numerical "
+    "study, not a test. It uses kerosene drops in air.",
+    file="sources/wang_2023_kerosene_layered.pdf")
+
+BYK_QUOTE = ("The last formula correlates well with the experimental data "
+             "obtained for gas mixtures when the detonation-cell size (based "
+             "on the mean pressure in the chamber) of the concerned mixture "
+             "is taken as a.")
+WANG_QUOTE = ("layered detonations can propagate at a droplet size of 5, 10, "
+              "and 20 μm, while it fails when the droplet size is increased "
+              "to 40 μm")
 
 
 def yes_no(n):
@@ -305,7 +344,8 @@ FILL = Equation(
     "h_fill = mdot_real * t_wave / (rho_mix * pi * D_mean * w)",
     "Height of fresh mixture when the wave returns", TEAM,
     assumes=["The mixture fills the whole gap at an even speed"])
-FILL_MIN = Equation("h_min = n_fill * cell", "Smallest fill height", PEGASUS)
+FILL_MIN = Equation("h_min = n_fill * cell", "Smallest fill height",
+                    BYKOVSKII, where="page 1208, Eq. 3", quote=BYK_QUOTE)
 HOLE_GAP = Equation(
     "w_hole = d_ox + 2 * wall", "Smallest gap that holds the N2O hole", TEAM,
     assumes=["One row of holes in the middle of the gap",
@@ -319,7 +359,7 @@ GAP_HOLE_OK = Rule("ok_gap_hole", ["w", "w_hole"], choose_gap_hole, "-",
                    "1 if the gap holds the N2O hole and its walls", TEAM,
                    tag=yes_no)
 FILL_OK = Rule("ok_fill", ["h_fill", "h_min"], choose_fill, "-",
-               "1 if the fill height holds the cells", PEGASUS, tag=yes_no)
+               "1 if the fill height holds the cells", BYKOVSKII, tag=yes_no)
 
 # ================================================================ inputs
 
@@ -484,14 +524,25 @@ D = sheet.use("rde_sizing", "D", why="The wave speed.")
 w = sheet.use("rde_sizing", "w", why="The annulus gap.")
 cell = sheet.use("rde_sizing", "cell", why="Still an unsourced guess.")
 n_fill = sheet.input(
-    "n_fill", 5, "-", "Cells that the fill height must hold",
-    why="Team decision 2026-12-16: a minimum of 5 cells, with a target of 6. "
-        "The published range is 12 ± 5, so this is below it. The team chose "
-        "the lower value because the fill height stays at a few cells in a "
-        "small engine at this pressure. PEGASUS does not give a reason for "
-        "its number.", source=PEGASUS,
-    quote="The Chamber’s critical length Lcr shall be greater than (12 ± 5)λ.",
-    bounds=(3, 17))
+    "n_fill", 7, "-", "Cells that the fill height must hold",
+    why="Team decision 2026-12-19: 7 cells is the floor, not a margin. It is "
+        "the low end of Bykovskii (12 ± 5 cells). It also matches the 7.03 to "
+        "8.12 cells that Cao found in a curved channel with a free top "
+        "surface. It replaces the 5 cells of 2026-12-16. The rule is a fit to "
+        "gas mixtures, with the cell at the mean chamber pressure. Our cell "
+        "is the gas value, and liquid fuel gives larger cells. Cao found 8.77 "
+        "cells for a disk chamber with no inner wall. Our ring has an inner "
+        "wall, so that value is a warning below.",
+    source=BYKOVSKII, quote=BYK_QUOTE, bounds=(7, 17))
+d_drop = sheet.input(
+    "d_drop", 35, "um", "Largest IPA drop diameter",
+    why="Team decision 2026-12-19. Wang tested kerosene drops of 5, 10, 20 "
+        "and 40 µm in air. Detonation held at 5, 10 and 20 µm and failed at "
+        "40 µm. Nobody tested 35 µm. At a gas equivalence ratio below 0.8, "
+        "Wang found that only 5 µm drops worked. Almost all of our IPA stays "
+        "liquid, so our gas ratio is far below 0.8. The injector must make "
+        "drops below this size. The script does not calculate the drop size.",
+    source=WANG, quote=WANG_QUOTE, bounds=(5, 40))
 
 F_real = sheet.step(THRUST, "F_real", "N", "Real thrust",
                     why="With a whole number of pairs.", key=True,
@@ -528,6 +579,31 @@ ok_fill = sheet.step(FILL_OK, "ok_fill", "-", "Fill height holds the cells",
                      why="A hard rule.", h_fill=h_fill, h_min=h_min)
 sheet.check(ok_fill, "Fill height holds the cells", 1, within=0, unit="-",
             if_not="The wave finds too little fresh mixture.")
+sheet.check(
+    n_fill, "Fill rule vs. a curved channel (Cao 2025)", 7.03, within=0.05,
+    unit="-", source=CAO_CURVED, level="warn",
+    quote="the minimum detonable mixture height is equivalent to "
+          "7.03–8.12 times of the average cell width",
+    if_not="The fill rule is below the lowest height that Cao found for "
+           "stable propagation in a curved channel.")
+sheet.check(
+    n_fill, "Fill rule vs. radial expansion on the inner side (Cao 2025)",
+    8.77, within=0.05, unit="-", source=CAO_RADIAL, level="warn",
+    quote="the minimum mixture height is equivalent to 8.77 times the "
+          "average cell width",
+    if_not="Cao found 8.77 cells for a chamber with no inner wall. Our ring "
+           "has an inner wall, so this is a warning and not the rule. If the "
+           "flow expands toward the center, use 9 cells.")
+sheet.check(
+    d_drop, "Drop limit vs. the largest drop that held (Wang 2023)", 20,
+    within=0.1, unit="um", source=WANG, quote=WANG_QUOTE, level="warn",
+    if_not="Nobody tested a drop between 20 and 40 µm. Wang used kerosene in "
+           "air at a gas equivalence ratio of 0.8. Ours is much lower.")
+sheet.check(
+    d_drop, "Drop limit vs. the PEGASUS injector requirement", 15,
+    within=0.1, unit="um", source=PEGASUS, level="warn",
+    quote="the Sauter Mean Diameter of the droplets is smaller than 15",
+    if_not="PEGASUS asks for a Sauter mean diameter below 15 µm.")
 
 w_hole = sheet.step(HOLE_GAP, "w_hole", "mm", "Smallest gap that holds the hole",
                     why="The N2O hole and a wall on each side.", d_ox=d_ox, wall=wall)
@@ -536,5 +612,5 @@ ok_gap_hole = sheet.step(GAP_HOLE_OK, "ok_gap_hole", "-", "Gap holds the hole an
 sheet.check(ok_gap_hole, "Gap holds the hole and walls", 1, within=0, unit="-",
             if_not="The N2O hole and its walls do not fit across the gap.")
 
-sheet.results(d_ox, d_fuel, N, phi, space, F_real, P_real, h_fill)
+sheet.results(d_ox, d_fuel, N, phi, space, F_real, P_real, h_fill, d_drop)
 sheet.show()

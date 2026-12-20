@@ -47,5 +47,40 @@
  },
  "cea_rocket_2026-12-14.out": {
   "title": "NASA CEA run, rocket (14 Dec 2026)"
+ },
+ "bykovskii_2006.pdf": {
+  "pages": [
+   1,
+   5,
+   6
+  ],
+  "of": 13,
+  "title": "Bykovskii, Zhdan, Vedernikov (2006), Continuous spin detonations"
+ },
+ "cao_2025_curved_channel.pdf": {
+  "pages": [
+   1,
+   2,
+   11,
+   12
+  ],
+  "of": 13,
+  "title": "Cao, Wang, Fan (2025), curved channels, Physics of Fluids 37"
+ },
+ "cao_2025_radial_expansion.pdf": {
+  "pages": [
+   1,
+   12
+  ],
+  "of": 15,
+  "title": "Cao and others (2025), radial expansion, Chinese J. Aeronautics 39"
+ },
+ "wang_2023_kerosene_layered.pdf": {
+  "pages": [
+   1,
+   5
+  ],
+  "of": 18,
+  "title": "Wang, Weng, Zhang (2023), layered kerosene/air detonation, Combustion and Flame 258"
  }
 }
