@@ -1,0 +1,666 @@
+{
+ "type": "bundle",
+ "records": [
+  {
+   "type": "trade",
+   "id": "20261220-192704-8abc",
+   "script": "",
+   "date": "2026-12-20",
+   "name": "Mark",
+   "title": "Fuel with N2O: ethanol or methanol (preliminary)",
+   "options": [
+    "Ethanol",
+    "Methanol"
+   ],
+   "rows": [
+    {
+     "label": "Droplet size, at most 35 um (hand calc pending)",
+     "cells": [
+      {
+       "text": "TBD",
+       "source": "Placeholder.",
+       "url": ""
+      },
+      {
+       "text": "TBD",
+       "source": "Placeholder.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Cell size (hand calc pending)",
+     "cells": [
+      {
+       "text": "TBD",
+       "source": "Placeholder. Needs a rerun of the cell size fit for each fuel.",
+       "url": ""
+      },
+      {
+       "text": "TBD",
+       "source": "Placeholder. Needs a rerun of the cell size fit for each fuel.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Surface tension (to find)",
+     "cells": [
+      {
+       "text": "TBD",
+       "source": "Placeholder. Needs a sourced value.",
+       "url": ""
+      },
+      {
+       "text": "TBD",
+       "source": "Placeholder. Needs a sourced value.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Molar mass of the fuel",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:M_eth"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:M_met"
+      }
+     ]
+    },
+    {
+     "label": "Molar mass of N2O (same for both)",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:M_ox"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:M_ox"
+      }
+     ]
+    },
+    {
+     "label": "O/F mass ratio, phi = 1.3",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:OF_eth"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:OF_met"
+      }
+     ]
+    },
+    {
+     "label": "Fuel share of the propellant mass",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:x_eth"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:x_met"
+      }
+     ]
+    },
+    {
+     "label": "Ideal Isp at sea level, gas fuel (CEA, 12 bar)",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:Isp_eth"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:Isp_met"
+      }
+     ]
+    },
+    {
+     "label": "Ideal Isp at sea level, liquid fuel, N2O gas (CEA, 12 bar)",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:Isp_eth_liq"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:Isp_met_liq"
+      }
+     ]
+    },
+    {
+     "label": "Ideal Isp at sea level, liquid fuel and liquid N2O (our run, checked against CEA",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:Isp_eth_cor"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:Isp_met_cor"
+      }
+     ]
+    },
+    {
+     "label": "Ideal detonation speed, 12 bar, 290 K, phi = 1.3",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:D_CJ_eth"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:D_CJ_met"
+      }
+     ]
+    },
+    {
+     "label": "Liquid density, about 20 C (kg/m^3)",
+     "cells": [
+      {
+       "text": "789",
+       "source": "",
+       "url": ""
+      },
+      {
+       "text": "about 792",
+       "source": "",
+       "url": ""
+      }
+     ]
+    }
+   ],
+   "at": "572000",
+   "trade": "20261220-182425-fcbc"
+  },
+  {
+   "type": "trade",
+   "id": "20261220-194146-038e",
+   "script": "",
+   "date": "2026-12-20",
+   "name": "Mark",
+   "title": "Fuel with N2O: ethanol or methanol (preliminary)",
+   "options": [
+    "Ethanol",
+    "Methanol"
+   ],
+   "rows": [
+    {
+     "label": "Droplet size, at most 35 um (hand calc pending)",
+     "cells": [
+      {
+       "text": "TBD",
+       "source": "Placeholder.",
+       "url": ""
+      },
+      {
+       "text": "TBD",
+       "source": "Placeholder.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Cell size (hand calc pending)",
+     "cells": [
+      {
+       "text": "TBD",
+       "source": "Placeholder. Needs a rerun of the cell size fit for each fuel.",
+       "url": ""
+      },
+      {
+       "text": "TBD",
+       "source": "Placeholder. Needs a rerun of the cell size fit for each fuel.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Surface tension (to find)",
+     "cells": [
+      {
+       "text": "TBD",
+       "source": "Placeholder. Needs a sourced value.",
+       "url": ""
+      },
+      {
+       "text": "TBD",
+       "source": "Placeholder. Needs a sourced value.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Molar mass of the fuel",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:M_eth"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:M_met"
+      }
+     ]
+    },
+    {
+     "label": "Molar mass of N2O (same for both)",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:M_ox"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:M_ox"
+      }
+     ]
+    },
+    {
+     "label": "O/F mass ratio, phi = 1.3",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:OF_eth"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:OF_met"
+      }
+     ]
+    },
+    {
+     "label": "Fuel share of the propellant mass",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:x_eth"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:x_met"
+      }
+     ]
+    },
+    {
+     "label": "Ideal Isp at sea level, gas fuel (CEA, 12 bar)",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:Isp_eth"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:Isp_met"
+      }
+     ]
+    },
+    {
+     "label": "Ideal Isp at sea level, liquid fuel, N2O gas (CEA, 12 bar)",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:Isp_eth_liq"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:Isp_met_liq"
+      }
+     ]
+    },
+    {
+     "label": "Ideal Isp at sea level, liquid fuel and liquid N2O (our run, checked against CEA",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:Isp_eth_cor"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:Isp_met_cor"
+      }
+     ]
+    },
+    {
+     "label": "Ideal detonation speed, 12 bar, 290 K, phi = 1.3",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:D_CJ_eth"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:D_CJ_met"
+      }
+     ]
+    },
+    {
+     "label": "Liquid density, about 20 C (kg/m^3)",
+     "cells": [
+      {
+       "text": "789",
+       "source": "",
+       "url": ""
+      },
+      {
+       "text": "about 792",
+       "source": "",
+       "url": ""
+      }
+     ]
+    }
+   ],
+   "winner": 1,
+   "at": "758000",
+   "trade": "20261220-182425-fcbc"
+  },
+  {
+   "type": "trade",
+   "id": "20261220-194206-baf4",
+   "script": "",
+   "date": "2026-12-20",
+   "name": "Mark",
+   "title": "Fuel with N2O: ethanol or methanol (preliminary)",
+   "options": [
+    "Ethanol",
+    "Methanol"
+   ],
+   "rows": [
+    {
+     "label": "Droplet size, at most 35 um (hand calc pending)",
+     "cells": [
+      {
+       "text": "TBD",
+       "source": "Placeholder.",
+       "url": ""
+      },
+      {
+       "text": "TBD",
+       "source": "Placeholder.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Cell size (hand calc pending)",
+     "cells": [
+      {
+       "text": "TBD",
+       "source": "Placeholder. Needs a rerun of the cell size fit for each fuel.",
+       "url": ""
+      },
+      {
+       "text": "TBD",
+       "source": "Placeholder. Needs a rerun of the cell size fit for each fuel.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Surface tension (to find)",
+     "cells": [
+      {
+       "text": "TBD",
+       "source": "Placeholder. Needs a sourced value.",
+       "url": ""
+      },
+      {
+       "text": "TBD",
+       "source": "Placeholder. Needs a sourced value.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Molar mass of the fuel",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:M_eth"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:M_met"
+      }
+     ]
+    },
+    {
+     "label": "Molar mass of N2O (same for both)",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:M_ox"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:M_ox"
+      }
+     ]
+    },
+    {
+     "label": "O/F mass ratio, phi = 1.3",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:OF_eth"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:OF_met"
+      }
+     ]
+    },
+    {
+     "label": "Fuel share of the propellant mass",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:x_eth"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:x_met"
+      }
+     ]
+    },
+    {
+     "label": "Ideal Isp at sea level, gas fuel (CEA, 12 bar)",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:Isp_eth"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:Isp_met"
+      }
+     ]
+    },
+    {
+     "label": "Ideal Isp at sea level, liquid fuel, N2O gas (CEA, 12 bar)",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:Isp_eth_liq"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:Isp_met_liq"
+      }
+     ]
+    },
+    {
+     "label": "Ideal Isp at sea level, liquid fuel and liquid N2O (our run, checked against CEA",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:Isp_eth_cor"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:Isp_met_cor"
+      }
+     ]
+    },
+    {
+     "label": "Ideal detonation speed, 12 bar, 290 K, phi = 1.3",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:D_CJ_eth"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:D_CJ_met"
+      }
+     ]
+    },
+    {
+     "label": "Liquid density, about 20 C (kg/m^3)",
+     "cells": [
+      {
+       "text": "789",
+       "source": "",
+       "url": ""
+      },
+      {
+       "text": "about 792",
+       "source": "",
+       "url": ""
+      }
+     ]
+    }
+   ],
+   "winner": 1,
+   "why": "Lowest Viscosity = Better Atomization",
+   "at": "487000",
+   "trade": "20261220-182425-fcbc"
+  },
+  {
+   "type": "trade",
+   "id": "20261220-194216-3ef8",
+   "script": "",
+   "date": "2026-12-20",
+   "name": "Mark",
+   "title": "Fuel with N2O: ethanol or methanol (preliminary)",
+   "options": [
+    "Ethanol",
+    "Methanol"
+   ],
+   "rows": [
+    {
+     "label": "Droplet size, at most 35 um (hand calc pending)",
+     "cells": [
+      {
+       "text": "TBD",
+       "source": "Placeholder.",
+       "url": ""
+      },
+      {
+       "text": "TBD",
+       "source": "Placeholder.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Cell size (hand calc pending)",
+     "cells": [
+      {
+       "text": "TBD",
+       "source": "Placeholder. Needs a rerun of the cell size fit for each fuel.",
+       "url": ""
+      },
+      {
+       "text": "TBD",
+       "source": "Placeholder. Needs a rerun of the cell size fit for each fuel.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Surface tension (to find)",
+     "cells": [
+      {
+       "text": "TBD",
+       "source": "Placeholder. Needs a sourced value.",
+       "url": ""
+      },
+      {
+       "text": "TBD",
+       "source": "Placeholder. Needs a sourced value.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Molar mass of the fuel",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:M_eth"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:M_met"
+      }
+     ]
+    },
+    {
+     "label": "Molar mass of N2O (same for both)",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:M_ox"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:M_ox"
+      }
+     ]
+    },
+    {
+     "label": "O/F mass ratio, phi = 1.3",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:OF_eth"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:OF_met"
+      }
+     ]
+    },
+    {
+     "label": "Fuel share of the propellant mass",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:x_eth"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:x_met"
+      }
+     ]
+    },
+    {
+     "label": "Ideal Isp at sea level, gas fuel (CEA, 12 bar)",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:Isp_eth"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:Isp_met"
+      }
+     ]
+    },
+    {
+     "label": "Ideal Isp at sea level, liquid fuel, N2O gas (CEA, 12 bar)",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:Isp_eth_liq"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:Isp_met_liq"
+      }
+     ]
+    },
+    {
+     "label": "Ideal Isp at sea level, liquid fuel and liquid N2O (our run, checked against CEA",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:Isp_eth_cor"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:Isp_met_cor"
+      }
+     ]
+    },
+    {
+     "label": "Ideal detonation speed, 12 bar, 290 K, phi = 1.3",
+     "cells": [
+      {
+       "ref": "rde/rde_fuel_trade:D_CJ_eth"
+      },
+      {
+       "ref": "rde/rde_fuel_trade:D_CJ_met"
+      }
+     ]
+    },
+    {
+     "label": "Liquid density, about 20 C (kg/m^3)",
+     "cells": [
+      {
+       "text": "789",
+       "source": "",
+       "url": ""
+      },
+      {
+       "text": "about 792",
+       "source": "",
+       "url": ""
+      }
+     ]
+    }
+   ],
+   "winner": 1,
+   "why": "Lowest Viscosity = Best Atomization",
+   "at": "020999",
+   "trade": "20261220-182425-fcbc"
+  }
+ ]
+}
