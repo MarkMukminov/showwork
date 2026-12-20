@@ -336,6 +336,9 @@ def cad_table(practice=False):
 
 # ---------------------------------------------------------------- diagram
 
+MAX_STACK = 10  # boxes in one column of the diagram, at most
+
+
 def diagram(show_all=False, practice=False):
     """What feeds what, value by value: one band for each script.
 
@@ -499,6 +502,15 @@ def diagram(show_all=False, practice=False):
                 place(column, i)
         if not nodes:
             continue
+        # A tall column becomes several equal ones, side by side. The band
+        # stays closer to a square, so it fits on the screen.
+        flow = []
+        for column in columns:
+            parts = -(-len(column) // MAX_STACK)
+            size = -(-len(column) // parts) if parts else 0
+            flow += [column[k:k + size] for k in range(0, len(column), size)] if size else [column]
+        for i, column in enumerate(flow):
+            place(column, i)
 
         lines, boxes = [], []
         for v in nodes:

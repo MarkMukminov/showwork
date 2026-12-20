@@ -2162,6 +2162,17 @@ class YesOrNoRules(unittest.TestCase):
         heights = [int(h) for h in re.findall(r'class="dbox[^>]*height:(\d+)px', html)]
         self.assertGreater(max(heights), 66)  # a long title makes the boxes taller
 
+    def test_a_diagram_column_never_stacks_past_the_limit(self):
+        for every in (False, True):
+            html = showwork_site.diagram(show_all=every)
+            for band in html.split('<section class="band">')[1:]:
+                lefts = {}
+                for left, top in re.findall(
+                        r'class="dbox[^>]*style="left:(-?\d+)px;top:(\d+)px', band):
+                    lefts.setdefault(left, set()).add(top)
+                self.assertLessEqual(max(len(v) for v in lefts.values()),
+                                     showwork_site.MAX_STACK)
+
     def test_a_missed_check_prints_the_sign_that_is_true(self):
         sheet = showwork.Sheet("t")
         a = sheet.input("a", 120, "m/s", "Port speed", why="t")
