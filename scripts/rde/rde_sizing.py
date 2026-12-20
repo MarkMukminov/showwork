@@ -3,7 +3,7 @@
 The injector holes are in rde_holes.py.
 Run, from the showwork folder:  python3 run.py rde/rde_sizing
 """
-from showwork import Equation, Rule, Sheet, Source
+from showwork import Equation, Rule, Sheet, Source, together
 
 sheet = Sheet(
     "First-pass sizing",
@@ -59,8 +59,8 @@ EBNOTHER = Source(
 
 
 def tube_said(u, met):
-    return (f"{u['P1'].plain} {'≈' if met else '≠'} {u['P1_need'].plain}, "
-            f"{'within' if met else 'not within'} 3%")
+    one, two = together(u["P1"], u["P1_need"])
+    return f"{one} {'≈' if met else '≠'} {two}, {'within' if met else 'not within'} 3%"
 
 
 def choose_feed(P_feed, P1):

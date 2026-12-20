@@ -2087,6 +2087,23 @@ class YesOrNoRules(unittest.TestCase):
         page = showwork_page.body(sheet, "x.py", False)
         self.assertIn("Slower: 19 m/s \u2264 102 m/s", page)
 
+    def test_both_sides_use_one_unit(self):
+        sheet = showwork.Sheet("t")
+        a = sheet.input("a", 0.6155, "mm", "Wall", why="t")
+        b = sheet.input("b", 10, "thou", "Smallest wall", why="t")
+        rule = showwork.Rule("ok", ["a", "b"], lambda a, b: 1.0 if a >= b else 0.0,
+                             "-", "1 if thick enough", Source("T", "t"))
+        ok = sheet.step(rule, "ok", "-", "Thick enough", why="t", a=a, b=b)
+        self.assertEqual(ok.verdict, "0.6155 mm \u2265 0.254 mm")
+
+    def test_the_diagram_does_not_cut_a_title(self):
+        css = open("site/style.css", encoding="utf-8").read()
+        self.assertNotIn("line-clamp", css)
+        self.assertNotIn("ellipsis", css.split(".dbox b")[1].split("}")[0])
+        html = showwork_site.diagram(show_all=True)
+        heights = [int(h) for h in re.findall(r'class="dbox[^>]*height:(\d+)px', html)]
+        self.assertGreater(max(heights), 66)  # a long title makes the boxes taller
+
     def test_a_missed_check_prints_the_sign_that_is_true(self):
         sheet = showwork.Sheet("t")
         a = sheet.input("a", 120, "m/s", "Port speed", why="t")

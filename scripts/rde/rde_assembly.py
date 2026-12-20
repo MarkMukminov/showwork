@@ -8,7 +8,7 @@ import math
 import random
 from functools import lru_cache
 
-from showwork import Equation, Rule, Sheet, Source, Table
+from showwork import Equation, Rule, Sheet, Source, Table, together
 
 sheet = Sheet(
     "Injector assembly",
@@ -181,16 +181,18 @@ def ring_said(dash, plain):
 
 
 def room_said(u, met):
-    return f"{u['entry_room'].plain} {'≥' if met else '<'} 0 mm"
+    room = u["entry_room"]
+    return f"{room.plain} {'≥' if met else '<'} 0 {room.unit_text}"
 
 
 def thread_said(u, met):
-    return (f"{u['t_floor'].plain} {'≥' if met else '<'} "
-            f"{u['thread_L'].plain} + {u['land'].plain}")
+    floor, thread, land = together(u["t_floor"], u["thread_L"], u["land"])
+    return f"{floor} {'≥' if met else '<'} {thread} + {land}"
 
 
 def gap_said(u, met):
-    return f"{u['w_cad'].plain} {'=' if met else '≠'} {u['w'].plain}"
+    cad, gap = together(u["w_cad"], u["w"])
+    return f"{cad} {'=' if met else '≠'} {gap}"
 
 
 # ================================================================ tolerances

@@ -3,6 +3,7 @@
 Everything here is fixed code. No AI runs on the website.
 """
 import json
+import textwrap
 import math
 import posixpath
 import re
@@ -356,11 +357,18 @@ def diagram(show_all=False, practice=False):
                                   if v.link and v.link.sheet.id in sheets), default=-1)
         return order[sid]
 
-    wide, tall, gap_x, gap_y = 178, 66, 46, 10
+    wide, base_tall, gap_x, gap_y = 178, 66, 46, 10
+    tall = base_tall
     name = {}  # value -> id in the page, the same across bands
 
     def ident(v):
         return name.setdefault(v, f"d{len(name)}")
+
+    def box_height(label, words):
+        """Tall enough for the whole title and the whole text, with no cut."""
+        small = len(textwrap.wrap(label, 24) or [""])
+        big = len(textwrap.wrap(words, 19, break_long_words=True) or [""])
+        return round(16 + 14.5 * small + 17 * big)
 
     def number(v):
         if v.verdict:
@@ -441,6 +449,38 @@ def diagram(show_all=False, practice=False):
                 depth[v] = max(0, min(depth[u] for u in users[v]) - 1)
         columns = [[v for v in nodes if depth[v] == d]
                    for d in range(max(depth.values(), default=-1) + 1)]
+        def describe(v):
+            label, words = v.label, number(v)
+            tip = f"{v.label} ({page.origin(v)})"
+            if v in groups:
+                group = groups[v]
+                tip = ", ".join(f"{u.label}: {number(u)}" for u in group)
+                if v.checks:
+                    bad = sum(any(not c.ok for c in u.checks) for u in group)
+                    kind = "rule fail" if bad else "rule"
+                    label = f"{len(group)} checks: {re.sub(r'[#0-9.]+', '', title_of(v)).strip(' ,')}"
+                    words = f"✗ {bad} failed" if bad else "✓ all met"
+                else:
+                    label = f"{len(group)} values like “{v.label}”"
+                    words = f"{number(v)} …"
+                    kind = ("calc" if v.equation or v.code else
+                            "sourced" if all(u.source for u in group) else "choice")
+            elif v.link:
+                kind = "borrowed"
+                tip = f"{v.label}: from {v.link.sheet.title}"
+            elif v.checks:
+                failed = any(not c.ok for c in v.checks)
+                kind = "rule fail" if failed else "rule"
+                label = v.checks[0].label
+                words = ("✗ " if failed else "✓ ") + words
+            elif v.equation or v.code:
+                kind = "calc answer" if v in answers else "calc"
+            else:
+                kind = "sourced" if v.source else "choice"
+            return label, words, kind, tip
+
+        info = {v: describe(v) for v in nodes}
+        tall = max([base_tall] + [box_height(info[v][0], info[v][1]) for v in nodes])
         spot = {}
 
         def place(column, index):
@@ -472,33 +512,7 @@ def diagram(show_all=False, practice=False):
                     'marker-end="url(#tip)"/>')
         for v in nodes:
             x, y = spot[v]
-            label, words = v.label, number(v)
-            tip = f"{v.label} ({page.origin(v)})"
-            if v in groups:
-                group = groups[v]
-                tip = ", ".join(f"{u.label}: {number(u)}" for u in group)
-                if v.checks:
-                    bad = sum(any(not c.ok for c in u.checks) for u in group)
-                    kind = "rule fail" if bad else "rule"
-                    label = f"{len(group)} checks: {re.sub(r'[#0-9.]+', '', title_of(v)).strip(' ,')}"
-                    words = f"✗ {bad} failed" if bad else "✓ all met"
-                else:
-                    label = f"{len(group)} values like “{v.label}”"
-                    words = f"{number(v)} …"
-                    kind = ("calc" if v.equation or v.code else
-                            "sourced" if all(u.source for u in group) else "choice")
-            elif v.link:
-                kind = "borrowed"
-                tip = f"{v.label}: from {v.link.sheet.title}"
-            elif v.checks:
-                failed = any(not c.ok for c in v.checks)
-                kind = "rule fail" if failed else "rule"
-                label = v.checks[0].label
-                words = ("✗ " if failed else "✓ ") + words
-            elif v.equation or v.code:
-                kind = "calc answer" if v in answers else "calc"
-            else:
-                kind = "sourced" if v.source else "choice"
+            label, words, kind, tip = info[v]
             more = f' data-from="{ident(v.link)}"' if v.link else ""
             boxes.append(
                 f'<div class="dbox {kind}" data-id="{ident(v)}"{more} tabindex="0" '

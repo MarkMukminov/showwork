@@ -362,6 +362,23 @@ def comparison(choose, names):
     return key if key in COMPARE else None
 
 
+def together(*values):
+    """The numbers of values in one unit, the unit of the first. Gives a list of text.
+
+    A check that shows 0.6155 mm and 10 thou mixes units. This shows 0.6155 mm and
+    0.254 mm. A value with another dimension keeps its own unit.
+    """
+    first = values[0]
+    scale, dims = parse_unit(first.unit)
+    out = []
+    for v in values:
+        if v is first or v.unit == first.unit or v.dims != first.dims:
+            out.append(v.plain)
+        else:
+            out.append(f"{fmt(v.si / scale)} {first.unit_text}".strip())
+    return out
+
+
 class Rule(Equation):
     """A step that a function picks, such as a part size from a list.
 
@@ -545,7 +562,8 @@ class Value:
         if self.limit:
             a, b, met, key = self.limit
             sign = {r"\ge": "≥", r"\le": "≤"}.get(COMPARE[key][0], COMPARE[key][0])
-            return f"{a.plain} {sign if met else COMPARE[key][2]} {b.plain}"
+            one, two = together(a, b)
+            return f"{one} {sign if met else COMPARE[key][2]} {two}"
         return None
 
     @property
