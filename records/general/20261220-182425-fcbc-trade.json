@@ -41,16 +41,31 @@
    ]
   },
   {
-   "label": "Surface tension (to find)",
+   "label": "Surface tension at 298 K",
+   "cells": [
+    {
+     "text": "21.86 mN/m",
+     "source": "Bandyopadhyay et al. 2010, pure alcohol at 298 K, seen only in a Consensus search summary. Paper not read.",
+     "url": "https://doi.org/10.1524/zpch.2010.5417"
+    },
+    {
+     "text": "22.32 mN/m",
+     "source": "Bandyopadhyay et al. 2010, pure alcohol at 298 K, seen only in a Consensus search summary. Paper not read.",
+     "url": "https://doi.org/10.1524/zpch.2010.5417"
+    }
+   ]
+  },
+  {
+   "label": "Dynamic viscosity (lower breaks up more easily)",
    "cells": [
     {
      "text": "TBD",
-     "source": "Placeholder. Needs a sourced value.",
+     "source": "Placeholder. Needs a sourced value at 290 K.",
      "url": ""
     },
     {
      "text": "TBD",
-     "source": "Placeholder. Needs a sourced value.",
+     "source": "Placeholder. Needs a sourced value at 290 K.",
      "url": ""
     }
    ]
