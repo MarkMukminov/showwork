@@ -1,0 +1,39 @@
+Cantera 3.2 equilibrium rocket, NASA gas thermo (nasa_gas.yaml), 
+phi = 1.3, chamber 12 bar, fuel gas species at 293 K, sonic throat, 
+infinite-area chamber. Throat found as the pressure of maximum mass flux.
+
+ISOPROPANOL CEA14 (N2O enthalpy 0, as in the CEARUN run of 14 Dec 2026)
+ISOPROPANOL CEA14 O/F 5.0703
+ISOPROPANOL CEA14 CSTAR, M/SEC 1411.7
+ISOPROPANOL CEA14 Ivac, M/SEC 1754.7
+ISOPROPANOL CEA14 T chamber, K 2639
+
+ISOPROPANOL REAL (N2O enthalpy of the gas species at 293 K)
+ISOPROPANOL REAL O/F 5.0703
+ISOPROPANOL REAL CSTAR, M/SEC 1592.8
+ISOPROPANOL REAL Ivac, M/SEC 1966.0
+ISOPROPANOL REAL T chamber, K 3133
+
+ETHANOL CEA14 (N2O enthalpy 0, as in the CEARUN run of 14 Dec 2026)
+ETHANOL CEA14 O/F 4.4094
+ETHANOL CEA14 CSTAR, M/SEC 1415.0
+ETHANOL CEA14 Ivac, M/SEC 1758.6
+ETHANOL CEA14 T chamber, K 2622
+
+ETHANOL REAL (N2O enthalpy of the gas species at 293 K)
+ETHANOL REAL O/F 4.4094
+ETHANOL REAL CSTAR, M/SEC 1592.4
+ETHANOL REAL Ivac, M/SEC 1965.4
+ETHANOL REAL T chamber, K 3103
+
+METHANOL CEA14 (N2O enthalpy 0, as in the CEARUN run of 14 Dec 2026)
+METHANOL CEA14 O/F 3.1699
+METHANOL CEA14 CSTAR, M/SEC 1419.9
+METHANOL CEA14 Ivac, M/SEC 1764.3
+METHANOL CEA14 T chamber, K 2563
+
+METHANOL REAL (N2O enthalpy of the gas species at 293 K)
+METHANOL REAL O/F 3.1699
+METHANOL REAL CSTAR, M/SEC 1588.7
+METHANOL REAL Ivac, M/SEC 1961.0
+METHANOL REAL T chamber, K 3018

@@ -5,5 +5,6 @@
  "rde/rde_cell_size": 2,
  "rde/rde_acoustics": 3,
  "rde/rde_holes": 4,
- "rde/rde_assembly": 5
+ "rde/rde_assembly": 5,
+ "rde/rde_fuel_trade": 6
 }

@@ -1,0 +1,111 @@
+{
+ "type": "trade",
+ "id": "20261220-182425-fcbc",
+ "script": "",
+ "date": "2026-12-20",
+ "name": "Claude",
+ "title": "Fuel with N2O: ethanol or methanol (preliminary)",
+ "options": [
+  "Ethanol",
+  "Methanol"
+ ],
+ "rows": [
+  {
+   "label": "Droplet size, at most 35 um (hand calc pending)",
+   "cells": [
+    {
+     "text": "TBD",
+     "source": "Placeholder. The 35 um limit is a ceiling, not a target.",
+     "url": ""
+    },
+    {
+     "text": "TBD",
+     "source": "Placeholder. The 35 um limit is a ceiling, not a target.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:M_eth"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:M_met"
+    }
+   ]
+  },
+  {
+   "label": "Molar mass of N2O (same for both)",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:M_ox"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:M_ox"
+    }
+   ]
+  },
+  {
+   "label": "",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:OF_eth"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:OF_met"
+    }
+   ]
+  },
+  {
+   "label": "",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:x_eth"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:x_met"
+    }
+   ]
+  },
+  {
+   "label": "",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:Isp_eth_team"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:Isp_met_team"
+    }
+   ]
+  },
+  {
+   "label": "",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:Isp_eth_real"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:Isp_met_real"
+    }
+   ]
+  },
+  {
+   "label": "Liquid density, about 20 C (kg/m^3)",
+   "cells": [
+    {
+     "text": "about 789",
+     "source": "Typed from memory, not checked. Needs a source.",
+     "url": ""
+    },
+    {
+     "text": "about 792",
+     "source": "Typed from memory, not checked. Needs a source.",
+     "url": ""
+    }
+   ]
+  }
+ ],
+ "at": "862601"
+}
