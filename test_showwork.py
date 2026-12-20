@@ -729,6 +729,25 @@ class Trades(Folder):
         self.assertNotIn("no person yet", page)
         self.assertNotIn("Claude", page)
 
+    def test_a_trade_can_name_a_winner_and_the_row_that_decided_it(self):
+        rows = [{**self.FIELDS["rows"][0], "decided": True}, self.FIELDS["rows"][1]]
+        good = {**self.FIELDS, "rows": rows, "winner": 1, "why": "Cheaper"}
+        self.save("trade", good, script="")
+        page = showwork_site.trades()
+        self.assertIn("Winner: <b>Ethanol</b>", page)
+        self.assertIn("Decided by <b>Cost</b>", page)
+        self.assertIn("Cheaper", page)
+        self.assertEqual(page.count("decided it"), 1)
+        with self.assertRaises(ValueError):  # a deciding row needs a winner
+            showwork_site.new_record("trade", "", json.dumps({**good, "winner": ""}))
+        with self.assertRaises(ValueError):  # only one row decides
+            showwork_site.new_record("trade", "", json.dumps(
+                {**good, "rows": [{**r, "decided": True} for r in rows]}))
+        with self.assertRaises(ValueError):  # the winner is option 0 or 1
+            showwork_site.new_record("trade", "", json.dumps({**good, "winner": 2}))
+        self.save("trade", {**self.FIELDS, "title": "Plain"}, script="")
+        self.assertNotIn("Winner: <b>IPA", showwork_site.trades())
+
     def test_edit_and_remove_a_trade(self):
         first = self.save("trade", self.FIELDS, script="")
         self.save("trade", {**self.FIELDS, "title": "Fuel two", "trade": first["id"]},

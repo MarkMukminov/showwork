@@ -33,6 +33,7 @@ function tradeRowHtml(options) {
   return '<div class="trow"><label>Row name<input data-label autocomplete="off" ' +
     'placeholder="Leave empty to use the name of a script value"></label>' +
     options.map((o, i) => tradeCellHtml(i, o)).join('') +
+    '<label class="tdecide"><input type="checkbox" data-decided> This row decided the trade</label>' +
     '<button type="button" class="small" data-drop-row>Remove this row</button></div>';
 }
 
@@ -76,6 +77,7 @@ function tradeRead(form) {
       : !cell.querySelector('[data-text]').value.trim());
   const rows = [...form.querySelectorAll('.trow')].filter(row => !blank(row)).map(row => ({
     label: row.querySelector('[data-label]').value.trim(),
+    decided: row.querySelector('[data-decided]').checked,
     cells: [...row.querySelectorAll('.tcell')].map(cell => {
       if (cell.querySelector('[data-mode]').value === 'script') {
         const script = cell.querySelector('[data-script]').value;
@@ -88,7 +90,9 @@ function tradeRead(form) {
         url: cell.querySelector('[data-url]').value};
     }),
   }));
-  return {title: form.querySelector('[data-title]').value, options: names, rows};
+  return {title: form.querySelector('[data-title]').value, options: names, rows,
+    winner: form.querySelector('[data-winner]').value,
+    why: form.querySelector('[data-why]').value};
 }
 
 function tradeDialog(old) {
@@ -98,6 +102,10 @@ function tradeDialog(old) {
     '<label>Title<input data-title autocomplete="off" placeholder="Fuel, injector, material…"></label>' +
     '<div class="topts"><label>Option 1<input data-option autocomplete="off" placeholder="IPA"></label>' +
     '<label>Option 2<input data-option autocomplete="off" placeholder="Ethanol"></label></div>' +
+    '<div class="topts"><label>Winner<select data-winner><option value="">Not decided yet</option>' +
+    '<option value="0"></option><option value="1"></option></select></label>' +
+    '<label>Why it won (optional)<input data-why autocomplete="off" ' +
+    'placeholder="The key number, in words"></label></div>' +
     '<div data-rows></div>' +
     '<button type="button" data-add-row>Add a row</button>' + nameBox(),
     old ? 'Save the trade' : 'Add the trade',
@@ -117,18 +125,31 @@ function tradeDialog(old) {
     rows.insertAdjacentHTML('beforeend', tradeRowHtml(names()));
     const row = rows.lastElementChild;
     row.querySelector('[data-label]').value = data?.label || '';
+    row.querySelector('[data-decided]').checked = !!data?.decided;
     row.querySelectorAll('.tcell').forEach((cell, i) => tradeSetCell(cell, choices, data?.cells[i]));
   };
   form.querySelector('[data-title]').value = old?.title || '';
   form.querySelectorAll('[data-option]').forEach((input, i) => { input.value = options[i]; });
+  const pick = form.querySelector('[data-winner]');
+  const nameWinner = () => [...form.querySelectorAll('[data-option]')].forEach((input, i) => {
+    pick.options[i + 1].textContent = input.value.trim() || `Option ${i + 1}`;
+  });
+  nameWinner();
+  pick.value = old?.winner == null ? '' : String(old.winner);
+  form.querySelector('[data-why]').value = old?.why || '';
   form.querySelectorAll('[data-option]').forEach((input, i) => {
-    input.oninput = () => rows.querySelectorAll('.tcell').forEach(cell => {
-      if (Number(cell.dataset.cell) === i) cell.querySelector('legend').textContent = input.value.trim() || 'this option';
-    });
+    input.oninput = () => {
+      nameWinner();
+      rows.querySelectorAll('.tcell').forEach(cell => {
+        if (Number(cell.dataset.cell) === i) cell.querySelector('legend').textContent = input.value.trim() || 'this option';
+      });
+    };
   });
   for (const row of old?.rows || [{}]) add(row.cells ? row : undefined);
   form.querySelector('[data-add-row]').onclick = () => add();
   form.addEventListener('click', e => {
+    const box = e.target.closest('[data-decided]');
+    if (box && box.checked) rows.querySelectorAll('[data-decided]').forEach(o => { if (o !== box) o.checked = false; });
     const drop = e.target.closest('[data-drop-row]');
     if (drop && rows.children.length > 1) drop.closest('.trow').remove();
   });

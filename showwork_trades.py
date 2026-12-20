@@ -81,12 +81,32 @@ def part(fields, load):
         label = str(raw.get("label") or "").strip()[:80]
         if not label and not all("ref" in c for c in cells):
             raise ValueError("Name each row that has a typed value.")
-        rows.append({"label": label, "cells": cells})
+        row = {"label": label, "cells": cells}
+        if raw.get("decided"):
+            row["decided"] = True
+        rows.append(row)
     if not rows:
         raise ValueError("Add at least one row.")
     if len(rows) > 40:
         raise ValueError("A trade can have 40 rows at most.")
-    return {"title": title[:100], "options": options, "rows": rows}
+    winner = fields.get("winner")
+    winner = None if winner in (None, "", "none") else winner
+    if winner is not None:
+        if str(winner) not in ("0", "1"):
+            raise ValueError("The winner must be one of the two options.")
+        winner = int(winner)
+    decided = [r for r in rows if r.get("decided")]
+    if len(decided) > 1:
+        raise ValueError("Mark one value as the one that decided it.")
+    if decided and winner is None:
+        raise ValueError("Pick a winner before you mark the value that decided it.")
+    result = {"title": title[:100], "options": options, "rows": rows}
+    if winner is not None:
+        result["winner"] = winner
+        why = str(fields.get("why") or "").strip()[:200]
+        if why:
+            result["why"] = why
+    return result
 
 
 def cite(v):
@@ -146,12 +166,26 @@ def label_of(row, sheets):
 
 def card(t, sheets, web):
     a, b = t["options"]
-    body = "".join(
-        f'<tr><th>{label_of(row, sheets)}</th>'
-        + "".join(f"<td>{show(c, sheets)}</td>" for c in row["cells"]) + "</tr>"
-        for row in t["rows"])
+    won = t.get("winner")
+    body = ""
+    for row in t["rows"]:
+        mark = row.get("decided") and won is not None
+        cells = "".join(
+            f'<td class="{"won" if won == i else ""}">{show(c, sheets)}</td>'
+            for i, c in enumerate(row["cells"]))
+        tag = ' <span class="decider">decided it</span>' if mark else ""
+        body += (f'<tr class="{"decided" if mark else ""}">'
+                 f'<th>{label_of(row, sheets)}{tag}</th>{cells}</tr>')
     data = esc(json.dumps({"key": t["key"], "title": t["title"],
-                           "options": t["options"], "rows": t["rows"]}))
+                           "options": t["options"], "rows": t["rows"],
+                           "winner": won, "why": t.get("why", "")}))
+    verdict = ""
+    if won is not None:
+        deciding = next((r for r in t["rows"] if r.get("decided")), None)
+        by = (f' Decided by <b>{label_of(deciding, sheets)}</b>.' if deciding else "")
+        reason = f' {esc(t["why"])}' if t.get("why") else ""
+        verdict = (f'<p class="winner">Winner: <b>{esc(t["options"][won])}</b>.'
+                   f'{by}{reason}</p>')
     # A person owns every trade. A program cannot be held accountable.
     who = t["made"].get("name", "")
     edited = t.get("name", "")
@@ -171,8 +205,11 @@ def card(t, sheets, web):
                    'data-script="">Remove…</button></div>')
     return (f'<section class="trade" data-trade="{data}"><h3>{esc(t["title"])}</h3>'
             f'<span class="cite">{" · ".join(f for f in facts if f)}</span>'
+            f"{verdict}"
             '<table class="tradetab"><thead><tr><th></th>'
-            f"<th>{esc(a)}</th><th>{esc(b)}</th></tr></thead><tbody>{body}</tbody></table>"
+            f'<th class="{"won" if won == 0 else ""}">{esc(a)}{" ✓" if won == 0 else ""}</th>'
+            f'<th class="{"won" if won == 1 else ""}">{esc(b)}{" ✓" if won == 1 else ""}</th>'
+            f"</tr></thead><tbody>{body}</tbody></table>"
             f"{buttons}</section>")
 
 

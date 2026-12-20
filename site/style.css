@@ -840,6 +840,13 @@ body.ondiagram header h1,body.ondiagram header p{margin:0}
 .tradetab tbody th{font-weight:500;color:#555;width:26%}
 .tradetab td b{display:block}
 .tradetab small.src{display:block;margin-top:3px;font-size:12.5px}
+.tradetab .won{background:#f1f8f3}
+.tradetab thead th.won{color:#22703a;box-shadow:inset 0 -2px #22703a}
+.tradetab tr.decided th{color:#161616}
+.decider{font-size:11.5px;color:#22703a;border:1px solid #b6dcbf;border-radius:999px;padding:0 7px;white-space:nowrap}
+.winner{margin:10px 0 0;font-size:14.5px}
+dialog .tdecide{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13.5px}
+dialog .tdecide input{width:auto;margin:0}
 .trades.no-sources small.src{display:none}
 dialog.wide{width:min(720px,calc(100vw - 40px));max-height:calc(100vh - 60px);overflow:auto}
 dialog .topts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
