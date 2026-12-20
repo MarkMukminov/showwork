@@ -170,8 +170,27 @@ def dash_name(n):
     return f"AS568-{int(round(n)):03d}" if n else "none"
 
 
-def yes_no(n):
-    return "met" if n else "NOT met"
+def ring_said(dash, plain):
+    """Words for a rule about a standard O-ring: the ring number, not 1 or 0."""
+    def said(u, met):
+        ring = dash_name(u[dash].shown)
+        if ring == "none":
+            return f"no standard O-ring fits, {plain}"
+        return f"{ring} {'fits' if met else 'does not fit'}, {plain}"
+    return said
+
+
+def room_said(u, met):
+    return f"{u['entry_room'].plain} {'≥' if met else '<'} 0 mm"
+
+
+def thread_said(u, met):
+    return (f"{u['t_floor'].plain} {'≥' if met else '<'} "
+            f"{u['thread_L'].plain} + {u['land'].plain}")
+
+
+def gap_said(u, met):
+    return f"{u['w_cad'].plain} {'=' if met else '≠'} {u['w'].plain}"
 
 
 # ================================================================ tolerances
@@ -399,41 +418,43 @@ def choose_dpass(**v):
     return min(v.values()) * 1e3  # mm
 
 
-OK_RIB = Rule("ok_rib", ["fits_mid"], lambda fits_mid: 1.0 if fits_mid >= 0.5 else 0.0,
-              "-", "1 if a standard O-ring fits on the rib", AS568, tag=yes_no)
-OK_IN = Rule("ok_in", ["fits_in"], lambda fits_in: 1.0 if fits_in >= 0.5 else 0.0, "-",
-             "1 if a standard O-ring fits for the inner seal", AS568, tag=yes_no)
-OK_OUT = Rule("ok_out", ["fits_out"], lambda fits_out: 1.0 if fits_out >= 0.5 else 0.0,
-              "-", "1 if a standard O-ring fits for the outer seal", AS568, tag=yes_no)
+OK_RIB = Rule("ok_rib", ["fits_mid", "dash_mid"],
+              lambda fits_mid, dash_mid: 1.0 if fits_mid >= 0.5 else 0.0,
+              "-", "1 if a standard O-ring fits on the rib", AS568,
+              said=ring_said("dash_mid", "middle seal"))
+OK_IN = Rule("ok_in", ["fits_in", "dash_in"],
+             lambda fits_in, dash_in: 1.0 if fits_in >= 0.5 else 0.0, "-",
+             "1 if a standard O-ring fits for the inner seal", AS568,
+             said=ring_said("dash_in", "inner seal"))
+OK_OUT = Rule("ok_out", ["fits_out", "dash_out"],
+              lambda fits_out, dash_out: 1.0 if fits_out >= 0.5 else 0.0,
+              "-", "1 if a standard O-ring fits for the outer seal", AS568,
+              said=ring_said("dash_out", "outer seal"))
 OK_DRILL = Rule("ok_drill", ["AR", "AR_max"], choose_le, "-",
-                "1 if the IPA hole is not longer than the EDM limit", TEAM,
-                tag=yes_no)
+                "1 if the IPA hole is not longer than the EDM limit", TEAM)
 OK_GAP = Rule("ok_gap", ["w_cad", "w"],
               lambda w_cad, w: 1.0 if abs(w_cad - w) < 2.54e-6 else 0.0, "-",
-              "1 if the CAD diameters give the gap within 0.1 thou", TEAM, tag=yes_no)
+              "1 if the CAD diameters give the gap within 0.1 thou", TEAM,
+              said=gap_said)
 OK_FACE = Rule("ok_face", ["s_face", "wall"], choose_ok, "-",
-               "1 if the wall between the two holes is at least the wall", TEAM,
-               tag=yes_no)
+               "1 if the wall between the two holes is at least the wall", TEAM)
 OK_ENTRY = Rule("ok_entry", ["entry_room"], choose_nonneg, "-",
-                "1 if the IPA entry fits inside the IPA plenum", TEAM, tag=yes_no)
+                "1 if the IPA entry fits inside the IPA plenum", TEAM,
+                said=room_said)
 OK_WEB = Rule("ok_web", ["sigma_web", "sigma_max"], choose_le, "-",
-              "1 if the web stress is below the limit at proof pressure", BEAM,
-              tag=yes_no)
+              "1 if the web stress is below the limit at proof pressure", BEAM)
 OK_PITCH = Rule("ok_pitch", ["pitch_b", "pitch_min"], choose_ok, "-",
-                "1 if the bolts clear each other", TEAM, tag=yes_no)
+                "1 if the bolts clear each other", TEAM)
 OK_THREAD = Rule("ok_thread", ["t_floor", "thread_L", "land"],
                  lambda t_floor, thread_L, land: 1.0 if t_floor >= thread_L + land else 0.0,
                  "-", "1 if the port thread fits in the plate behind the plena", TEAM,
-                 tag=yes_no)
+                 said=thread_said)
 OK_COLD = Rule("ok_cold", ["T_feed", "T_seal_min"], choose_ok, "-",
-               "1 if the N2O is warmer than the low limit of the O-ring", PARKER,
-               tag=yes_no)
+               "1 if the N2O is warmer than the low limit of the O-ring", PARKER)
 OK_PORT_OX = Rule("ok_port_ox", ["v_port_ox", "v_jet"], choose_le, "-",
-                  "1 if the N2O port speed is below the hole jet speed", TEAM,
-                  tag=yes_no)
+                  "1 if the N2O port speed is below the hole jet speed", TEAM)
 OK_PORT_IP = Rule("ok_port_ip", ["v_port_ip", "v_jet_ip"], choose_le, "-",
-                  "1 if the IPA port speed is below the hole jet speed", TEAM,
-                  tag=yes_no)
+                  "1 if the IPA port speed is below the hole jet speed", TEAM)
 WEB_NEED = Rule("t_web_need", ["rib_short", "theta_fuel", "t_web"], choose_web_need,
                 "mm", "Web thickness that gives the rib enough width", TEAM,
                 assumes=["Only the web changes. The tilt and the holes stay"])
@@ -774,12 +795,15 @@ for kind, low, high, label in (("in", None, "r_pi", "inner seal"),
                                         key=(field == "dash"), **given)
 
 ok_in = sheet.step(OK_IN, "ok_in", "-", "A ring fits, inner seal",
-                   why="A hard rule.", fits_in=SEALS["in"]["fits"])
+                   why="A hard rule.", fits_in=SEALS["in"]["fits"],
+                   dash_in=SEALS["in"]["dash"])
 ok_rib = sheet.step(OK_RIB, "ok_rib", "-", "A ring fits on the rib",
                     why="A hard rule. The rib must hold a groove and a land on each "
-                        "side.", fits_mid=SEALS["mid"]["fits"])
+                        "side.", fits_mid=SEALS["mid"]["fits"],
+                    dash_mid=SEALS["mid"]["dash"])
 ok_out = sheet.step(OK_OUT, "ok_out", "-", "A ring fits, outer seal",
-                    why="A hard rule.", fits_out=SEALS["out"]["fits"])
+                    why="A hard rule.", fits_out=SEALS["out"]["fits"],
+                    dash_out=SEALS["out"]["dash"])
 sheet.check(ok_in, "A standard O-ring fits, inner seal", 1, within=0, unit="-",
             if_not="No ring of this cross section fits inboard of the N2O plenum.")
 sheet.check(ok_rib, "A standard O-ring fits on the rib", 1, within=0, unit="-",

@@ -391,9 +391,9 @@ def limit_words(limit):
 def headline(c, web=False):
     """One line of HTML that says what a check found."""
     name = check_name(c, web)
-    if c.limit:
-        got, _, gap = limit_words(c.limit)
-        return f"{name}: {esc(got)}, {esc(gap)}"
+    if c.verdict:  # the numbers, not 1 or 0
+        gap = f", {esc(limit_words(c.limit)[2])}" if c.limit else ""
+        return f"{name}: {esc(c.verdict)}{gap}"
     if c.requirement and c.diff is not None:
         return f"{name}. " + ("Met." if c.ok else f"Not met: it is {esc(c.got)}.")
     if c.diff is None:
@@ -443,6 +443,8 @@ def check_card(c, v=None, web=False):
         got, needs, gap = limit_words(c.limit)
         parts.append(f"<p>{esc(a.label)}: <b>{esc(got)}</b> · Needs: {esc(needs)} "
                      f"({esc(b.label.lower())}) · {esc(gap)}</p>")
+    elif c.verdict:
+        parts.append(f"<p><b>{esc(c.verdict)}</b></p>")
     elif c.diff is not None:
         parts.append(f"<p>This run: {esc(c.got)} · Reference: "
                      f"{esc(c.expected)} · Limit: ±{c.within * 100:.3g}%</p>")
@@ -722,12 +724,14 @@ def step_row(v, sheet, script, web):
         link(u, f"step {u.number} ({u.label.lower()})")
         for u in unique(v.used_by)) + "</p>") if v.used_by else ""
 
-    shown = esc(v.text)
-    if v.limit:  # a yes-or-no rule: show the two numbers, not 1 or 0
+    shown = esc(v.text)  # a yes-or-no rule shows its numbers, not 1 or 0
+    if v.verdict and not v.limit:
+        middle = f'<span class="mid">{tex(v.equation.latex())}</span>'
+        math_part = (f'<p class="math"><b>{esc(v.verdict)}</b>. '
+                     f"<b>{'Met' if v.si else 'Not met'}.</b></p>")
+        heading = "Source of the rule"
+    elif v.limit:
         a, b, met, key = v.limit
-        sign = {r"\ge": "≥", r"\le": "≤"}.get(COMPARE[key][0], COMPARE[key][0])
-        shown = f"{esc(a.text)} {sign if met else COMPARE[key][2]} {esc(b.text)}"
-    if v.limit:
         got, needs, gap = limit_words(v.limit)
         middle = f'<span class="mid">{tex(v.equation.latex())}</span>'
         math_part = (f'<p class="math"><b>{esc(a.label)}: {esc(got)}</b>. It must be '
@@ -998,8 +1002,8 @@ def check_list(sheet, web=False, page_id=""):
         elif c.diff is not None:
             what, now = check_name(c, edit), c.got
             rule = f"{c.expected} ±{c.within * 100:.3g}%"
-            if c.limit:
-                now, rule = limit_words(c.limit)[:2]
+            if c.verdict:
+                now, rule = c.verdict, ""
         if c.accepted:
             rule += f" · accepted by {c.accepted.get('name', '')}"
         risk = ('<em class="tag warn" data-tip="The uncertain starting values can '

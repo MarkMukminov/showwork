@@ -20,3 +20,13 @@ python3 scripts/rde/_lint.py
 - A web page such as NIST or CODATA stays a `url=`, with no file.
 - The repo is public. Ask before you add a file. Add only the title page and the cited pages, and list them in `sources/index.json`.
 - The linter above fails if a `file=` does not exist or a quote is not in its file.
+
+## Yes-or-no checks show their numbers
+
+A check must never show `1`, `0`, `met`, or `NOT met` alone. Show the numbers, so a person sees why it passes or fails.
+
+- A number against a limit: write a `Rule` that compares two values with `<`, `>`, `<=` or `>=`. The page prints both numbers with the true sign, for example `19 m/s ≤ 102 m/s`. The rule needs no `tag`.
+- A fill height, a gap, or a port speed uses this form too: `fill height > min height`, with the real numbers in place of the words.
+- A standard part, such as an O-ring: add the part value to the rule names. Give the rule `said=` so the text shows the part number, for example `AS568-154 fits, inner seal`.
+- A rule that is not a simple comparison, such as "CAD diameters give the gap": give the rule `said=`. The function takes `u` (name to Value) and `met`. It returns the numbers, for example `3.4 mm = 3.4 mm`. Use `u[name].plain` for a number with its unit.
+- Do not write `yes_no`, `tag=yes_no`, or a flag that only prints `met`. The test `test_the_real_checks_print_numbers` fails if a check prints 1 or 0.

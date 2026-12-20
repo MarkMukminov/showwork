@@ -363,8 +363,8 @@ def diagram(show_all=False, practice=False):
         return name.setdefault(v, f"d{len(name)}")
 
     def number(v):
-        if v.checks and v.limit:
-            return "met" if v.limit[2] else "NOT met"
+        if v.verdict:
+            return v.verdict
         return f"{v.number_text} {v.unit_text}".strip()
 
     bands = []

@@ -55,17 +55,12 @@ def pick(left, m, part, unit, label, force):
                          "of the exact Bessel roots for m up to 4"])
 
 
-def yes_no(n):
-    return "clear" if n else "TOO CLOSE"
-
-
 def clear_rule(i):
     def choose(**v):
         return 1.0 if v[f"sep_{i}"] > v["margin"] else 0.0
 
     return Rule(f"ok_{i}", [f"sep_{i}", "margin"], choose, "-",
-                "1 if the two frequencies are far enough apart", TEAM,
-                tag=yes_no)
+                "1 if the two frequencies are far enough apart", TEAM)
 
 
 # ================================================================ equations

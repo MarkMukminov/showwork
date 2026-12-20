@@ -58,8 +58,9 @@ EBNOTHER = Source(
 # ================================================================ rules
 
 
-def yes_no(n):
-    return "met" if n else "NOT met"
+def tube_said(u, met):
+    return (f"{u['P1'].plain} {'≈' if met else '≠'} {u['P1_need'].plain}, "
+            f"{'within' if met else 'not within'} 3%")
 
 
 def choose_feed(P_feed, P1):
@@ -107,16 +108,15 @@ P1_TUBE = Equation(
              "The CEA values cstar and Ivac stay the same when P1 changes"])
 TUBE_OK = Rule("ok_tube", ["P1", "P1_need"], choose_tube, "-",
                "1 if the P1 input is within 3% of the tube value", TEAM,
-               tag=yes_no)
+               said=tube_said)
 FEED_OK = Rule("ok_feed", ["P_feed", "P1"], choose_feed, "-",
-               "1 if the feed pressure is above the chamber", TEAM, tag=yes_no)
+               "1 if the feed pressure is above the chamber", TEAM)
 CHOKED_OK = Rule("ok_choked", ["A_t", "A_ring"], choose_choked, "-",
-                 "1 if the throat is smaller than the annulus", TEAM,
-                 tag=yes_no)
+                 "1 if the throat is smaller than the annulus", TEAM)
 GAP_OK = Rule("ok_gap", ["w", "w_min"], choose_gap, "-",
-              "1 if the gap holds the cells", EBNOTHER, tag=yes_no)
+              "1 if the gap holds the cells", EBNOTHER)
 LENGTH_OK = Rule("ok_length", ["L_c", "L_min"], choose_length, "-",
-                 "1 if the chamber is long enough", EBNOTHER, tag=yes_no)
+                 "1 if the chamber is long enough", EBNOTHER)
 FLOW = Equation(
     "mdot = F / (Isp * g0)", "Mass flow from thrust and Isp", ISP_DEF)
 OF_MASS = Equation(

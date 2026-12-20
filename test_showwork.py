@@ -2072,6 +2072,55 @@ class YesOrNoRules(unittest.TestCase):
             self.assertIn(words, page.replace("< 14", "&lt; 14"))
         self.assertNotIn("Reference: 1", page)
 
+    def test_a_check_prints_its_numbers_not_1_or_0(self):
+        sheet = showwork.Sheet("t")
+        a = sheet.input("a", 19, "m/s", "Port speed", why="t")
+        b = sheet.input("b", 102, "m/s", "Jet speed", why="t")
+        rule = showwork.Rule("ok", ["a", "b"], lambda a, b: 1.0 if a <= b else 0.0,
+                             "-", "1 if slower", Source("T", "t"))
+        ok = sheet.step(rule, "ok", "-", "Slower", why="t", a=a, b=b)
+        sheet.check(ok, "Slower", 1, within=0, unit="-", if_not="No.")
+        self.assertEqual(ok.verdict, "19 m/s \u2264 102 m/s")
+        self.assertEqual(ok.text, "19 m/s \u2264 102 m/s")
+        self.assertEqual(ok.checks[0].got, "19 m/s \u2264 102 m/s")
+        self.assertNotIn("met", ok.text.lower())
+        page = showwork_page.body(sheet, "x.py", False)
+        self.assertIn("Slower: 19 m/s \u2264 102 m/s", page)
+
+    def test_a_missed_check_prints_the_sign_that_is_true(self):
+        sheet = showwork.Sheet("t")
+        a = sheet.input("a", 120, "m/s", "Port speed", why="t")
+        b = sheet.input("b", 102, "m/s", "Jet speed", why="t")
+        rule = showwork.Rule("ok", ["a", "b"], lambda a, b: 1.0 if a <= b else 0.0,
+                             "-", "1 if slower", Source("T", "t"))
+        ok = sheet.step(rule, "ok", "-", "Slower", why="t", a=a, b=b)
+        self.assertEqual(ok.verdict, "120 m/s > 102 m/s")
+
+    def test_a_rule_can_say_its_own_numbers_or_its_part(self):
+        sheet = showwork.Sheet("t")
+        ring = sheet.input("ring", 154, "-", "Ring", why="t")
+        fit = sheet.input("fit", 1, "-", "Fit flag", why="t")
+
+        def said(u, met):
+            return f"AS568-{int(u['ring'].shown):03d} {'fits' if met else 'does not fit'}"
+
+        rule = showwork.Rule("ok", ["fit", "ring"], lambda fit, ring: 1.0 if fit else 0.0,
+                             "-", "1 if a ring fits", Source("T", "t"), said=said)
+        ok = sheet.step(rule, "ok", "-", "A ring fits", why="t", fit=fit, ring=ring)
+        sheet.check(ok, "A ring fits", 1, within=0, unit="-", if_not="No.")
+        self.assertEqual(ok.text, "AS568-154 fits")
+        page = showwork_page.body(sheet, "x.py", False)
+        self.assertIn("A ring fits: AS568-154 fits", page)
+        self.assertNotIn("1 (", page)
+
+    def test_the_real_checks_print_numbers(self):
+        for sid in ("rde/rde_assembly", "rde/rde_sizing", "rde/rde_acoustics"):
+            sheet = showwork_site.load(sid)
+            for v, c in sheet.every_check():
+                if c.expected.strip() == "1":
+                    self.assertIsNotNone(c.verdict, (sid, c.label))
+                    self.assertNotRegex(c.got, r"^[01]( \(|$)", (sid, c.label))
+
 
 class MapHidesArchived(unittest.TestCase):
     def test_an_archived_page_leaves_the_map(self):

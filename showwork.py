@@ -373,9 +373,10 @@ class Rule(Equation):
     """
 
     def __init__(self, left, names, choose, unit, name, source, assumes=(),
-                 note="", tag=None, table=None):
+                 note="", tag=None, table=None, said=None):
         self.left, self.names, self.tag = left, list(names), tag
-        self.table = table
+        self.table, self.said = table, said
+        self._compares = False
         self.text = f"{left} = choose({', '.join(self.names)})"
         self.tree = Choice()
         self.tree.names, self.tree.choose, self.tree.unit = self.names, choose, unit
@@ -384,7 +385,9 @@ class Rule(Equation):
 
     @property
     def compares(self):
-        return comparison(self.tree.choose, self.names)
+        if self._compares is False:
+            self._compares = comparison(self.tree.choose, self.names)
+        return self._compares
 
     def latex(self):
         key = None if self.table else self.compares
@@ -407,6 +410,7 @@ class Check:
         self.if_not, self.equation = if_not, equation
         self.line = 0               # line of the script
         self.limit = None           # for a yes-or-no rule, see Value.limit
+        self.verdict = None         # the same rule as text: "19 mm/s < 102 mm/s"
         self.flag = None            # the record, if a person raised this
         self.accepted = None        # the record, if a person passed this
         self.expired_accept = None  # the record, if the numbers changed since
@@ -515,7 +519,34 @@ class Value:
 
     @property
     def text(self):
+        if self.verdict:
+            return self.verdict
         return f"{self.number_text} {self.unit_text}".strip() + self.also_text
+
+    @property
+    def plain(self):
+        """The number and the unit, with no second unit."""
+        return f"{self.number_text} {self.unit_text}".strip()
+
+    @property
+    def verdict(self):
+        """A yes-or-no rule as text with its numbers, such as '19 mm/s < 102 mm/s'.
+
+        A rule that compares two values with <, >, <= or >= gives them with the
+        sign. Any other rule gives its own words: Rule(..., said=function). The
+        function takes {name: Value} and met (True or False), and gives text.
+        It is None for a value that is not a yes-or-no rule.
+        """
+        rule = self.equation
+        if not isinstance(rule, Rule) or rule.table:
+            return None
+        if rule.said:
+            return rule.said({n: self.uses[n] for n in rule.names}, bool(self.si))
+        if self.limit:
+            a, b, met, key = self.limit
+            sign = {r"\ge": "≥", r"\le": "≤"}.get(COMPARE[key][0], COMPARE[key][0])
+            return f"{a.plain} {sign if met else COMPARE[key][2]} {b.plain}"
+        return None
 
     @property
     def also_text(self):
@@ -1437,6 +1468,7 @@ class Sheet(Figures):
         result.reference = reference
         if reference == 1:
             result.limit = value.limit
+            result.verdict = value.verdict
         value.checks.append(result)
 
     def results(self, *values):
