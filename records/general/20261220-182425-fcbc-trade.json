@@ -84,10 +84,10 @@
    "label": "",
    "cells": [
     {
-     "ref": "rde/rde_fuel_trade:Isp_eth_real"
+     "ref": "rde/rde_fuel_trade:Isp_eth_liq"
     },
     {
-     "ref": "rde/rde_fuel_trade:Isp_met_real"
+     "ref": "rde/rde_fuel_trade:Isp_met_liq"
     }
    ]
   },

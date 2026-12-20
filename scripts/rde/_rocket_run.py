@@ -7,7 +7,7 @@ BASE = ['N2O','N2','CO2','H2O','CO','H2','O2','OH','H','O','NO','NO2','CH4','NH3
 def solution(fuel):
     names = list(dict.fromkeys(BASE + [fuel]))
     return ct.Solution(thermo='ideal-gas', species=[SP[n] for n in names if n in SP], kinetics='none')
-def rocket(fuel, n_ox, phi, P=12e5, Tf=293., ox_h=None, Tox=293.):
+def rocket(fuel, n_ox, phi, P=12e5, Tf=293., ox_h=None, Tox=293., dvap_f=0.0, dvap_o=0.0):
     """n_ox = moles N2O per mole fuel at phi = 1. ox_h: J/mol for N2O, None = gas at Tox."""
     g = solution(fuel)
     X = {'N2O': n_ox, fuel: phi}   # same moles N2O, phi times the fuel (matches OF_MASS)
@@ -15,6 +15,7 @@ def rocket(fuel, n_ox, phi, P=12e5, Tf=293., ox_h=None, Tox=293.):
     g.TPX = Tf, P, {fuel: 1}; hf, mf = g.enthalpy_mole, g.mean_molecular_weight
     g.TPX = Tox, P, {'N2O': 1}; ho, mo = g.enthalpy_mole, g.mean_molecular_weight
     if ox_h is not None: ho = ox_h
+    hf -= dvap_f; ho -= dvap_o   # liquid = gas species minus heat of vaporization (J/kmol)
     nf, no = phi, n_ox
     mass = nf*mf + no*mo
     h_mass = (nf*hf + no*ho)/mass
@@ -37,16 +38,20 @@ if __name__ == "__main__":
     # Writes sources/cantera_rocket_2026-12-20.out. Needs: pip install cantera scipy
     # Run from the showwork folder: python3 scripts/rde/_rocket_run.py
     import sys
-    FUELS = (("ISOPROPANOL", "C3H8O,2propanol", 9), ("ETHANOL", "C2H5OH", 6),
-             ("METHANOL", "CH3OH", 3))
-    BASES = (("CEA14", "N2O enthalpy 0, as in the CEARUN run of 14 Dec 2026", 0.0),
-             ("REAL", "N2O enthalpy of the gas species at 293 K", None))
+    # Heat of vaporization at 293 K, J/kmol. Fuels: NIST WebBook fit of Majer and
+    # Svoboda 1985, dH = A exp(-alpha Tr) (1 - Tr)^beta. N2O: NIST WebBook saturation
+    # table, 384.48 - 214.05 kJ/kg at 293.03 K, times 44.0128 g/mol.
+    FUELS = (("ISOPROPANOL", "C3H8O,2propanol", 9, 45.78e6), ("ETHANOL", "C2H5OH", 6, 42.71e6),
+             ("METHANOL", "CH3OH", 3, 37.75e6))
+    DVAP_N2O = 7.50e6
+    BASES = (("CEA14", "N2O enthalpy 0 and fuel as a gas, as in the CEARUN run of 14 Dec 2026", 0.0, False),
+             ("LIQ", "fuel and N2O as liquids at 293 K: gas species minus heat of vaporization", None, True))
     out = ["Cantera 3.2 equilibrium rocket, NASA gas thermo (nasa_gas.yaml), ",
-           "phi = 1.3, chamber 12 bar, fuel gas species at 293 K, sonic throat, ",
+           "phi = 1.3, chamber 12 bar, reactants at 293 K, sonic throat, ",
            "infinite-area chamber. Throat found as the pressure of maximum mass flux.", ""]
-    for f, sp, n in FUELS:
-        for tag, text, oh in BASES:
-            r = rocket(sp, n, 1.3, ox_h=oh)
+    for f, sp, n, dv in FUELS:
+        for tag, text, oh, liq in BASES:
+            r = rocket(sp, n, 1.3, ox_h=oh, dvap_f=dv if liq else 0.0, dvap_o=DVAP_N2O if liq else 0.0)
             out += [f"{f} {tag} ({text})",
                     f"{f} {tag} O/F {r['OF']:.4f}",
                     f"{f} {tag} CSTAR, M/SEC {r['cstar']:.1f}",
