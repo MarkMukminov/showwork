@@ -758,6 +758,21 @@ class Trades(Folder):
         self.save("close", {"target": first["id"], "name": "Ana"}, script="")
         self.assertNotIn("Fuel two", showwork_site.trades())
 
+    def test_a_trade_can_have_three_options(self):
+        three = {**self.FIELDS, "options": ["IPA", "Ethanol", "Methanol"],
+                 "rows": [{"label": "Cost", "cells": [{"text": "1"}, {"text": "2"}, {"text": "3"}]}]}
+        self.save("trade", three, script="")
+        page = showwork_site.trades()
+        self.assertIn(">Methanol</th>", page)
+        self.assertEqual(page.count("<td"), 3)
+        self.save("trade", {**three, "winner": 2}, script="")
+        self.assertIn("Winner: <b>Methanol</b>", showwork_site.trades())
+        two_cells = {**three, "rows": [{"label": "Cost", "cells": [{"text": "1"}, {"text": "2"}]}]}
+        with self.assertRaisesRegex(ValueError, "cell for each"):
+            self.save("trade", two_cells, script="")
+        with self.assertRaisesRegex(ValueError, "different"):
+            self.save("trade", {**three, "options": ["IPA", "Ethanol", "ipa"]}, script="")
+
     def test_bad_trades(self):
         for change, word in (({"title": ""}, "title"),
                              ({"options": ["IPA", "ipa"]}, "different"),

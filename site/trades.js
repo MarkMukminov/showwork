@@ -70,7 +70,8 @@ function tradeSetCell(cell, choices, data) {
 }
 
 function tradeRead(form) {
-  const names = [...form.querySelectorAll('[data-option]')].map(i => i.value.trim());
+  const all = [...form.querySelectorAll('[data-option]')].map(i => i.value.trim());
+  const names = all[2] ? all : all.slice(0, 2);  // the third option is optional
   const blank = row => !row.querySelector('[data-label]').value.trim() &&
     [...row.querySelectorAll('.tcell')].every(cell => cell.querySelector('[data-mode]').value === 'script'
       ? !cell.querySelector('[data-symbol]').value
@@ -78,7 +79,7 @@ function tradeRead(form) {
   const rows = [...form.querySelectorAll('.trow')].filter(row => !blank(row)).map(row => ({
     label: row.querySelector('[data-label]').value.trim(),
     decided: row.querySelector('[data-decided]').checked,
-    cells: [...row.querySelectorAll('.tcell')].map(cell => {
+    cells: [...row.querySelectorAll('.tcell')].slice(0, names.length).map(cell => {
       if (cell.querySelector('[data-mode]').value === 'script') {
         const script = cell.querySelector('[data-script]').value;
         const symbol = cell.querySelector('[data-symbol]').value;
@@ -97,13 +98,14 @@ function tradeRead(form) {
 
 function tradeDialog(old) {
   const choices = JSON.parse(site.trade_choices());
-  const options = old?.options || ['', ''];
+  const options = old?.options || ['', '', ''];
   ask(old ? 'Edit this trade' : 'New trade',
     '<label>Title<input data-title autocomplete="off" placeholder="Fuel, injector, material…"></label>' +
     '<div class="topts"><label>Option 1<input data-option autocomplete="off" placeholder="IPA"></label>' +
-    '<label>Option 2<input data-option autocomplete="off" placeholder="Ethanol"></label></div>' +
+    '<label>Option 2<input data-option autocomplete="off" placeholder="Ethanol"></label>' +
+    '<label>Option 3 (optional)<input data-option autocomplete="off" placeholder="Methanol"></label></div>' +
     '<div class="topts"><label>Winner<select data-winner><option value="">Not decided yet</option>' +
-    '<option value="0"></option><option value="1"></option></select></label>' +
+    '<option value="0"></option><option value="1"></option><option value="2"></option></select></label>' +
     '<label>Why it won (optional)<input data-why autocomplete="off" ' +
     'placeholder="The key number, in words"></label></div>' +
     '<div data-rows></div>' +
@@ -129,7 +131,7 @@ function tradeDialog(old) {
     row.querySelectorAll('.tcell').forEach((cell, i) => tradeSetCell(cell, choices, data?.cells[i]));
   };
   form.querySelector('[data-title]').value = old?.title || '';
-  form.querySelectorAll('[data-option]').forEach((input, i) => { input.value = options[i]; });
+  form.querySelectorAll('[data-option]').forEach((input, i) => { input.value = options[i] || ''; });
   const pick = form.querySelector('[data-winner]');
   const nameWinner = () => [...form.querySelectorAll('[data-option]')].forEach((input, i) => {
     pick.options[i + 1].textContent = input.value.trim() || `Option ${i + 1}`;

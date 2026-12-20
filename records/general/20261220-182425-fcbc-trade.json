@@ -4,10 +4,11 @@
  "script": "",
  "date": "2026-12-20",
  "name": "Claude",
- "title": "Fuel with N2O: ethanol or methanol (preliminary)",
+ "title": "Fuel with N2O: ethanol, methanol or isopropanol (preliminary)",
  "options": [
   "Ethanol",
-  "Methanol"
+  "Methanol",
+  "Isopropanol"
  ],
  "rows": [
   {
@@ -21,6 +22,11 @@
     {
      "text": "TBD",
      "source": "Placeholder. The 35 um limit is a ceiling, not a target.",
+     "url": ""
+    },
+    {
+     "text": "TBD",
+     "source": "Placeholder.",
      "url": ""
     }
    ]
@@ -37,6 +43,11 @@
      "text": "TBD",
      "source": "Placeholder. Needs a rerun of the cell size fit for each fuel.",
      "url": ""
+    },
+    {
+     "text": "TBD",
+     "source": "Placeholder.",
+     "url": ""
     }
    ]
   },
@@ -52,12 +63,22 @@
      "text": "22.32 mN/m",
      "source": "Bandyopadhyay et al. 2010, pure alcohol at 298 K, seen only in a Consensus search summary. Paper not read.",
      "url": "https://doi.org/10.1524/zpch.2010.5417"
+    },
+    {
+     "text": "20.31 mN/m",
+     "source": "Bandyopadhyay et al. 2010, pure alcohol at 298 K, seen only in a Consensus search summary. Paper not read.",
+     "url": "https://doi.org/10.1524/zpch.2010.5417"
     }
    ]
   },
   {
    "label": "Dynamic viscosity (lower breaks up more easily)",
    "cells": [
+    {
+     "text": "TBD",
+     "source": "Placeholder. Needs a sourced value at 290 K.",
+     "url": ""
+    },
     {
      "text": "TBD",
      "source": "Placeholder. Needs a sourced value at 290 K.",
@@ -78,12 +99,18 @@
     },
     {
      "ref": "rde/rde_fuel_trade:M_met"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:M_ipa"
     }
    ]
   },
   {
    "label": "Molar mass of N2O (same for both)",
    "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:M_ox"
+    },
     {
      "ref": "rde/rde_fuel_trade:M_ox"
     },
@@ -100,6 +127,9 @@
     },
     {
      "ref": "rde/rde_fuel_trade:OF_met"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:OF_ipa"
     }
    ]
   },
@@ -111,6 +141,9 @@
     },
     {
      "ref": "rde/rde_fuel_trade:x_met"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:x_ipa"
     }
    ]
   },
@@ -122,6 +155,9 @@
     },
     {
      "ref": "rde/rde_fuel_trade:Isp_met"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:Isp_ipa"
     }
    ]
   },
@@ -133,6 +169,11 @@
     },
     {
      "ref": "rde/rde_fuel_trade:Isp_met_liq"
+    },
+    {
+     "text": "no CEA entry",
+     "source": "CEA has no liquid isopropanol.",
+     "url": ""
     }
    ]
   },
@@ -144,6 +185,9 @@
     },
     {
      "ref": "rde/rde_fuel_trade:Isp_met_cor"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:Isp_ipa_cor"
     }
    ]
   },
@@ -155,6 +199,9 @@
     },
     {
      "ref": "rde/rde_fuel_trade:D_CJ_met"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:D_CJ_ipa"
     }
    ]
   },
@@ -169,6 +216,11 @@
     {
      "text": "about 792",
      "source": "Typed from memory, not checked. Needs a source.",
+     "url": ""
+    },
+    {
+     "text": "785",
+     "source": "Typed into the CEARUN run of 14 Dec 2026 (785 kg/m^3). No document cited yet.",
      "url": ""
     }
    ]

@@ -41,15 +41,21 @@ if __name__ == "__main__":
     # Fuel heat of vaporization at 290 K = CEA gas energy minus CEA liquid energy, from
     # the CEA liquid runs of 20 Dec 2026 (ethanol 42.935, methanol 38.268 kJ/mol).
     # N2O: NIST saturation table, (384.48 - 214.05) kJ/kg at 293.03 K x 44.0128 g/mol.
+    # Isopropanol: CEA has no liquid entry, so its heat of vaporization at 290 K is the
+    # NIST fit of Majer and Svoboda 1985 (A 53.38, alpha -0.708, beta 0.6538, Tc 508.3 K):
+    # 46.006 kJ/mol. There is no CEA liquid run to check it against.
     CASES = (("ETHANOL", "C2H5OH", 6, 42.935e6, 1577.0, 1947.0),
-             ("METHANOL", "CH3OH", 3, 38.268e6, 1561.4, 1928.8))
+             ("METHANOL", "CH3OH", 3, 38.268e6, 1561.4, 1928.8),
+             ("ISOPROPANOL", "C3H8O,2propanol", 9, 46.006e6, None, None))
     DVAP_N2O = 7.50e6
     out = ["Cantera 3.2 equilibrium rocket, NASA gas thermo (nasa_gas.yaml), phi = 1.3,",
            "chamber 12 bar, reactants at 290 K, sonic throat, infinite-area chamber.", ""]
     for name, sp, n, dv, cs_cea, iv_cea in CASES:
         a = rocket(sp, n, 1.3, dvap_f=dv)
         b = rocket(sp, n, 1.3, dvap_f=dv, dvap_o=DVAP_N2O)
-        out += [f"{name} LIQUID FUEL, N2O GAS (check against CEA: c* {cs_cea}, Ivac {iv_cea})",
+        note = (f"check against CEA: c* {cs_cea}, Ivac {iv_cea}" if cs_cea
+                else "no CEA liquid run exists, so this is not checked")
+        out += [f"{name} LIQUID FUEL, N2O GAS ({note})",
                 f"{name} CHECK CSTAR, M/SEC {a['cstar']:.1f}",
                 f"{name} CHECK Ivac, M/SEC {a['Ivac']:.1f}",
                 f"{name} LIQUID FUEL, LIQUID N2O (N2O gas enthalpy minus 7.50 kJ/mol)",

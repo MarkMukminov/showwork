@@ -1,7 +1,7 @@
-"""Trades: two options that the team compared, side by side.
+"""Trades: two or three options that the team compared, side by side.
 
-A trade has a title, two options, and rows. Each row has a label and one cell
-for each option. A cell is one of two things:
+A trade has a title, two or three options, and rows. Each row has a label and
+one cell for each option. A cell is one of two things:
 1. A value that a script calculates. The page reads it live, so it never
    goes stale, and it shows where the value comes from.
 2. A value that a person typed, with an optional source (a name and a link).
@@ -69,14 +69,14 @@ def part(fields, load):
     if not title:
         raise ValueError("Give the trade a title.")
     options = [str(o or "").strip()[:60] for o in fields.get("options") or []]
-    if len(options) != 2 or not all(options):
-        raise ValueError("Name both options.")
-    if options[0].lower() == options[1].lower():
-        raise ValueError("The two options need different names.")
+    if len(options) not in (2, 3) or not all(options):
+        raise ValueError("Name both options, and the third one if you add it.")
+    if len({o.lower() for o in options}) != len(options):
+        raise ValueError("The options need different names.")
     rows = []
     for raw in fields.get("rows") or []:
         cells = [cell_from(c, load) for c in raw.get("cells") or []]
-        if len(cells) != 2:
+        if len(cells) != len(options):
             raise ValueError("Each row needs a cell for each option.")
         label = str(raw.get("label") or "").strip()[:80]
         if not label and not all("ref" in c for c in cells):
@@ -92,8 +92,8 @@ def part(fields, load):
     winner = fields.get("winner")
     winner = None if winner in (None, "", "none") else winner
     if winner is not None:
-        if str(winner) not in ("0", "1"):
-            raise ValueError("The winner must be one of the two options.")
+        if str(winner) not in [str(i) for i in range(len(options))]:
+            raise ValueError("The winner must be one of the options.")
         winner = int(winner)
     decided = [r for r in rows if r.get("decided")]
     if len(decided) > 1:
@@ -165,7 +165,6 @@ def label_of(row, sheets):
 
 
 def card(t, sheets, web):
-    a, b = t["options"]
     won = t.get("winner")
     body = ""
     for row in t["rows"]:
@@ -207,9 +206,9 @@ def card(t, sheets, web):
             f'<span class="cite">{" · ".join(f for f in facts if f)}</span>'
             f"{verdict}"
             '<table class="tradetab"><thead><tr><th></th>'
-            f'<th class="{"won" if won == 0 else ""}">{esc(a)}{" ✓" if won == 0 else ""}</th>'
-            f'<th class="{"won" if won == 1 else ""}">{esc(b)}{" ✓" if won == 1 else ""}</th>'
-            f"</tr></thead><tbody>{body}</tbody></table>"
+            + "".join(f'<th class="{"won" if won == i else ""}">{esc(o)}{" ✓" if won == i else ""}</th>'
+                      for i, o in enumerate(t["options"]))
+            + f"</tr></thead><tbody>{body}</tbody></table>"
             f"{buttons}</section>")
 
 

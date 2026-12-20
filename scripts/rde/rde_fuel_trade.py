@@ -1,4 +1,4 @@
-"""Preliminary fuel trade: ethanol or methanol, burned with N2O.
+"""Preliminary fuel trade: ethanol, methanol, or isopropanol, burned with N2O.
 
 Gas-side numbers only. Both fuels and the N2O are gases in the CEA runs, and we
 assume that the liquid case scales the same way. The droplet size, the cell
@@ -29,6 +29,9 @@ NIST_ETOH = Source(
 NIST_MEOH = Source(
     "NIST WebBook", "NIST Chemistry WebBook, Methanol.",
     url="https://webbook.nist.gov/cgi/cbook.cgi?ID=C67561")
+NIST_IPA = Source(
+    "NIST WebBook", "NIST Chemistry WebBook, Isopropyl Alcohol.",
+    url="https://webbook.nist.gov/cgi/cbook.cgi?ID=C67630")
 CODATA = Source(
     "NIST CODATA", "2022 CODATA value, standard acceleration of gravity.",
     url="https://physics.nist.gov/cgi-bin/cuu/Value?gn")
@@ -47,6 +50,17 @@ CEA_MEOH = Source(
     "'Pin = 174.0 PSIA' in the file.",
     file="sources/cea_rocket_methanol_gas_2026-12-20.out")
 
+CEA_IPA = Source(
+    "NASA CEARUN, rocket run, isopropanol",
+    "NASA Glenn CEA2, rocket run of 20 Dec 2026. 2-propanol and N2O at 290 K, "
+    "both as gases, equilibrium. Values are from the first 'Pin = 174.0 PSIA' "
+    "block: 12 bar, phi = 1.3.",
+    file="sources/cea_rocket_ipa_gas_2026-12-20.out")
+DET_IPA = Source(
+    "NASA CEARUN, detonation run, isopropanol",
+    "NASA Glenn CEA2, Chapman-Jouguet detonation run of 20 Dec 2026. "
+    "2-propanol and N2O as gases, unburned gas at 290 K and 12 bar, phi = 1.3.",
+    file="sources/cea_detonation_ipa_gas_2026-12-20.out")
 LIQ_ETOH = Source(
     "NASA CEARUN, rocket run, liquid ethanol",
     "NASA Glenn CEA2, rocket run of 20 Dec 2026. Liquid ethanol C2H5OH(L) at "
@@ -120,6 +134,12 @@ M_eth = sheet.input("M_eth", 46.0684, "g/mol", "Molar mass of ethanol",
 M_met = sheet.input("M_met", 32.0419, "g/mol", "Molar mass of methanol",
                     why="Molecular property.", source=NIST_MEOH,
                     quote="Molecular weight: 32.0419")
+M_ipa = sheet.input("M_ipa", 60.0950, "g/mol", "Molar mass of isopropanol",
+                    why="Molecular property.", source=NIST_IPA,
+                    quote="Molecular weight: 60.0950")
+n_ipa = sheet.input("n_ipa", 9, "-", "Moles of N2O for 1 mole of isopropanol at phi = 1",
+                    why="Atom balance: C3H8O + 9 N2O gives 9 N2 + 3 CO2 + 4 H2O.",
+                    trivial=True)
 n_eth = sheet.input("n_eth", 6, "-", "Moles of N2O for 1 mole of ethanol at phi = 1",
                     why="Atom balance: C2H6O + 6 N2O gives 6 N2 + 2 CO2 + 3 H2O.",
                     trivial=True)
@@ -183,6 +203,27 @@ sheet.check(ck_met, "Our run matches CEA, liquid methanol", 1561.4, within=0.002
             if_not="Our Cantera run no longer matches CEA, so the liquid N2O "
                    "rows cannot be trusted.")
 
+cs_ipa = sheet.input("cstar_ipa", 1593.0, "m/s", "Isopropanol c*",
+                     why="CEA, 12 bar, phi = 1.3, gas basis.",
+                     source=CEA_IPA, quote="CSTAR, M/SEC               1593.0")
+iv_ipa = sheet.input("Ivac_ipa", 1966.1, "m/s", "Isopropanol Ivac",
+                     why="CEA, 12 bar, phi = 1.3, gas basis.",
+                     source=CEA_IPA, quote="Ivac, M/SEC                1966.1")
+csc_ipa = sheet.input("cstar_ipa_cor", 1568.3, "m/s", "Isopropanol c*, liquid fuel and N2O",
+                      why="Our Cantera run. CEA has no liquid isopropanol, so this "
+                          "one is NOT checked against CEA. The fuel heat of "
+                          "vaporization (46.0 kJ/mol) is from the NIST fit.",
+                      source=RUN, quote="ISOPROPANOL CORRECTED CSTAR, M/SEC 1568.3")
+ivc_ipa = sheet.input("Ivac_ipa_cor", 1936.7, "m/s", "Isopropanol Ivac, liquid fuel and N2O",
+                      why="Our Cantera run. CEA has no liquid isopropanol, so this "
+                          "one is NOT checked against CEA.",
+                      source=RUN, quote="ISOPROPANOL CORRECTED Ivac, M/SEC 1936.7")
+D_ipa = sheet.input("D_CJ_ipa", 2299.4, "m/s", "Isopropanol ideal detonation speed",
+                    why="CEA, unburned gas at 290 K and 12 bar, phi = 1.3. The "
+                        "fourth value of the row, 12.0 bar.",
+                    source=DET_IPA,
+                    quote="DET VEL,M/SEC     2295.2   2296.7   2298.0   2299.4")
+
 D_eth = sheet.input("D_CJ_eth", 2292.6, "m/s", "Ethanol ideal detonation speed",
                     why="CEA, unburned gas at 290 K and 12 bar, phi = 1.3. The "
                         "fourth value of the row, 12.0 bar.",
@@ -209,6 +250,14 @@ OF_met = sheet.step(OF_MASS, "OF_met", "-", "Methanol O/F mass ratio",
 sheet.check(OF_met, "Same ratio as the CEA run, methanol", 3.16985, within=0.001,
             unit="-", source=CEA_MEOH, quote="O/F=    3.16985",
             if_not="The hand ratio and CEA use different mixtures.")
+OF_ipa = sheet.step(OF_MASS, "OF_ipa", "-", "Isopropanol O/F mass ratio",
+                    why="N2O mass for each kg of isopropanol.", key=True,
+                    n_ox=n_ipa, M_ox=M_ox, phi=phi, M_fuel=M_ipa)
+sheet.check(OF_ipa, "Same ratio as the CEA run, isopropanol", 5.07037, within=0.001,
+            unit="-", source=CEA_IPA, quote="O/F=    5.07037",
+            if_not="The hand ratio and CEA use different mixtures.")
+x_ipa = sheet.step(FUEL_SHARE, "x_ipa", "-", "Isopropanol share of the mass",
+                   why="A smaller share means a smaller fuel tank.", OF=OF_ipa)
 x_eth = sheet.step(FUEL_SHARE, "x_eth", "-", "Ethanol share of the mass",
                    why="A smaller share means a smaller fuel tank.", OF=OF_eth)
 x_met = sheet.step(FUEL_SHARE, "x_met", "-", "Methanol share of the mass",
@@ -236,5 +285,13 @@ Isp_met_c = sheet.step(ISP_EXIT, "Isp_met_cor", "s", "Methanol Isp, liquid fuel 
                        why="Our run, checked against CEA where CEA can run.",
                        key=True, Ivac=ivc_met, p_a=p_a, cstar=csc_met, P1=P1, g0=g0)
 
-sheet.results(OF_eth, OF_met, Isp_eth, Isp_met, Isp_eth_l, Isp_met_l, Isp_eth_c, Isp_met_c, D_eth, D_met)
+Isp_ipa = sheet.step(ISP_EXIT, "Isp_ipa", "s", "Isopropanol Isp",
+                     why="Ideal Isp at sea level with a sonic exit.", key=True,
+                     Ivac=iv_ipa, p_a=p_a, cstar=cs_ipa, P1=P1, g0=g0)
+Isp_ipa_c = sheet.step(ISP_EXIT, "Isp_ipa_cor", "s", "Isopropanol Isp, liquid fuel and N2O",
+                       why="Our run, not checked against CEA (no liquid isopropanol).",
+                       key=True, Ivac=ivc_ipa, p_a=p_a, cstar=csc_ipa, P1=P1, g0=g0)
+
+sheet.results(OF_eth, OF_met, Isp_eth, Isp_met, Isp_eth_l, Isp_met_l, Isp_eth_c, Isp_met_c, D_eth, D_met,
+              OF_ipa, Isp_ipa, Isp_ipa_c, D_ipa)
 sheet.show()
