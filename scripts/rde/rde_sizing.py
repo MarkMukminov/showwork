@@ -46,13 +46,14 @@ PEGASUS = Source(
     "ARIS PEGASUS report",
     "ARIS PEGASUS Final Report, Combustion Chamber Documentation. It cites "
     "Bykovskii, Zhdan, Vedernikov, Continuous spin detonations, J. Propulsion "
-    "and Power 22(6), 2006. We did not read that paper.",
+    "and Power 22(6), 2006. The team read that paper on 2026-12-19.",
     file="sources/pegasus_report.pdf")
 EBNOTHER = Source(
     "Ebnöther CFD thesis",
     "T. Ebnöther. CFD Analysis of an RDE Combustion Process. MSE project "
     "thesis 2, HS25/26, section 3, page 9 of 55. It takes the rules for gases "
-    "from Bykovskii et al., which it cites as [10]. We did not read that paper.",
+    "from Bykovskii et al., which it cites as [10]. The team read that paper on "
+    "2026-12-19. Its gap rule, Eq. 9, is the minimum gap = 0.2 h.",
     file="sources/ebnoether_thesis.pdf")
 
 # ================================================================ rules

@@ -253,7 +253,11 @@ sheet.check(
     if_not="The two papers disagree. The second paper gives a fill height and "
            "a gap that are 0.7 times as large. The first paper also uses a "
            "length equal to 0.7 × cell size, so the two papers can mean "
-           "different lengths by λ. Read Bykovskii 2006 to decide.")
+           "different lengths by λ. Bykovskii 2006 gives h = (12 ± 5) a, with "
+           "a the cell width. His λ is the reaction length, and λ = 0.7 a. "
+           "The second paper gives 8.4, which is 0.7 × 12. It may use the "
+           "0.7 twice. Its 28 for the diameter is correct in cell widths. "
+           "This is not proven.")
 sheet.check(
     d_c, "Diameter vs. a second paper", expect=LU_DIAMETER,
     within=0.15, level="warn", lam=lam,
