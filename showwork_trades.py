@@ -152,10 +152,17 @@ def card(t, sheets, web):
         for row in t["rows"])
     data = esc(json.dumps({"key": t["key"], "title": t["title"],
                            "options": t["options"], "rows": t["rows"]}))
+    # A person owns every trade. A program cannot be held accountable.
     who = t["made"].get("name", "")
     edited = t.get("name", "")
-    facts = [f"made by {avatar.who(who)}" if who else "", t.get("date", "")]
-    if edited and edited != who:
+    if avatar.is_ai(edited):
+        edited = ""
+    owner = edited if avatar.is_ai(who) else who
+    made = (f"made by {avatar.who(owner)}" if owner else
+            'made by <b class="nobody" title="An AI wrote this. A person '
+            'must edit it and sign it.">no person yet</b>')
+    facts = [made, t.get("date", "")]
+    if edited and edited != owner:
         facts[1] = f"edited by {avatar.who(edited)} on {esc(t.get('date', ''))}"
     buttons = ""
     if web:

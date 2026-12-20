@@ -1377,6 +1377,9 @@ def new_record(kind, script_id, fields, trial="{}"):
         return text
 
     name = str(fields.get("name") or "").strip()
+    if avatar.is_ai(name):
+        raise ValueError("A person must sign this. Type your own name, "
+                         "not the name of an AI.")
     now = datetime.now(timezone.utc)
     record_id = now.strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(2)
     record = {"type": kind, "id": record_id, "script": script_id,

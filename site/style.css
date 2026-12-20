@@ -180,7 +180,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 td{padding:6px 12px 6px 0;border-bottom:1px solid #f0f0f0}
 .uses tr:hover{background:#f4f8ff}
 .n{white-space:nowrap;font-variant-numeric:tabular-nums}
-.from{text-align:right;color:#1a5fb4;white-space:nowrap}
+.from{text-align:right;color:#1a5fb4;white-space:normal;width:42%;
+  overflow-wrap:anywhere}
+.uses td:nth-child(3){min-width:11em}
+.nobody{color:#8a5a00;background:#fff8e9;border-radius:6px;padding:1px 7px}
 blockquote{margin:8px 0;padding:2px 0 2px 13px;border-left:3px solid #d8d8d8}
 .missing{color:#8a5a00;font-size:14px}
 .note{background:#fff8e9;border-radius:8px;padding:8px 12px;font-size:14px}

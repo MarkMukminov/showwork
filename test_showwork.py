@@ -705,6 +705,30 @@ class Trades(Folder):
         self.assertIn(f"#/s/{CHAMBER}?go=", page)
         self.assertIn(CHAMBER, showwork_site.trade_choices())
 
+    def test_a_program_cannot_sign_and_a_person_owns_the_trade(self):
+        import showwork_avatar
+        for name in ("Claude", "claude code", "Anthropic AI", "GPT-5"):
+            self.assertTrue(showwork_avatar.is_ai(name), name)
+        for name in ("Ana", "Mark", "Claudia", "Aiden", ""):
+            self.assertFalse(showwork_avatar.is_ai(name), name)
+        with self.assertRaises(ValueError):
+            showwork_site.new_record("trade", "", json.dumps(
+                {**self.FIELDS, "name": "Claude"}))
+        # A record that an AI wrote before still shows, with no AI name on it.
+        first = self.save("trade", self.FIELDS, script="")
+        path = next(self.root.glob(f"records/**/{first['id']}*.json"))
+        data = json.loads(path.read_text()); data["name"] = "Claude"
+        path.write_text(json.dumps(data))
+        page = showwork_site.trades()
+        self.assertIn("no person yet", page)
+        self.assertNotIn("Claude", page)
+        self.save("trade", {**self.FIELDS, "title": "Fuel two", "trade": first["id"],
+                            "name": "Mark"}, script="")
+        page = showwork_site.trades()
+        self.assertIn("made by", page)
+        self.assertNotIn("no person yet", page)
+        self.assertNotIn("Claude", page)
+
     def test_edit_and_remove_a_trade(self):
         first = self.save("trade", self.FIELDS, script="")
         self.save("trade", {**self.FIELDS, "title": "Fuel two", "trade": first["id"]},

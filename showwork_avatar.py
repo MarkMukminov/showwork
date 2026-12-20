@@ -20,6 +20,20 @@ def _key(name):
     return str(name or "").strip().lower()
 
 
+NOT_PEOPLE = {"claude", "anthropic", "assistant", "ai", "bot", "llm", "gpt",
+              "chatgpt", "gemini", "copilot", "codex", "cursor"}
+
+
+def is_ai(name):
+    """True if the name is a program, not a person.
+
+    A person must sign every record, because a team can hold a person
+    accountable and cannot hold a program accountable.
+    """
+    words = "".join(c if c.isalnum() else " " for c in _key(name)).split()
+    return any(w in NOT_PEOPLE for w in words)
+
+
 def title(character):
     return CHARACTERS[character][0]
 
