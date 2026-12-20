@@ -61,6 +61,15 @@ LIQ_MEOH = Source(
     "Values are from the first 'Pin = 174.0 PSIA' block: 12 bar, phi = 1.3. The "
     "N2O is still a gas, so its heat of vaporization is not taken off.",
     file="sources/cea_rocket_methanol_liquid_2026-12-20.out")
+RUN = Source(
+    "Our Cantera rocket run",
+    "Cantera 3.2 equilibrium rocket with NASA gas thermo, run of 20 Dec 2026 "
+    "(scripts/rde/_rocket_run.py), at 12 bar, phi = 1.3, reactants at 290 K. The "
+    "liquid fuel enthalpy is the CEA liquid-run value. For liquid N2O the "
+    "heat of vaporization of 7.50 kJ/mol is taken off the gas enthalpy, "
+    "because CEARUN does not accept a liquid N2O. Not CEA itself: the same code "
+    "with a gas N2O reproduces the CEA liquid-fuel runs to within 0.03%.",
+    file="sources/cantera_rocket_liquid_2026-12-20.out")
 DET_ETOH = Source(
     "NASA CEARUN, detonation run, ethanol",
     "NASA Glenn CEA2, Chapman-Jouguet detonation run of 20 Dec 2026. Ethanol "
@@ -146,6 +155,34 @@ ivl_met = sheet.input("Ivac_met_liq", 1928.8, "m/s", "Methanol Ivac, liquid fuel
                       why="CEA, 12 bar, phi = 1.3, fuel as a liquid, N2O as a gas.",
                       source=LIQ_MEOH, quote="Ivac, M/SEC                1928.8")
 
+# Our Cantera run with the N2O heat of vaporization, and its check against CEA.
+ck_eth = sheet.input("cstar_eth_chk", 1576.6, "m/s", "Ethanol c*, our run, N2O as gas",
+                     why="Our Cantera run in the CEA liquid-ethanol case, to check it.",
+                     source=RUN, quote="ETHANOL CHECK CSTAR, M/SEC 1576.6")
+ck_met = sheet.input("cstar_met_chk", 1561.1, "m/s", "Methanol c*, our run, N2O as gas",
+                     why="Our Cantera run in the CEA liquid-methanol case, to check it.",
+                     source=RUN, quote="METHANOL CHECK CSTAR, M/SEC 1561.1")
+csc_eth = sheet.input("cstar_eth_cor", 1563.5, "m/s", "Ethanol c*, liquid fuel and N2O",
+                      why="Our Cantera run, N2O heat of vaporization taken off.",
+                      source=RUN, quote="ETHANOL CORRECTED CSTAR, M/SEC 1563.5")
+ivc_eth = sheet.input("Ivac_eth_cor", 1931.0, "m/s", "Ethanol Ivac, liquid fuel and N2O",
+                      why="Our Cantera run, N2O heat of vaporization taken off.",
+                      source=RUN, quote="ETHANOL CORRECTED Ivac, M/SEC 1931.0")
+csc_met = sheet.input("cstar_met_cor", 1547.8, "m/s", "Methanol c*, liquid fuel and N2O",
+                      why="Our Cantera run, N2O heat of vaporization taken off.",
+                      source=RUN, quote="METHANOL CORRECTED CSTAR, M/SEC 1547.8")
+ivc_met = sheet.input("Ivac_met_cor", 1912.8, "m/s", "Methanol Ivac, liquid fuel and N2O",
+                      why="Our Cantera run, N2O heat of vaporization taken off.",
+                      source=RUN, quote="METHANOL CORRECTED Ivac, M/SEC 1912.8")
+sheet.check(ck_eth, "Our run matches CEA, liquid ethanol", 1577.0, within=0.002,
+            unit="m/s", source=LIQ_ETOH, quote="CSTAR, M/SEC               1577.0",
+            if_not="Our Cantera run no longer matches CEA, so the liquid N2O "
+                   "rows cannot be trusted.")
+sheet.check(ck_met, "Our run matches CEA, liquid methanol", 1561.4, within=0.002,
+            unit="m/s", source=LIQ_MEOH, quote="CSTAR, M/SEC               1561.4",
+            if_not="Our Cantera run no longer matches CEA, so the liquid N2O "
+                   "rows cannot be trusted.")
+
 D_eth = sheet.input("D_CJ_eth", 2292.6, "m/s", "Ethanol ideal detonation speed",
                     why="CEA, unburned gas at 290 K and 12 bar, phi = 1.3. The "
                         "fourth value of the row, 12.0 bar.",
@@ -192,5 +229,12 @@ Isp_met_l = sheet.step(ISP_EXIT, "Isp_met_liq", "s", "Methanol Isp, liquid fuel"
                        why="Ideal Isp with the fuel as a liquid.", key=True,
                        Ivac=ivl_met, p_a=p_a, cstar=csl_met, P1=P1, g0=g0)
 
-sheet.results(OF_eth, OF_met, Isp_eth, Isp_met, Isp_eth_l, Isp_met_l, D_eth, D_met)
+Isp_eth_c = sheet.step(ISP_EXIT, "Isp_eth_cor", "s", "Ethanol Isp, liquid fuel and N2O",
+                       why="Our run, checked against CEA where CEA can run.",
+                       key=True, Ivac=ivc_eth, p_a=p_a, cstar=csc_eth, P1=P1, g0=g0)
+Isp_met_c = sheet.step(ISP_EXIT, "Isp_met_cor", "s", "Methanol Isp, liquid fuel and N2O",
+                       why="Our run, checked against CEA where CEA can run.",
+                       key=True, Ivac=ivc_met, p_a=p_a, cstar=csc_met, P1=P1, g0=g0)
+
+sheet.results(OF_eth, OF_met, Isp_eth, Isp_met, Isp_eth_l, Isp_met_l, Isp_eth_c, Isp_met_c, D_eth, D_met)
 sheet.show()

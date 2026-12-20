@@ -106,5 +106,8 @@
  },
  "cea_rocket_methanol_liquid_2026-12-20.out": {
   "title": "NASA CEA run, rocket, liquid methanol and gas N2O (20 Dec 2026)"
+ },
+ "cantera_rocket_liquid_2026-12-20.out": {
+  "title": "Cantera rocket run, liquid fuel and liquid N2O (ours, 20 Dec 2026)"
  }
 }
