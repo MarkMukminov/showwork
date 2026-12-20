@@ -39,9 +39,11 @@ TEAM = Source(
 
 CEA_ROCKET = Source(
     "NASA CEARUN, rocket run",
-    "NASA Glenn CEA2, rocket run of 14 Dec 2026. 2-propanol at 293 K and N2O, "
-    "phi = 1.3, chamber 12 bar, equilibrium.",
-    file="sources/cea_rocket_2026-12-14.out")
+    "NASA Glenn CEA2, rocket run of 20 Dec 2026. 2-propanol and N2O at 290 K, "
+    "both as gases, phi = 1.3, chamber 12 bar, equilibrium. Values are from the "
+    "first 'Pin = 174.0 PSIA' block of the file. This replaces the run of 14 Dec "
+    "2026, where CEARUN gave N2O an enthalpy of 0 by mistake.",
+    file="sources/cea_rocket_ipa_gas_2026-12-20.out")
 PEGASUS = Source(
     "ARIS PEGASUS report",
     "ARIS PEGASUS Final Report, Combustion Chamber Documentation. It cites "
@@ -188,12 +190,13 @@ stiff = sheet.input("stiff", 0.20, "-", "Injector stiffness",
                         "confirmed first, with a fast pressure sensor or a "
                         "photodiode. Hot gas can also flow back into the holes.")
 
-cstar = sheet.input("cstar", 1411.5, "m/s", "Characteristic velocity",
-                    why="CEA value at phi = 1.3 and 12 bar.",
-                    source=CEA_ROCKET, quote="CSTAR, M/SEC               1411.5")
-Ivac = sheet.input("Ivac", 1754.4, "m/s", "Vacuum impulse per mass, sonic exit",
+cstar = sheet.input("cstar", 1593.0, "m/s", "Characteristic velocity",
+                    why="CEA value at phi = 1.3 and 12 bar, gas basis (liquid heat of "
+                        "vaporization not taken off).",
+                    source=CEA_ROCKET, quote="CSTAR, M/SEC               1593.0")
+Ivac = sheet.input("Ivac", 1966.1, "m/s", "Vacuum impulse per mass, sonic exit",
                    why="CEA value at an area ratio of 1.",
-                   source=CEA_ROCKET, quote="Ivac, M/SEC                1754.4")
+                   source=CEA_ROCKET, quote="Ivac, M/SEC                1966.1")
 p_a = sheet.input("p_a", 1.01325, "bar", "Air pressure at the test stand",
                   why="One standard atmosphere. The site can differ.")
 

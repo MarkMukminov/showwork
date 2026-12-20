@@ -17,9 +17,10 @@ sheet = Sheet(
 
 CEA_ROCKET = Source(
     "NASA CEARUN, rocket run",
-    "NASA Glenn CEA2, rocket run of 14 Dec 2026. 2-propanol at 293 K and N2O, "
-    "phi = 1.3, chamber 12 bar, equilibrium.",
-    file="sources/cea_rocket_2026-12-14.out")
+    "NASA Glenn CEA2, rocket run of 20 Dec 2026. 2-propanol and N2O at 290 K, "
+    "both as gases, phi = 1.3, chamber 12 bar, equilibrium. Values are from the "
+    "first 'Pin = 174.0 PSIA' block of the file.",
+    file="sources/cea_rocket_ipa_gas_2026-12-20.out")
 TEAM = Source(
     "Team derivation",
     "Separation of the wave equation in an annulus, with rigid walls, a rigid "
@@ -98,9 +99,9 @@ SEPARATION = [Equation(
 # ================================================================ inputs
 
 a_s = sheet.input(
-    "a_s", 1001.7, "m/s", "Speed of sound of the burned gas",
+    "a_s", 1086.7, "m/s", "Speed of sound of the burned gas",
     why="CEA value in the chamber. The real gas is not the same everywhere.",
-    source=CEA_ROCKET, quote="SON VEL,M/SEC     1001.7", bounds=(900, 1100))
+    source=CEA_ROCKET, quote="SON VEL,M/SEC     1086.7", bounds=(900, 1100))
 margin = sheet.input(
     "margin", 0.10, "-", "How close counts as resonance",
     why="Team decision 2026-12-16: 10% on the m = 1 and m = 2 modes. Keep it "
