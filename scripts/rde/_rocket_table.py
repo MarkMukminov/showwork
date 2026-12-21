@@ -73,7 +73,7 @@ out += [f"Pin = {P_DESIGN:.2f} BAR (design chamber pressure), phi = 1.3, equilib
         f"     {r['ho'] / 1e3 - DV_N2O / 1e3:>10.0f}      290.000", "",
         f"O/F= {r['OF']:.5f}  PERCENT FUEL= {100 / (1 + r['OF']):.4f}  EQUIVALENCE RATIO= 1.3000", "",
         f"T, K                {r['Tc']:>12.1f}",
-        f"MW, MOL WT          {r['M']:>12.3f}",
+        f"MW, MOL WT          {r['Mc']:>12.3f}      (burned gas in the chamber)",
         f"SON VEL,M/SEC       {r['a']:>12.1f}      (chamber, equilibrium)",
         f"CSTAR, M/SEC               {r['cstar']:.1f}",
         f"Ivac, M/SEC                {r['Ivac']:.1f}",

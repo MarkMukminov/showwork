@@ -13,7 +13,7 @@ Pin = 7.45 BAR (design chamber pressure), phi = 1.3, equilibrium
 O/F= 5.07031  PERCENT FUEL= 16.4736  EQUIVALENCE RATIO= 1.3000
 
 T, K                      3028.3
-MW, MOL WT                46.043
+MW, MOL WT                25.354      (burned gas in the chamber)
 SON VEL,M/SEC             1065.5      (chamber, equilibrium)
 CSTAR, M/SEC               1563.0
 Ivac, M/SEC                1929.1
