@@ -377,6 +377,16 @@ D_MAX = Equation(
              "We_c does not change with drop size here: its dependence on Oh "
              "and on the liquid to gas density ratio is not modelled",
              "Breakup has time to finish before the wave"])
+OHNESORGE = Equation(
+    "Oh = mu / sqrt(rho_l * sigma * d)", "Ohnesorge number of a drop", TEAM,
+    assumes=["The liquid properties are those of the fuel at 290 K"])
+WE_OH = Equation(
+    "We_corr = We_c * (1 + 2 * Oh**2 / 3)",
+    "Critical Weber number that grows with Oh", TEAM,
+    assumes=["SUSPECTED, NOT CONFIRMED: this form comes from a search summary "
+             "of Kulkarni and Sojka 2014. We have not read the paper",
+             "Oh is taken at the first-pass d_max, without the correction",
+             "It leaves out the effect of the density ratio"])
 P_PART = Equation("P_part = P_real / P1", "Real over target pressure", TEAM)
 FILL_PART = Equation("part = h_fill / h_min", "Part of the fill rule met", TEAM)
 THRUST_OK = Rule("ok_thrust", ["F_real", "F"], choose_thrust, "-",
@@ -666,8 +676,23 @@ d_max = sheet.step(D_MAX, "d_max", "um", "Largest intact drop, worst case",
                    why="High critical We, and only the N2O vapor as the gas. "
                        "Both choices make the drop larger.", key=True,
                    We_c=We_hi, sigma=sigma, rho_g=rho_vc, v_rel=v_rel)
+mu_fuel = sheet.input(
+    "mu_fuel", 0.00262, "Pa*s", "Viscosity of isopropanol at 290 K",
+    why="From a fit that we have only seen in a search summary: 4.0652 mPa.s "
+        "times exp(-0.026 x 16.85) at 16.85 °C. It is not a measured value and "
+        "the fit overstates ethanol, so treat it as rough.")
+Oh_d = sheet.step(OHNESORGE, "Oh_d", "-", "Ohnesorge number at the first-pass drop",
+                  why="Above about 0.1, viscosity starts to raise the critical "
+                      "Weber number.", mu=mu_fuel, rho_l=rho_fuel, sigma=sigma, d=d_max)
+We_corr = sheet.step(WE_OH, "We_corr", "-", "Critical Weber number with the Oh correction",
+                     why="SUSPECTED. It raises the high end by a few percent for IPA.",
+                     We_c=We_hi, Oh=Oh_d)
+d_max_corr = sheet.step(D_MAX, "d_max_corr", "um", "Largest intact drop, with the Oh correction",
+                        why="The worst case, with the higher critical Weber number.",
+                        key=True, We_c=We_corr, sigma=sigma, rho_g=rho_vc, v_rel=v_rel)
 ok_drop = sheet.step(DROP_OK, "ok_drop", "-", "Flow breaks the drops below the limit",
-                     why="A hard rule, on the worst case.", d_max=d_max, d_drop=d_drop)
+                     why="A hard rule, on the worst case with the Oh correction.",
+                     d_max=d_max_corr, d_drop=d_drop)
 sheet.check(ok_drop, "Flow breaks the drops below the limit", 1, within=0, unit="-",
             if_not="The N2O flow is too slow or too thin to break the IPA below "
                    "the drop limit. The injector needs a finer first break or "
