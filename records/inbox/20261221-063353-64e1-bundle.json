@@ -1,0 +1,442 @@
+{
+ "type": "bundle",
+ "records": [
+  {
+   "type": "trade",
+   "id": "20261221-063258-3de9",
+   "script": "",
+   "date": "2026-12-20",
+   "name": "Mark",
+   "title": "Thrust: 1.0 kN as is, or 1.7 kN with more cells in the fill height",
+   "options": [
+    "Current, 1.0 kN",
+    "Higher thrust, 1.7 kN"
+   ],
+   "rows": [
+    {
+     "label": "Thrust target",
+     "cells": [
+      {
+       "text": "1.0 kN",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "1.7 kN",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Chamber pressure",
+     "cells": [
+      {
+       "text": "7.45 bar",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "12.91 bar",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Total mass flow (limit 1 kg/s)",
+     "cells": [
+      {
+       "text": "0.574 kg/s",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "0.928 kg/s",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Annulus gap",
+     "cells": [
+      {
+       "text": "3.4 mm",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "3.2 mm",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Fill height of fresh mixture",
+     "cells": [
+      {
+       "text": "1.734 mm",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "1.546 mm",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Cells the fill height holds, at the page's cell size (0.3515 mm; 7 needed)",
+     "cells": [
+      {
+       "text": "4.93 cells",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "4.40 cells",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm. Worse: the denser mi",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Cells the fill height holds, if the cell shrinks as 1/P (assumed)",
+     "cells": [
+      {
+       "text": "4.93 cells",
+       "source": "Same as above.",
+       "url": ""
+      },
+      {
+       "text": "7.62 cells",
+       "source": "MY ASSUMPTION, not a result: cell 0.3515 mm * 7.45/12.91 = 0.203 mm. Rerun rde_cell_size at 12.9 bar to confirm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Number of hole pairs",
+     "cells": [
+      {
+       "text": "103",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "82",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "IPA drill",
+     "cells": [
+      {
+       "text": "#78 (16 thou)",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "#76 (20 thou)",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "N2O drill",
+     "cells": [
+      {
+       "text": "#51 (67 thou)",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "#50 (70 thou)",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "N2O feed temperature (O-ring limit 247.15 K)",
+     "cells": [
+      {
+       "text": "231.8 K",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "248.3 K",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Ideal Isp, sea level",
+     "cells": [
+      {
+       "text": "178.4 s",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "187.7 s",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm. Higher because the n",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Largest intact drop, worst case (limit 35 um)",
+     "cells": [
+      {
+       "text": "3.56 um",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "2.78 um",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Checks that fail",
+     "cells": [
+      {
+       "text": "IPA drill 16 < 20 thou; EDM 22.62 > 20; fill height",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "Fill height only (1.546 < 2.46 mm)",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    }
+   ],
+   "at": "023000",
+   "trade": "20261221-190412-5c1e"
+  },
+  {
+   "type": "trade",
+   "id": "20261221-063346-0df4",
+   "script": "",
+   "date": "2026-12-20",
+   "name": "Mark",
+   "title": "Thrust: 1.0 kN as is, or 1.7 kN with more cells in the fill height",
+   "options": [
+    "Current, 1.0 kN",
+    "Higher thrust, 1.7 kN"
+   ],
+   "rows": [
+    {
+     "label": "Thrust target",
+     "cells": [
+      {
+       "text": "1.0 kN",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "1.7 kN",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Chamber pressure (the tube sets it)",
+     "cells": [
+      {
+       "text": "7.45 bar",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "12.91 bar",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Total mass flow (limit 1 kg/s)",
+     "cells": [
+      {
+       "text": "0.574 kg/s",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "0.928 kg/s",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Annulus gap",
+     "cells": [
+      {
+       "text": "3.4 mm",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "3.2 mm",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Fill height of fresh mixture",
+     "cells": [
+      {
+       "text": "1.734 mm",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "1.546 mm",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Cells the fill height holds, if the cell shrinks as 1/P (assumed)",
+     "cells": [
+      {
+       "text": "4.93 cells",
+       "source": "Same as above.",
+       "url": ""
+      },
+      {
+       "text": "7.62 cells",
+       "source": "MY ASSUMPTION, not a result: cell 0.3515 mm * 7.45/12.91 = 0.203 mm. Rerun rde_cell_size at 12.9 bar to confirm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Number of hole pairs",
+     "cells": [
+      {
+       "text": "103",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "82",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "IPA drill",
+     "cells": [
+      {
+       "text": "#78 (16 thou)",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "#76 (20 thou)",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "N2O drill",
+     "cells": [
+      {
+       "text": "#51 (67 thou)",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "#50 (70 thou)",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "N2O feed temperature (O-ring limit 247.15 K)",
+     "cells": [
+      {
+       "text": "231.8 K",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "248.3 K",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Ideal Isp, sea level",
+     "cells": [
+      {
+       "text": "178.4 s",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "187.7 s",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm. Higher because the n",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Largest intact drop, worst case (limit 35 um)",
+     "cells": [
+      {
+       "text": "3.56 um",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "2.78 um",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Checks that fail",
+     "cells": [
+      {
+       "text": "IPA drill 16 < 20 thou; EDM 22.62 > 20; fill height",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "Fill height only (1.546 < 2.46 mm)",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, throat margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; chamber length 90 mm.",
+       "url": ""
+      }
+     ]
+    }
+   ],
+   "at": "588000",
+   "trade": "20261221-190412-5c1e"
+  }
+ ]
+}
