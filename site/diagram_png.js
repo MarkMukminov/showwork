@@ -1,7 +1,9 @@
 // Save the whole diagram as one PNG file.
 // The picture is drawn again on a canvas, so it does not depend on the zoom or on
-// which part of the diagram is on the screen. It is as sharp as a canvas can be:
-// at most 4 pixels for each CSS pixel, with a cap on the size of the picture.
+// which part of the diagram is on the screen. The scripts stand in one column, so
+// the picture is narrow and the text stays large when a viewer fits it to the
+// screen. It is as sharp as a canvas can be: at most 4 pixels for each CSS pixel,
+// with a cap on the size of the picture.
 
 const PNG_MARGIN = 32;
 const PNG_MAX_SIDE = 16000;       // pixels, the limit of most browsers
@@ -187,15 +189,24 @@ function pngLegend(ctx, keys, width, draw) {
   return y + row / 2 - PNG_MARGIN + 8;
 }
 
-// The diagram on a canvas. Resolves with the canvas.
-function drawDiagramCanvas() {
+// The diagram on a canvas, with the scripts one above the other. The width is
+// the width of the widest script, so the text stays large when a viewer fits
+// the picture to the width of the screen. Returns the canvas.
+function drawDiagramCanvas(only) {
   const world = document.querySelector('.dworld');
   if (!world) throw new Error('The diagram is not on the page.');
   const keys = document.querySelector('.dkeys');
-  const wide = world.offsetWidth + 2 * PNG_MARGIN;
+  const bands = [...world.querySelectorAll('.band')].filter(band => !only || only.includes(band)).map(band => {
+    const [ox, oy] = pngAt(world, band);
+    return { band, ox, oy, w: band.offsetWidth, h: band.offsetHeight };
+  });
+  const gap = 44;
+  const wide = Math.max(...bands.map(b => b.w)) + 2 * PNG_MARGIN;
   const scratch = document.createElement('canvas').getContext('2d');
   const legend = pngLegend(scratch, keys, wide, false);
-  const tall = world.offsetHeight + 2 * PNG_MARGIN + legend;
+  let y = PNG_MARGIN + legend;
+  for (const b of bands) { b.nx = PNG_MARGIN; b.ny = y; y += b.h + gap; }
+  const tall = y - gap + PNG_MARGIN;
   const k = Math.max(0.25, Math.min(4, PNG_MAX_SIDE / Math.max(wide, tall),
     Math.sqrt(PNG_MAX_PIXELS / (wide * tall))));
   const canvas = document.createElement('canvas');
@@ -206,15 +217,15 @@ function drawDiagramCanvas() {
   ctx.fillStyle = getComputedStyle(document.querySelector('.dview')).backgroundColor;
   ctx.fillRect(0, 0, wide, tall);
   pngLegend(ctx, keys, wide, true);
-  ctx.save();
-  ctx.translate(PNG_MARGIN, PNG_MARGIN + legend);
-  for (const band of world.querySelectorAll('.band')) {
-    pngTitle(ctx, world, band);
-    const map = band.querySelector('.map');
+  for (const b of bands) {
+    ctx.save();
+    ctx.translate(b.nx - b.ox, b.ny - b.oy);  // move the script to its place in the column
+    pngTitle(ctx, world, b.band);
+    const map = b.band.querySelector('.map');
     pngLines2(ctx, world, map);
     for (const box of map.querySelectorAll('.dbox[data-id]')) pngBox(ctx, world, box);
+    ctx.restore();
   }
-  ctx.restore();
   canvas.dataset.scale = String(k);
   return canvas;
 }
@@ -242,7 +253,96 @@ function exportDiagramPng(button) {
   }
 }
 
+// ---- One PNG for each script, in one ZIP file. Each picture is small enough that
+// its text is easy to read when a viewer fits it to the screen.
+
+let pngCrcTable = null;
+function pngCrc(bytes) {
+  if (!pngCrcTable) {
+    pngCrcTable = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let i = 0; i < 8; i++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      pngCrcTable[n] = c >>> 0;
+    }
+  }
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) crc = pngCrcTable[(crc ^ bytes[i]) & 255] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+// A ZIP file with no compression. A PNG is compressed already.
+function pngZip(files) {
+  const enc = new TextEncoder();
+  const now = new Date();
+  const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  const parts = [], central = [];
+  let offset = 0, centralSize = 0;
+  for (const file of files) {
+    const name = enc.encode(file.name), size = file.bytes.length, crc = pngCrc(file.bytes);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(6, 0x0800, true);
+    local.setUint16(10, time, true); local.setUint16(12, date, true); local.setUint32(14, crc, true);
+    local.setUint32(18, size, true); local.setUint32(22, size, true); local.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(local.buffer), name, file.bytes);
+    const entry = new DataView(new ArrayBuffer(46));
+    entry.setUint32(0, 0x02014b50, true); entry.setUint16(4, 20, true); entry.setUint16(6, 20, true);
+    entry.setUint16(8, 0x0800, true); entry.setUint16(12, time, true); entry.setUint16(14, date, true);
+    entry.setUint32(16, crc, true); entry.setUint32(20, size, true); entry.setUint32(24, size, true);
+    entry.setUint16(28, name.length, true); entry.setUint32(42, offset, true);
+    central.push(new Uint8Array(entry.buffer), name);
+    centralSize += 46 + name.length;
+    offset += 30 + name.length + size;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true);
+  end.setUint16(10, files.length, true); end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+
+function pngBlob(canvas) {
+  return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+}
+
+function pngSave(blob, name) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+
+async function exportDiagramZip(button) {
+  const label = button.textContent;
+  button.disabled = true;
+  try {
+    const bands = [...document.querySelectorAll('.dworld .band')];
+    const files = [];
+    for (const [i, band] of bands.entries()) {
+      button.textContent = `Saving ${i + 1} of ${bands.length}…`;
+      await new Promise(r => setTimeout(r));  // let the page repaint
+      const blob = await pngBlob(drawDiagramCanvas([band]));
+      if (!blob) throw new Error('A picture is too large for this browser.');
+      const title = band.querySelector('h2').textContent.trim().toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
+      files.push({ name: `${String(i + 1).padStart(2, '0')}-${title}.png`,
+                   bytes: new Uint8Array(await blob.arrayBuffer()) });
+    }
+    pngSave(pngZip(files), `diagram-${new Date().toISOString().slice(0, 10)}.zip`);
+  } catch (error) {
+    alert(`The diagram could not be saved: ${error.message}`);
+  } finally {
+    button.disabled = false;
+    button.textContent = label;
+  }
+}
+
 addEventListener('click', e => {
   const button = e.target.closest?.('[data-dpng]');
   if (button) exportDiagramPng(button);
+  const zip = e.target.closest?.('[data-dzip]');
+  if (zip) exportDiagramZip(zip);
 });

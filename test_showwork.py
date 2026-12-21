@@ -2236,9 +2236,10 @@ class YesOrNoRules(unittest.TestCase):
 
     def test_the_diagram_page_can_save_a_png(self):
         self.assertIn("data-dpng", showwork_site.diagram())
+        self.assertIn("data-dzip", showwork_site.diagram())
         self.assertIn("site/diagram_png.js", open("index.html", encoding="utf-8").read())
         js = open("site/diagram_png.js", encoding="utf-8").read()
-        for word in ("toBlob", "image/png", "PNG_MAX_SIDE", "data-dpng"):
+        for word in ("toBlob", "image/png", "PNG_MAX_SIDE", "data-dpng", "data-dzip", "pngZip"):
             self.assertIn(word, js)
 
     def test_a_missed_check_prints_the_sign_that_is_true(self):
