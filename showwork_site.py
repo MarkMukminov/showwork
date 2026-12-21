@@ -1560,7 +1560,21 @@ def new_record(kind, script_id, fields, trial="{}"):
             need("name", "Type your name.")
             if any(c.get("name", "").lower() == name.lower() for c in q["claims"]):
                 raise ValueError("You already claimed this one.")
-            record.update(quest=q["key"], title=q["title"])
+            file = str(fields.get("file") or "").strip()
+            if file and not re.fullmatch(r"\w[\w.-]*", file):
+                raise ValueError("Pick a file from the list.")
+            url = str(fields.get("url") or "").strip()
+            if url and not re.fullmatch(r"https?://\S+", url):
+                raise ValueError("A link must start with http:// or https://")
+            page_no = str(fields.get("page") or "").strip()
+            if page_no and not page_no.isdigit():
+                raise ValueError("The page number must be a whole number.")
+            quote = str(fields.get("quote") or "").strip()[:300]
+            if (quote or page_no) and not file:
+                raise ValueError("Pick the file that the text or the page is in.")
+            record.update(quest=q["key"], title=q["title"], file=file, quote=quote,
+                          page=int(page_no) if page_no else 0, url=url,
+                          src=str(fields.get("src") or "").strip()[:120])
         else:
             if not q["claims"]:
                 raise ValueError("Claim it first.")

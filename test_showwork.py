@@ -624,6 +624,31 @@ class Quests(Folder):
         self.assertIn("2 open", page)
         self.assertNotIn("MythBuster trophy", page)
 
+    def test_a_claim_links_to_the_exact_result_in_a_file(self):
+        self.save("claim", {**self.QUEST, "file": "ebnoether_thesis.pdf", "page": "10",
+                            "quote": "cell width <b>", "src": "Ebnöther table 2"})
+        page = showwork_site.quests()
+        self.assertIn('href="#/source/ebnoether_thesis.pdf?q=cell%20width%20%3Cb%3E&amp;page=10"', page)
+        self.assertIn("Ebnöther table 2", page)
+        self.assertNotIn("cell width <b>", page)
+
+    def test_a_claim_links_to_a_web_source(self):
+        self.save("claim", {**self.QUEST, "url": "https://example.org/paper", "src": "A paper"})
+        page = showwork_site.quests()
+        self.assertIn('href="https://example.org/paper" target="_blank"', page)
+
+    def test_a_claim_source_must_be_a_real_kind_of_link(self):
+        for bad, words in (({"url": "javascript:alert(1)"}, "http"),
+                           ({"file": "../x.pdf"}, "Pick a file"),
+                           ({"page": "ten", "file": "a.pdf"}, "whole number"),
+                           ({"quote": "text"}, "Pick the file")):
+            with self.assertRaisesRegex(ValueError, words):
+                self.save("claim", {**self.QUEST, **bad})
+
+    def test_a_claim_with_no_source_is_still_fine(self):
+        self.save("claim", self.QUEST)
+        self.assertNotIn("claimsrc", showwork_site.quests())
+
     def test_the_same_person_cannot_claim_twice(self):
         self.save("claim", self.QUEST)
         with self.assertRaisesRegex(ValueError, "already"):

@@ -931,9 +931,20 @@ function questNoteDialog(q) {
     });
 }
 
-function claimDialog(q) {
+async function claimDialog(q) {
+  // The files of sources/ are the choices. Without the list, a link still works.
+  const files = await fetch('sources/index.json').then(r => r.json()).catch(() => ({}));
+  const options = '<option value="">No file</option>' + Object.entries(files)
+    .map(([name, s]) => `<option value="${esc(name)}">${esc(s.title || name)}</option>`).join('');
   ask('Claim this quest',
-    `<p><b>${esc(q.title)}</b></p><p class="cite">Your team sees that you work on it.</p>` + nameBox(),
+    `<p><b>${esc(q.title)}</b></p><p class="cite">Your team sees that you work on it.</p>` +
+    '<fieldset class="srcbox"><legend>Where you will get it (optional)</legend>' +
+    `<label>A file of the team<select name="file">${options}</select></label>` +
+    '<label>The exact result in that file: text to find<input name="quote" autocomplete="off"></label>' +
+    '<label>Its page number (a PDF)<input name="page" inputmode="numeric" autocomplete="off"></label>' +
+    '<label>Or a link to a source<input name="url" placeholder="https://" autocomplete="off"></label>' +
+    '<label>What to call the source<input name="src" autocomplete="off"></label></fieldset>' +
+    nameBox(),
     'I will get it',
     f => {
       remember(f.name);

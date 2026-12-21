@@ -8,6 +8,7 @@ A person claims a quest, gets the value, and signs off. That earns a trophy.
 This file has no math.
 """
 from html import escape
+from urllib.parse import quote as quote_url
 
 import showwork_avatar as avatar
 from showwork_marks import HOW, icon
@@ -145,6 +146,29 @@ def comment(c, web):
             f'{esc(c.get("text", ""))}{drop}</p>')
 
 
+def claim_source(c, web):
+    """Where the person says the value is: a link to the exact result in a file, or to a web page."""
+    file, url = c.get("file", ""), c.get("url", "")
+    if not (file or url):
+        return ""
+    name = esc(c.get("src") or file or url)
+    if file and web:
+        query = []
+        if c.get("quote"):
+            query.append("q=" + quote_url(c["quote"], safe=""))
+        if c.get("page"):
+            query.append(f"page={int(c['page'])}")
+        href = "#/source/" + quote_url(file) + ("?" + "&".join(query) if query else "")
+        link = f'<a href="{esc(href)}">{name}</a>'
+        if c.get("quote"):
+            link += f' <span class="cite">“{esc(c["quote"])}”</span>'
+    elif url and web and url.startswith(("http://", "https://")):
+        link = f'<a href="{esc(url)}" target="_blank" rel="noopener">{name}</a>'
+    else:
+        link = name
+    return f'<br><span class="claimsrc">Source: {link}</span>'
+
+
 def card(q, sheet, web):
     """One quest that is still open."""
     where = (f'<a href="#/s/{esc(sheet.id)}">{esc(sheet.title)}</a>'
@@ -154,7 +178,7 @@ def card(q, sheet, web):
         drop = (f' <button class="small" data-resolve="{esc(c["id"])}" data-what="claim" '
                 f'data-script="{esc(q["script"])}">Drop</button>' if web else "")
         who += (f'<p class="claim">{avatar.who(c.get("name", ""))} claimed this '
-                f'on {esc(c.get("date", ""))}.{drop}</p>')
+                f'on {esc(c.get("date", ""))}.{drop}{claim_source(c, web)}</p>')
     buttons = ""
     if web:
         if q["claims"]:
