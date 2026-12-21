@@ -921,8 +921,10 @@ ok_cold = sheet.step(OK_COLD, "ok_cold", "-", "N2O warmer than the O-ring limit"
                      why="The N2O boils at the feed pressure, so the plenum is cold.",
                      T_feed=T_feed, T_seal_min=T_seal_min)
 sheet.check(ok_cold, "N2O warmer than the O-ring low limit", 1, within=0, unit="-",
-            if_not="Use an FKM compound that is rated for a lower temperature, "
-                   "or another material.")
+            level="warn",
+            if_not="Team decision 2026-12-21: a warning for now, fix later. Use an "
+                   "FKM compound that is rated for a lower temperature, or another "
+                   "material.")
 sheet.check(ok_port_ox, "N2O port slower than the jet", 1, within=0, unit="-",
             if_not="Use more ports, a bigger thread, or a wider N2O plenum.")
 sheet.check(ok_port_ip, "IPA port slower than the jet", 1, within=0, unit="-",

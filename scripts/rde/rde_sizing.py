@@ -247,14 +247,18 @@ D_i = sheet.input("D_i", 121.47, "mm", "Center body outer diameter",
                       "its 25 thou tolerance. The gap and the throat datum off "
                       "this bore. Keep the two parts concentric with pilot fits "
                       "in the injector plate.")
-L_c = sheet.input("L_c", 74.93, "mm", "Chamber length",
-                  why="Team decision 2026-12-16: one fixed length of 2.95 in, cut "
-                      "from stock. No closed formula sets the length. Reported "
-                      "bands are 25 to 75 mm, and chambers near 20 to 40 mm "
-                      "burn fully in some tests. Long chambers may let old "
-                      "products disturb the next fill. A tube cannot get longer "
-                      "but it can be cut shorter. Buy more than 3 in, because "
-                      "the tube also needs a pilot seat in the plate.")
+L_c = sheet.input("L_c", 90, "mm", "Chamber length",
+                  why="Team decision 2026-12-21: 90 mm (3.54 in), up from 2.95 in. "
+                      "At 74.93 mm the m = 2 mode sat 3% from the wave push, inside "
+                      "the 10% margin. A scan of the chamber length (a_s 1086.7 m/s, "
+                      "wave factor 0.8) clears both m = 1 and m = 2 from 85 to 120 mm, "
+                      "so 90 mm has margin on both sides. m = 1 resonates near 140 "
+                      "to 145 mm, so do not go much longer. The window moves if the "
+                      "sound speed or the wave factor changes. Reported bands are "
+                      "25 to 75 mm for the length, so 90 mm is above them, and long "
+                      "chambers may let old products disturb the next fill. A tube "
+                      "cannot get longer but it can be cut shorter. Buy more than "
+                      "90 mm plus the pilot seat in the plate.")
 
 # ================================================================ steps
 
