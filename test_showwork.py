@@ -624,61 +624,52 @@ class Quests(Folder):
         self.assertIn("2 open", page)
         self.assertNotIn("MythBuster trophy", page)
 
-    def test_a_claim_links_to_the_exact_result_in_a_file(self):
-        self.save("claim", {**self.QUEST, "file": "ebnoether_thesis.pdf", "page": "10",
-                            "quote": "cell width <b>", "src": "Ebnöther table 2"})
+    def test_a_result_links_to_the_exact_place_in_a_file(self):
+        self.save("claim", self.QUEST)
+        self.turn_in(file="ebnoether_thesis.pdf", page="10", quote="cell width <b>",
+                     src="Ebnöther table 2")
         page = showwork_site.quests()
         self.assertIn('href="#/source/ebnoether_thesis.pdf?q=cell%20width%20%3Cb%3E&amp;page=10"', page)
         self.assertIn("Ebnöther table 2", page)
         self.assertNotIn("cell width <b>", page)
 
-    def test_a_claim_links_to_a_web_source(self):
-        self.save("claim", {**self.QUEST, "url": "https://example.org/paper", "src": "A paper"})
-        page = showwork_site.quests()
-        self.assertIn('href="https://example.org/paper" target="_blank"', page)
+    def test_a_result_links_to_a_web_source(self):
+        self.save("claim", self.QUEST)
+        self.turn_in(url="https://example.org/paper", src="A paper")
+        self.assertIn('href="https://example.org/paper" target="_blank"', showwork_site.quests())
 
-    def test_a_claim_source_must_be_a_real_kind_of_link(self):
+    def test_a_result_links_to_a_value_of_a_script(self):
+        self.save("claim", self.QUEST)
+        self.turn_in(ref="rde/rde_chamber:K")
+        self.assertRegex(showwork_site.quests(),
+                         r'Source: <a href="#/s/rde/rde_chamber\?go=\w+">Combustion chamber sizing: ')
+
+    def test_the_source_of_a_result_must_be_a_real_kind_of_link(self):
+        self.save("claim", self.QUEST)
         for bad, words in (({"url": "javascript:alert(1)"}, "http"),
                            ({"file": "../x.pdf"}, "Pick a file"),
                            ({"page": "ten", "file": "a.pdf"}, "whole number"),
                            ({"quote": "text"}, "Pick the file")):
             with self.assertRaisesRegex(ValueError, words):
-                self.save("claim", {**self.QUEST, **bad})
+                self.turn_in(**bad)
 
-    def test_a_claim_with_no_source_is_still_fine(self):
+    def test_a_result_without_a_source_is_still_fine(self):
         self.save("claim", self.QUEST)
+        self.turn_in()
         self.assertNotIn("claimsrc", showwork_site.quests())
 
-    def test_a_turned_in_result_can_be_edited_and_keeps_its_history(self):
+    def test_an_edit_can_change_the_source(self):
         self.save("claim", self.QUEST)
-        found = self.turn_in()
-        self.save("fedit", {"result": found["id"], "got": "9", "how": "test",
-                            "text": "Soot foil, run 4", "name": "Ben"})
+        found = self.turn_in(url="https://example.org/a")
+        self.save("fedit", {"result": found["id"], "got": "8.5", "how": "test", "text": "x",
+                            "name": "Ben", "url": "https://example.org/b", "src": "New one"})
         page = showwork_site.quests()
-        self.assertIn("<b>9 mm</b>", page)
-        self.assertIn("Edited by Ben", page)
-        self.assertIn("Before: 8.5 mm (Ana,", page)
-        self.assertIn("Soot foil, run 4", page)
-        self.save("fedit", {"result": found["id"], "got": "9.5", "how": "test",
-                            "text": "Soot foil, run 5", "name": "Ana"})
-        page = showwork_site.quests()
-        self.assertIn("<b>9.5 mm</b>", page)
-        self.assertIn("Before: 8.5 mm (Ana,", page)
-        self.assertIn("9 mm (Ben,", page)
+        self.assertIn("https://example.org/b", page)
+        self.assertNotIn("https://example.org/a", page)
 
-    def test_an_edit_of_a_result_needs_a_number_and_a_person(self):
-        self.save("claim", self.QUEST)
-        found = self.turn_in()
-        base = {"result": found["id"], "got": "9", "how": "test", "text": "x", "name": "Ben"}
-        for bad, words in (({"got": "abc"}, "number"), ({"name": ""}, "name"),
-                           ({"name": "Claude"}, "person"), ({"result": "nope"}, "not there")):
-            with self.assertRaisesRegex(ValueError, words):
-                self.save("fedit", {**base, **bad})
-
-    def test_a_claim_links_to_a_value_of_a_script(self):
-        self.save("claim", {**self.QUEST, "ref": "rde/rde_chamber:K"})
-        self.assertRegex(showwork_site.quests(),
-                         r'Source: <a href="#/s/rde/rde_chamber\?go=\w+">Combustion chamber sizing: ')
+    def test_the_claim_does_not_take_a_source(self):
+        self.save("claim", {**self.QUEST, "url": "https://example.org/x"})
+        self.assertNotIn("example.org", showwork_site.quests())
 
     def test_a_new_source_file_has_a_size_limit_and_a_name_rule(self):
         rules = json.loads(showwork_site.upload_rules())

@@ -35,7 +35,8 @@ def edited(r, records):
     if not steps:
         return r
     last = steps[-1]
-    out = {**r, **{k: last[k] for k in ("got", "number", "how", "text") if k in last}}
+    keys = ("got", "number", "how", "text", "file", "ref", "quote", "page", "url", "src")
+    out = {**r, **{k: last[k] for k in keys if k in last}}
     out["was"] = [{"got": s.get("got", ""), "name": s.get("name", ""), "date": s.get("date", "")}
                   for s in [r] + steps[:-1]]
     out["edited_by"], out["edited_on"] = last.get("name", ""), last.get("date", "")
@@ -104,7 +105,7 @@ def rank(trophies):
     return "Jedi Knight" if trophies >= 3 else "Padawan"
 
 
-def result(r, sheet, web):
+def result(r, sheet, web, sheets=None):
     """One value that a person got: who, how, and the proof."""
     how, script = how_of(r), r.get("script", "")
     buttons = ""
@@ -122,7 +123,10 @@ def result(r, sheet, web):
         buttons += (f'<button data-edit-found data-result="{esc(r["id"])}" '
                     f'data-script="{esc(script)}" data-got="{esc(got)}" data-unit="{esc(unit)}" '
                     f'data-how="{esc(r.get("how", ""))}" data-text="{esc(r.get("text", ""))}" '
-                    f'data-label="{esc(r.get("label", ""))}">Edit…</button>')
+                    f'data-label="{esc(r.get("label", ""))}" data-ref="{esc(r.get("ref", ""))}" '
+                    f'data-file="{esc(r.get("file", ""))}" data-quote="{esc(r.get("quote", ""))}" '
+                    f'data-page="{esc(r.get("page") or "")}" data-url="{esc(r.get("url", ""))}" '
+                    f'data-src="{esc(r.get("src", ""))}">Edit…</button>')
         buttons += (f'<button data-resolve="{esc(r["id"])}" data-what="found" '
                     f'data-script="{esc(script)}">Reopen…</button>')
         buttons = f'<div class="acts">{buttons}</div>'
@@ -136,7 +140,7 @@ def result(r, sheet, web):
             f'<b>{esc(r.get("got", ""))}</b> for {esc(r.get("label", ""))} '
             f'<span class="cite">{HOW[how][1]} trophy · {HOW[how][0].lower()} · '
             f'{esc(r.get("date", ""))}</span>'
-            f'<p>{esc(r.get("text", ""))}</p>{was}{buttons}</div>')
+            f'<p>{esc(r.get("text", ""))}</p>{claim_source(r, web, sheets or {sheet.id: sheet} if sheet else sheets)}{was}{buttons}</div>')
 
 
 def value_notes(sheet, v, web):
@@ -183,9 +187,7 @@ def claim_ref(c, sheets):
         v = sheet.value(symbol) if sheet else None
     except (KeyError, ValueError):
         v = None
-    if not sheet:
-        return None
-    return sheet.title, (v.label if v else symbol), \
+    return (sheet.title if sheet else script), (v.label if v else symbol), \
         f"#/s/{script}" + (f"?go={v.key}" if v else "")
 
 
@@ -217,7 +219,7 @@ def claim_source(c, web, sheets=None):
         link += f'<a href="{esc(url)}" target="_blank" rel="noopener">{name}</a>'
     elif file or url:
         link += name
-    return f'<br><span class="claimsrc">Source: {link}</span>'
+    return f'<p class="claimsrc">Source: {link}</p>'
 
 
 def card(q, sheet, web, sheets=None):
@@ -229,7 +231,7 @@ def card(q, sheet, web, sheets=None):
         drop = (f' <button class="small" data-resolve="{esc(c["id"])}" data-what="claim" '
                 f'data-script="{esc(q["script"])}">Drop</button>' if web else "")
         who += (f'<p class="claim">{avatar.who(c.get("name", ""))} claimed this '
-                f'on {esc(c.get("date", ""))}.{drop}{claim_source(c, web, sheets)}</p>')
+                f'on {esc(c.get("date", ""))}.{drop}</p>')
     buttons = ""
     if web:
         if q["claims"]:
@@ -296,7 +298,7 @@ def page(groups, records, web=True, practice=False):
     add = ('<div class="acts"><button data-new-quest>Add a quest…</button></div>'
            if web and not practice else "")
     cards = "".join(card(q, sheet, web, sheets) for q, sheet in wanted)
-    finished = "".join(result(r, sheets.get(r.get("script")), web) for r in done)
+    finished = "".join(result(r, sheets.get(r.get("script")), web, sheets) for r in done)
     title = ("" if practice else
              '<header><h1>Quests</h1><p class="sub">Values that we still need. '
              "Claim one, get it, and sign off to earn a trophy.</p></header>")

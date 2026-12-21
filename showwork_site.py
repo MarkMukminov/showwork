@@ -792,6 +792,27 @@ def trades():
     return trade_list.view(records, sheets)
 
 
+def source_of(fields):
+    """Where a person says the value is: a script value, a file, a page, some text, a link."""
+    file = str(fields.get("file") or "").strip()
+    if file and not re.fullmatch(r"\w[\w.-]*", file):
+        raise ValueError("Pick a file from the list.")
+    url = str(fields.get("url") or "").strip()
+    if url and not re.fullmatch(r"https?://\S+", url):
+        raise ValueError("A link must start with http:// or https://")
+    page_no = str(fields.get("page") or "").strip()
+    if page_no and not page_no.isdigit():
+        raise ValueError("The page number must be a whole number.")
+    ref = str(fields.get("ref") or "").strip()
+    if ref and not re.fullmatch(r"[\w/.-]+:\S+", ref):
+        raise ValueError("Pick a value from the list.")
+    quote = str(fields.get("quote") or "").strip()[:300]
+    if (quote or page_no) and not file:
+        raise ValueError("Pick the file that the text or the page is in.")
+    return {"file": file, "ref": ref, "quote": quote, "page": int(page_no) if page_no else 0,
+            "url": url, "src": str(fields.get("src") or "").strip()[:120]}
+
+
 def upload_rules():
     """JSON: the biggest file in MB, and the kinds of file, for a new source."""
     return json.dumps({"mb": MAX_UPLOAD_MB, "types": list(UPLOAD_TYPES)})
@@ -1582,7 +1603,7 @@ def new_record(kind, script_id, fields, trial="{}"):
         record.update(result=target["id"], quest=target.get("quest", ""),
                       item=target.get("item", ""), label=target.get("label", ""),
                       got=got, number=number, how=fields["how"],
-                      text=need("text", "Say how you got it."),
+                      text=need("text", "Say how you got it."), **source_of(fields),
                       at=now.strftime("%f"))  # the latest one wins
     elif kind in ("qedit", "qnote"):
         q = next((q for q in quest_list.quests(records, sheet)
@@ -1611,24 +1632,7 @@ def new_record(kind, script_id, fields, trial="{}"):
             need("name", "Type your name.")
             if any(c.get("name", "").lower() == name.lower() for c in q["claims"]):
                 raise ValueError("You already claimed this one.")
-            file = str(fields.get("file") or "").strip()
-            if file and not re.fullmatch(r"\w[\w.-]*", file):
-                raise ValueError("Pick a file from the list.")
-            url = str(fields.get("url") or "").strip()
-            if url and not re.fullmatch(r"https?://\S+", url):
-                raise ValueError("A link must start with http:// or https://")
-            page_no = str(fields.get("page") or "").strip()
-            if page_no and not page_no.isdigit():
-                raise ValueError("The page number must be a whole number.")
-            ref = str(fields.get("ref") or "").strip()
-            if ref and not re.fullmatch(r"[\w/.-]+:\S+", ref):
-                raise ValueError("Pick a value from the list.")
-            quote = str(fields.get("quote") or "").strip()[:300]
-            if (quote or page_no) and not file:
-                raise ValueError("Pick the file that the text or the page is in.")
-            record.update(quest=q["key"], title=q["title"], file=file, ref=ref, quote=quote,
-                          page=int(page_no) if page_no else 0, url=url,
-                          src=str(fields.get("src") or "").strip()[:120])
+            record.update(quest=q["key"], title=q["title"])
         else:
             if not q["claims"]:
                 raise ValueError("Claim it first.")
@@ -1642,7 +1646,8 @@ def new_record(kind, script_id, fields, trial="{}"):
             proof = need("text", "Say how you got it.")
             need("name", "Type your name to sign off.")
             record.update(quest=q["key"], item=q["item"], label=q["title"],
-                          got=got, number=number, how=fields["how"], text=proof)
+                          got=got, number=number, how=fields["how"], text=proof,
+                          **source_of(fields))
     elif kind == "person":
         need("name", "Type your name.")
         character = str(fields.get("character"))

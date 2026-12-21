@@ -921,19 +921,21 @@ function editQuestDialog(q) {
     });
 }
 
-function editFoundDialog(d) {
+async function editFoundDialog(d) {
+  const box = await sourceBox();
   // Change one part of a result. The page keeps the old value and shows it.
   ask('Edit this result',
     `<p><b>${esc(d.label)}</b></p>` +
     `<label>What you got${d.unit ? ` (in ${esc(d.unit)})` : ''}<input name="got" value="${esc(d.got)}" autocomplete="off"></label>` +
     '<p>How did you get it?</p>' + picks('how', marks.how, d.how) +
     `<label>Proof: the test, the file, or a link<textarea name="text" rows="3">${esc(d.text)}</textarea></label>` +
-    nameBox() + '<p class="cite">The page shows the value before your edit.</p>',
+    box.html + nameBox() + '<p class="cite">The page shows the value before your edit.</p>',
     'Save the edit',
     f => {
       remember(f.name);
-      send(site.new_record('fedit', d.script, JSON.stringify({...f, result: d.result})));
+      sendWithSource('fedit', d.script, {...f, result: d.result}, box);
     });
+  fillSource(d);
 }
 
 function questNoteDialog(q) {
@@ -947,9 +949,19 @@ function questNoteDialog(q) {
     });
 }
 
-async function claimDialog(q) {
-  // Three kinds of source, all optional: a value of a script, a file of the Sources tab
-  // (or a new file), and a link. A claim can use more than one.
+function claimDialog(q) {
+  ask('Claim this quest',
+    `<p><b>${esc(q.title)}</b></p><p class="cite">Your team sees that you work on it.</p>` + nameBox(),
+    'I will get it',
+    f => {
+      remember(f.name);
+      send(site.new_record('claim', q.script, JSON.stringify({...f, quest: q.quest})));
+    });
+}
+
+// The place where the value comes from. Three kinds, all optional: a value of a script,
+// a file of the Sources tab (or a new file), and a link. A result can use more than one.
+async function sourceBox() {
   const index = await fetch('sources/index.json').then(r => r.json()).catch(() => ({}));
   const rules = JSON.parse(site.upload_rules());
   const files = {...index};
@@ -959,9 +971,7 @@ async function claimDialog(q) {
   const scriptOptions = '<option value="">No script</option>' + JSON.parse(site.trade_choices())
     .map(([id, title, rows]) => `<optgroup label="${esc(title)}">` + rows.map(([symbol, label]) =>
       `<option value="${esc(id)}:${esc(symbol)}">${esc(label)}</option>`).join('') + '</optgroup>').join('');
-  ask('Claim this quest',
-    `<p><b>${esc(q.title)}</b></p><p class="cite">Your team sees that you work on it.</p>` +
-    '<fieldset class="srcbox"><legend>Where you will get it (optional)</legend>' +
+  const html = '<fieldset class="srcbox"><legend>Where it comes from (optional)</legend>' +
     `<label>A value of a script<select name="ref">${scriptOptions}</select></label>` +
     `<label>A file in the Sources tab<select name="file">${fileOptions}</select></label>` +
     `<label>Or add a new file (up to ${rules.mb} MB)<input type="file" name="upload" ` +
@@ -971,18 +981,26 @@ async function claimDialog(q) {
     '<label>The exact result in that file: text to find<input name="quote" autocomplete="off"></label>' +
     '<label>Its page number (a PDF)<input name="page" inputmode="numeric" autocomplete="off"></label>' +
     '<label>Or a link to a source<input name="url" placeholder="https://" autocomplete="off"></label>' +
-    '<label>What to call the source<input name="src" autocomplete="off"></label></fieldset>' +
-    nameBox(),
-    'I will get it',
-    f => {
-      remember(f.name);
-      const upload = f.upload instanceof File && f.upload.size ? f.upload : null;
-      delete f.upload;
-      const claim = () => send(site.new_record('claim', q.script, JSON.stringify({...f, quest: q.quest})));
-      if (!upload) return claim();
-      uploadSource(upload, f, rules, files).then(name => { f.file = name; claim(); })
-        .catch(err => { dialog.querySelector('.err').textContent = why(err); });
-    });
+    '<label>What to call the source<input name="src" autocomplete="off"></label></fieldset>';
+  return {html, rules, files};
+}
+
+// Fill the source box with what a result has now.
+function fillSource(d) {
+  for (const key of ['ref', 'file', 'quote', 'page', 'url', 'src']) {
+    const box = dialog.querySelector(`[name="${key}"]`);
+    if (box && d[key]) box.value = d[key];
+  }
+}
+
+// Save a record with its source. A new file goes to GitHub first.
+function sendWithSource(kind, script, f, box) {
+  const upload = f.upload instanceof File && f.upload.size ? f.upload : null;
+  delete f.upload;
+  const save = () => send(site.new_record(kind, script, JSON.stringify(f)));
+  if (!upload) return save();
+  uploadSource(upload, f, box.rules, box.files).then(name => { f.file = name; save(); })
+    .catch(err => { dialog.querySelector('.err').textContent = why(err); });
 }
 
 // Put a new file into sources/ of the repository, and list it in the Sources tab.
@@ -1001,8 +1019,9 @@ async function uploadSource(file, f, rules, taken) {
   return name;
 }
 
-function foundDialog(q) {
+async function foundDialog(q) {
   // This is a sign-off. The name box starts empty.
+  const box = await sourceBox();
   const label = q.number !== '1' ? 'What you got, with units'
     : `The number you got${q.unit ? ` (in ${q.unit})` : ''}`;
   ask('Turn in the quest',
@@ -1010,10 +1029,11 @@ function foundDialog(q) {
     `<label>${esc(label)}<input name="got" autocomplete="off"></label>` +
     '<p>How did you get it?</p>' + picks('how', marks.how, q.how) +
     '<label>Proof: the test, the file, or a link<textarea name="text" rows="3"></textarea></label>' +
+    box.html +
     '<label>Your name<input name="name" autocomplete="off"></label>' +
     '<p class="cite">Your name is your sign-off. Sign only what you checked.</p>',
     'Sign off and get my trophy',
-    f => send(site.new_record('found', q.script, JSON.stringify({...f, quest: q.quest}))));
+    f => sendWithSource('found', q.script, {...f, quest: q.quest}, box));
 }
 
 // Put the number from a quest into test mode.
