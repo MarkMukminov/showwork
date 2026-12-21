@@ -3,7 +3,7 @@ Isopropanol and N2O as LIQUIDS: each enthalpy is the gas enthalpy at 290 K minus
 the heat of vaporization (IPA 46.006 kJ/mol, NIST fit; N2O 7.50 kJ/mol, NIST table).
 Same method as the CEA rocket problem: constant-pressure chamber, sonic throat.
 
-Pin = 12.0 BAR, phi = 1.3, equilibrium
+Pin = 7.45 BAR (design chamber pressure), phi = 1.3, equilibrium
 
  REACTANT          WT FRACTION   ENERGY       TEMP
                    (SEE NOTE)    KJ/KMOL      K
@@ -12,31 +12,41 @@ Pin = 12.0 BAR, phi = 1.3, equilibrium
 
 O/F= 5.07031  PERCENT FUEL= 16.4736  EQUIVALENCE RATIO= 1.3000
 
-T, K                      3067.8
+T, K                      3028.3
 MW, MOL WT                46.043
-SON VEL,M/SEC             1072.5      (chamber, equilibrium)
-CSTAR, M/SEC               1568.3
-Ivac, M/SEC                1936.7
-T THROAT, K               2884.2
-P THROAT, BAR              6.886
+SON VEL,M/SEC             1065.5      (chamber, equilibrium)
+CSTAR, M/SEC               1563.0
+Ivac, M/SEC                1929.1
+T THROAT, K               2854.5
+P THROAT, BAR              4.283
 
-Same run on the gas basis (for the size of the correction):
-CSTAR, M/SEC (gas)         1592.6
-Ivac, M/SEC (gas)          1965.7
-Change from the gas basis: c* -1.52 %, Ivac -1.47 %
+SWEEP OF CHAMBER PRESSURE, phi = 1.3 (liquid basis, then gas basis against CEA)
+   Pin     T chamber  SON VEL     CSTAR     Ivac  |  gas basis:  CSTAR    CEA CSTAR  DIFF %      Ivac    CEA Ivac  DIFF %
+   6.0 BAR   3010.0    1062.2    1560.4   1925.5  |              1583.4     1583.7  -0.021    1953.0     1953.4  -0.020
+   6.5 BAR   3016.8    1063.4    1561.4   1926.8  |              1584.5     1584.8  -0.021    1954.5     1954.9  -0.019
+   7.0 BAR   3023.1    1064.5    1562.2   1928.1  |              1585.5     1585.8  -0.020    1955.9     1956.3  -0.020
+   7.5 BAR   3028.9    1065.6    1563.0   1929.2  |              1586.4     1586.7  -0.018    1957.2     1957.6  -0.021
+   8.0 BAR   3034.3    1066.5    1563.8   1930.3  |              1587.3     1587.6  -0.020    1958.4     1958.8  -0.021
+   8.5 BAR   3039.4    1067.4    1564.5   1931.3  |              1588.1     1588.4  -0.019    1959.5     1959.9  -0.020
+   9.0 BAR   3044.1    1068.3    1565.1   1932.2  |              1588.9     1589.2  -0.021    1960.5     1961.0  -0.023
+   9.5 BAR   3048.6    1069.1    1565.8   1933.1  |              1589.6     1589.9  -0.021    1961.5     1962.0  -0.024
+  10.0 BAR   3052.9    1069.8    1566.3   1933.9  |              1590.2     1590.6  -0.022    1962.5     1962.9  -0.023
+  10.5 BAR   3056.9    1070.5    1566.9   1934.6  |              1590.9     1591.2  -0.020    1963.3     1963.8  -0.024
+  11.0 BAR   3060.7    1071.2    1567.4   1935.4  |              1591.5     1591.8  -0.020    1964.2     1964.6  -0.022
+  11.5 BAR   3064.4    1071.9    1567.9   1936.1  |              1592.1     1592.4  -0.022    1965.0     1965.4  -0.023
+  12.0 BAR   3067.8    1072.5    1568.3   1936.7  |              1592.6     1593.0  -0.025    1965.7     1966.1  -0.020
+  12.5 BAR   3071.2    1073.1    1568.8   1937.4  |              1593.1     1593.5  -0.024    1966.4     1966.9  -0.024
+  13.0 BAR   3074.4    1073.7    1569.2   1938.0  |              1593.6     1594.0  -0.025    1967.1     1967.6  -0.025
+  13.5 BAR   3077.4    1074.2    1569.6   1938.5  |              1594.1     1594.4  -0.020    1967.8     1968.2  -0.022
+  14.0 BAR   3080.4    1074.8    1570.0   1939.1  |              1594.5     1594.9  -0.023    1968.4     1968.9  -0.025
+LARGEST DIFFERENCE FROM CEA IN THE SWEEP (2-propanol, gas basis): 0.025 %
 
-Chamber pressure sensitivity, liquid basis (c*, Ivac, chamber sound speed):
-  Pin =   7.5 BAR   c* 1563.0   Ivac 1929.2   a 1065.6
-  Pin =  12.0 BAR   c* 1568.3   Ivac 1936.7   a 1072.5
-  Pin =  12.9 BAR   c* 1569.1   Ivac 1937.8   a 1073.6
-
-CHECK OF THIS CODE AGAINST CEA (rocket problem, phi = 1.3, 12 bar, equilibrium)
+CHECK AGAINST FOUR MORE CEA RUNS AT 12 BAR (phi = 1.3, equilibrium)
  CASE                              CEA c*   CANTERA c*  DIFF %   CEA Ivac  CANTERA Ivac  DIFF %
- 2-propanol, gas fuel, N2O gas     1593.0      1592.6   -0.025     1966.1        1965.7   -0.020
  ethanol, gas fuel, N2O gas        1592.4      1592.1   -0.018     1965.4        1965.1   -0.018
  methanol, gas fuel, N2O gas       1588.7      1588.5   -0.015     1961.0        1960.7   -0.016
  ethanol, liquid fuel, N2O gas     1577.0      1576.6   -0.024     1947.0        1946.6   -0.022
  methanol, liquid fuel, N2O gas    1561.4      1561.1   -0.018     1928.8        1928.4   -0.020
-LARGEST DIFFERENCE FROM CEA: 0.025 %
+LARGEST DIFFERENCE FROM CEA, ALL CHECKS: 0.025 %
 The liquid isopropanol and liquid N2O case has no CEA run (CEA has no liquid entry for
 either). It uses the same code, with only the two heats of vaporization changed.

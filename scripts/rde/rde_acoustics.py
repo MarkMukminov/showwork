@@ -19,11 +19,13 @@ CANTERA_ROCKET = Source(
     "Cantera rocket run, liquid basis",
     "Our Cantera 3.2 equilibrium rocket (scripts/rde/_rocket_table.py), 21 Dec 2026. "
     "2-propanol and N2O as liquids at 290 K (gas enthalpy minus the heat of "
-    "vaporization: 46.006 and 7.50 kJ/mol), phi = 1.3, chamber 12 bar, sonic throat. "
-    "CEA has no liquid 2-propanol or liquid N2O. The code is checked against five CEA "
-    "rocket runs (2-propanol, ethanol and methanol as gas; ethanol and methanol as liquid "
-    "fuel): the largest difference is 0.025 %, and the file prints that table. The "
-    "liquid 2-propanol case itself has no CEA run.",
+    "vaporization: 46.006 and 7.50 kJ/mol), phi = 1.3, sonic throat. The result block is "
+    "at the design chamber pressure of 7.45 bar, and the file also sweeps 6 to 14 bar. "
+    "CEA has no liquid 2-propanol or liquid N2O. The code is checked against the CEA "
+    "2-propanol gas run at all 17 pressures of the sweep, and against four more CEA runs "
+    "at 12 bar (ethanol and methanol, gas and liquid fuel): the largest difference is "
+    "0.025 %, and the file prints that table. The liquid 2-propanol case itself has no "
+    "CEA run.",
     file="sources/cantera_rocket_ipa_liquid_2026-12-21.out")
 TEAM = Source(
     "Team derivation",
@@ -103,12 +105,12 @@ SEPARATION = [Equation(
 # ================================================================ inputs
 
 a_s = sheet.input(
-    "a_s", 1072.5, "m/s", "Speed of sound of the burned gas",
-    why="Cantera value in the chamber, liquid basis, same run as c* and Ivac in "
-        "rde_sizing (equilibrium sound speed, checked the same way against CEA: the "
-        "gas-basis 2-propanol case gives 1086.4 against the CEA 1086.7). The real gas "
-        "is not the same everywhere.",
-    source=CANTERA_ROCKET, quote="SON VEL,M/SEC             1072.5", bounds=(900, 1100))
+    "a_s", 1065.5, "m/s", "Speed of sound of the burned gas",
+    why="Cantera value in the chamber at 7.45 bar, liquid basis, same run as c* and "
+        "Ivac in rde_sizing (equilibrium sound speed; at 12 bar on the gas basis the "
+        "same code gives 1086.4 against the CEA 1086.7). It was 1072.5 at 12 bar. The "
+        "real gas is not the same everywhere.",
+    source=CANTERA_ROCKET, quote="SON VEL,M/SEC             1065.5", bounds=(900, 1100))
 margin = sheet.input(
     "margin", 0.10, "-", "How close counts as resonance",
     why="Team decision 2026-12-16: 10% on the m = 1 and m = 2 modes. Keep it "
