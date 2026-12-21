@@ -581,6 +581,7 @@ def diagram(show_all=False, practice=False):
             '<button class="small" data-dzoom="in" aria-label="Zoom in">+</button>'
             '<button class="small" data-dzoom="out" aria-label="Zoom out">−</button>'
             '<button class="small" data-dzoom="fit">Fit</button>'
+            '<button class="small" data-dpng title="Save the whole diagram as one sharp PNG file">Save PNG</button>'
             '<a class="button small" href="#/cad">CAD table</a>'
             f'<label class="check-line"><input type="checkbox" data-every-step{checked}> '
             f'Show every step</label></div><p class="dkeys">{keys}</p></header>')

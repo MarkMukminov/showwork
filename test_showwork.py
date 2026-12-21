@@ -2234,6 +2234,13 @@ class YesOrNoRules(unittest.TestCase):
             self.assertNotIn("!", box.split("<b>")[1])
             self.assertNotIn("warned", box.lower())
 
+    def test_the_diagram_page_can_save_a_png(self):
+        self.assertIn("data-dpng", showwork_site.diagram())
+        self.assertIn("site/diagram_png.js", open("index.html", encoding="utf-8").read())
+        js = open("site/diagram_png.js", encoding="utf-8").read()
+        for word in ("toBlob", "image/png", "PNG_MAX_SIDE", "data-dpng"):
+            self.assertIn(word, js)
+
     def test_a_missed_check_prints_the_sign_that_is_true(self):
         sheet = showwork.Sheet("t")
         a = sheet.input("a", 120, "m/s", "Port speed", why="t")
