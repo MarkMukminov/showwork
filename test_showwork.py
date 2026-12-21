@@ -16,6 +16,7 @@ sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
 
 import showwork
+import showwork_trades as trade_list
 import showwork_page
 import showwork_lint
 import showwork_avatar  # noqa: E402
@@ -2357,3 +2358,20 @@ class OriginLinks(unittest.TestCase):
         html = showwork_page.csv_link(v, True)
         self.assertIn('href="#/source/scripts/a/b.csv?q=P1%2C15.0%2Cbar"', html)
         self.assertIn(">b.csv<", html)
+
+
+class RealTrades(unittest.TestCase):
+    """The saved trades of the team, against the real scripts."""
+
+    def test_every_script_value_in_a_saved_trade_is_still_there(self):
+        records = [r for r in showwork.read_records(HERE / "records") if not r.get("script")]
+        offered = {(sid, row[0]) for sid, _, rows in json.loads(
+            showwork_site.trade_choices()) for row in rows}
+        refs = [c["ref"] for tr in trade_list.trades(records) for row in tr["rows"]
+                for c in row["cells"] if "ref" in c]
+        self.assertTrue(refs)
+        for ref in refs:
+            script, _, symbol = ref.partition(":")
+            self.assertIn((script, symbol), offered, ref)
+        # The drop rows of the fuel trade come from the atomization script.
+        self.assertTrue(any(r.startswith("rde/rde_atomization:") for r in refs))

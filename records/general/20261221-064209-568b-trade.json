@@ -1,0 +1,242 @@
+{
+ "type": "trade",
+ "id": "20261221-064209-568b",
+ "script": "",
+ "date": "2026-12-20",
+ "name": "Mark",
+ "title": "Fuel with N2O: ethanol, methanol or isopropanol",
+ "options": [
+  "Ethanol",
+  "Methanol",
+  "Isopropanol"
+ ],
+ "rows": [
+  {
+   "label": "Largest intact drop, worst case (the limit is 35 um at most)",
+   "cells": [
+    {
+     "ref": "rde/rde_atomization:d_max_corr_eth"
+    },
+    {
+     "ref": "rde/rde_atomization:d_max_corr_met"
+    },
+    {
+     "ref": "rde/rde_atomization:d_max_corr_ipa"
+    }
+   ]
+  },
+  {
+   "label": "Cell size (gas, CRECK fit; only isopropanol has been run)",
+   "cells": [
+    {
+     "text": "TBD",
+     "source": "Needs a run of rde_cell_size with ethanol (Cantera and the CRECK file, on the team computer).",
+     "url": ""
+    },
+    {
+     "text": "TBD",
+     "source": "Needs a run of rde_cell_size with methanol (Cantera and the CRECK file, on the team computer).",
+     "url": ""
+    },
+    {
+     "ref": "rde/rde_cell_size:lam"
+    }
+   ]
+  },
+  {
+   "label": "Surface tension at 298 K",
+   "cells": [
+    {
+     "ref": "rde/rde_atomization:sigma_eth"
+    },
+    {
+     "ref": "rde/rde_atomization:sigma_met"
+    },
+    {
+     "ref": "rde/rde_atomization:sigma"
+    }
+   ]
+  },
+  {
+   "label": "Dynamic viscosity at 290 K (lower breaks up more easily)",
+   "cells": [
+    {
+     "ref": "rde/rde_atomization:mu_eth"
+    },
+    {
+     "ref": "rde/rde_atomization:mu_met"
+    },
+    {
+     "ref": "rde/rde_atomization:mu_fuel"
+    }
+   ]
+  },
+  {
+   "label": "Ohnesorge number at 35 um",
+   "cells": [
+    {
+     "ref": "rde/rde_atomization:Oh_lim_eth"
+    },
+    {
+     "ref": "rde/rde_atomization:Oh_lim_met"
+    },
+    {
+     "ref": "rde/rde_atomization:Oh_lim_ipa"
+    }
+   ]
+  },
+  {
+   "label": "Molar mass of the fuel",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:M_eth"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:M_met"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:M_ipa"
+    }
+   ]
+  },
+  {
+   "label": "Molar mass of N2O (same for both)",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:M_ox"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:M_ox"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:M_ox"
+    }
+   ]
+  },
+  {
+   "label": "O/F mass ratio, phi = 1.3",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:OF_eth"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:OF_met"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:OF_ipa"
+    }
+   ]
+  },
+  {
+   "label": "Fuel share of the propellant mass",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:x_eth"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:x_met"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:x_ipa"
+    }
+   ]
+  },
+  {
+   "label": "Ideal Isp at sea level, gas fuel (CEA, 12 bar)",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:Isp_eth"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:Isp_met"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:Isp_ipa"
+    }
+   ]
+  },
+  {
+   "label": "Ideal Isp at sea level, liquid fuel, N2O gas (CEA, 12 bar)",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:Isp_eth_liq"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:Isp_met_liq"
+    },
+    {
+     "text": "no CEA entry",
+     "source": "CEA has no liquid isopropanol.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Ideal Isp at sea level, liquid fuel and liquid N2O (our run, checked against CEA",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:Isp_eth_cor"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:Isp_met_cor"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:Isp_ipa_cor"
+    }
+   ]
+  },
+  {
+   "label": "Ideal detonation speed, 12 bar, 290 K, phi = 1.3",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:D_CJ_eth"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:D_CJ_met"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:D_CJ_ipa"
+    }
+   ]
+  },
+  {
+   "label": "Liquid density, about 20 C (kg/m^3)",
+   "cells": [
+    {
+     "ref": "rde/rde_atomization:rho_eth"
+    },
+    {
+     "ref": "rde/rde_atomization:rho_met"
+    },
+    {
+     "ref": "rde/rde_atomization:rho_fuel"
+    }
+   ]
+  },
+  {
+   "label": "Corrosive to aluminum",
+   "cells": [
+    {
+     "text": "TBD",
+     "source": "Not assessed.",
+     "url": ""
+    },
+    {
+     "text": "TBD",
+     "source": "Not assessed.",
+     "url": ""
+    },
+    {
+     "text": "Not corrosive",
+     "source": "Team statement, 2026-12-21. No source filed.",
+     "url": ""
+    }
+   ],
+   "decided": true
+  }
+ ],
+ "winner": 2,
+ "why": "Not corrosive to aluminum, and atomization is similar to methanol's (only 9% worse)",
+ "at": "742165",
+ "trade": "20261220-182425-fcbc"
+}
