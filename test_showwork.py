@@ -748,6 +748,22 @@ class Trades(Folder):
         self.save("trade", {**self.FIELDS, "title": "Plain"}, script="")
         self.assertNotIn("Winner: <b>IPA", showwork_site.trades())
 
+    def test_a_trade_with_three_options_shows_three_columns_after_an_edit(self):
+        cell = lambda text: {"text": text, "source": "", "url": ""}
+        three = {"title": "Fuel", "options": ["A", "B", "C"], "name": "Ana",
+                 "rows": [{"label": "Cost", "cells": [cell("1"), cell("2"), cell("3")]}]}
+        first = self.save("trade", three, script="")
+        two = {**three, "options": ["A", "B"],
+               "rows": [{"label": "Cost", "cells": [cell("1"), cell("2")]}]}
+        edit = self.save("trade", {**two, "trade": first["id"]}, script="")
+        page = showwork_site.trades()
+        self.assertEqual(page.count("<th class="), 2)
+        # The newest record of a trade wins, so a three-option edit restores it.
+        self.save("trade", {**three, "trade": first["id"]}, script="")
+        page = showwork_site.trades()
+        self.assertEqual(page.count("<th class="), 3)
+        self.assertEqual(page.count("<td"), 3)
+
     def test_edit_and_remove_a_trade(self):
         first = self.save("trade", self.FIELDS, script="")
         self.save("trade", {**self.FIELDS, "title": "Fuel two", "trade": first["id"]},
