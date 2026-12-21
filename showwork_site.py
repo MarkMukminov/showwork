@@ -464,9 +464,9 @@ def diagram(show_all=False, practice=False):
                     warned = sum(any(not c.ok for c in u.checks) for u in group) - bad
                     kind = "rule fail" if bad else "rule warn" if warned else "rule"
                     label = f"{len(group)} checks: {re.sub(r'[#0-9.]+', '', title_of(v)).strip(' ,')}"
-                    said = ([f"✗ {bad} failed"] if bad else []) + (
-                        [f"! {warned} warned"] if warned else [])
-                    words = ", ".join(said) or "✓ all met"
+                    met = len(group) - bad - warned
+                    words = (f"✗ {bad} failed" if bad else
+                             f"{met} of {len(group)} met" if warned else "✓ all met")
                 else:
                     label = f"{len(group)} values like “{v.label}”"
                     words = f"{number(v)} …"
@@ -480,14 +480,38 @@ def diagram(show_all=False, practice=False):
                 warned = not failed and any(not c.ok for c in v.checks)
                 kind = "rule fail" if failed else "rule warn" if warned else "rule"
                 label = v.checks[0].label
-                words = ("✗ " if failed else "! " if warned else "✓ ") + words
+                words = ("✗ " if failed else "" if warned else "✓ ") + words
             elif v.equation or v.code:
                 kind = "calc answer" if v in answers else "calc"
             else:
                 kind = "sourced" if v.source else "choice"
             return label, words, kind, tip
 
-        info = {v: describe(v) for v in nodes}
+        open_quests = {}
+        for q in quest_list.quests(sheet.records, sheet):
+            if q["item"] and not q["results"]:
+                open_quests.setdefault(q["item"], []).append(q)
+
+        def quests_of(v):
+            """The open quests about v, or about any value that v stands for."""
+            return [q for u in groups.get(v, [v]) for q in open_quests.get(u.symbol, [])]
+
+        def with_quest(v, described):
+            label, words, kind, tip = described
+            found = quests_of(v)
+            if not found:
+                return described
+            lines = []
+            for q in found:
+                said = f"Quest: {q['title']}"
+                if q["why"]:
+                    said += f". {q['why']}"
+                if q["priority"]:
+                    said += f" ({quest_list.PRIORITY[q['priority']][1]} priority)"
+                lines.append(said)
+            return label, words, f"{kind} has-quest", tip + "\n" + "\n".join(lines)
+
+        info = {v: with_quest(v, describe(v)) for v in nodes}
         tall = max([base_tall] + [box_height(info[v][0], info[v][1]) for v in nodes])
         spot = {}
 
@@ -548,7 +572,7 @@ def diagram(show_all=False, practice=False):
     keys = "".join(f'<span><i class="dbox {kind}"></i>{words}</span>' for kind, words in (
         ("choice", "Team choice"), ("sourced", "From a source"), ("borrowed", "From a page above"),
         ("calc", "Computed"), ("calc answer", "Answer"), ("rule", "Check"), ("rule warn", "Warned check"),
-        ("rule fail", "Failed check")))
+        ("rule fail", "Failed check"), ("has-quest", "Bold border: a quest to find it")))
     head = ('<header><h1>Diagram</h1><p class="sub">What feeds what. Read each band '
             'from left to right. Click a box to light everything before and after it. '
             'Scroll to zoom, drag to move.</p>'

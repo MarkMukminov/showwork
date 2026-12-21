@@ -2188,6 +2188,17 @@ class YesOrNoRules(unittest.TestCase):
                     self.assertTrue(all(c.level != "fail" or c.ok or c.accepted
                                         for c in v.checks))
 
+    def test_a_value_with_an_open_quest_has_a_bold_border_and_shows_it(self):
+        css = open("site/style.css", encoding="utf-8").read()
+        self.assertIn(".dbox.has-quest{border-width:4px}", css)
+        html = showwork_site.diagram(show_all=True)
+        tips = re.findall(r'class="dbox [^"]*has-quest"[^>]*data-tip="([^"]*)"', html)
+        self.assertTrue(tips)
+        self.assertTrue(all("Quest: " in t for t in tips))
+        for box in re.findall(r'class="dbox rule warn[^>]*><small>.*?</b>', html):
+            self.assertNotIn("!", box.split("<b>")[1])
+            self.assertNotIn("warned", box.lower())
+
     def test_a_missed_check_prints_the_sign_that_is_true(self):
         sheet = showwork.Sheet("t")
         a = sheet.input("a", 120, "m/s", "Port speed", why="t")
