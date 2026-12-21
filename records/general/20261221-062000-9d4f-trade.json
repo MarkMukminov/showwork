@@ -1,0 +1,272 @@
+{
+ "type": "trade",
+ "id": "20261221-062000-9d4f",
+ "script": "",
+ "date": "2026-12-21",
+ "name": "Claude",
+ "title": "Fuel with N2O: ethanol, methanol or isopropanol",
+ "options": [
+  "Ethanol",
+  "Methanol",
+  "Isopropanol"
+ ],
+ "rows": [
+  {
+   "label": "Largest intact drop, worst case (the limit is 35 um at most)",
+   "cells": [
+    {
+     "text": "3.62 um",
+     "source": "d_max = We_c*sigma/(rho_g*v^2), We_c=12(1+2/3 Oh^2), rho_g 19.5, v_rel 61.8 m/s from rde_holes (IPA design, same for all). We_c range 9-12 unconfirmed.",
+     "url": ""
+    },
+    {
+     "text": "3.61 um",
+     "source": "d_max = We_c*sigma/(rho_g*v^2), We_c=12(1+2/3 Oh^2), rho_g 19.5, v_rel 61.8 m/s from rde_holes (IPA design, same for all). We_c range 9-12 unconfirmed.",
+     "url": ""
+    },
+    {
+     "text": "3.56 um",
+     "source": "d_max = We_c*sigma/(rho_g*v^2), We_c=12(1+2/3 Oh^2), rho_g 19.5, v_rel 61.8 m/s from rde_holes (IPA design, same for all). We_c range 9-12 unconfirmed.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Cell size (gas, CRECK fit; only isopropanol has been run)",
+   "cells": [
+    {
+     "text": "TBD",
+     "source": "Needs a run of rde_cell_size with ethanol (Cantera and the CRECK file, on the team computer).",
+     "url": ""
+    },
+    {
+     "text": "TBD",
+     "source": "Needs a run of rde_cell_size with methanol (Cantera and the CRECK file, on the team computer).",
+     "url": ""
+    },
+    {
+     "ref": "rde/rde_sizing:cell"
+    }
+   ]
+  },
+  {
+   "label": "Surface tension at 298 K",
+   "cells": [
+    {
+     "text": "21.86 mN/m",
+     "source": "Bandyopadhyay et al. 2010, pure alcohol at 298 K, seen only in a Consensus search summary. Paper not read.",
+     "url": "https://doi.org/10.1524/zpch.2010.5417"
+    },
+    {
+     "text": "22.32 mN/m",
+     "source": "Bandyopadhyay et al. 2010, pure alcohol at 298 K, seen only in a Consensus search summary. Paper not read.",
+     "url": "https://doi.org/10.1524/zpch.2010.5417"
+    },
+    {
+     "text": "20.31 mN/m",
+     "source": "Bandyopadhyay et al. 2010, pure alcohol at 298 K, seen only in a Consensus search summary. Paper not read.",
+     "url": "https://doi.org/10.1524/zpch.2010.5417"
+    }
+   ]
+  },
+  {
+   "label": "Dynamic viscosity at 290 K (lower breaks up more easily)",
+   "cells": [
+    {
+     "text": "1.56 mPa*s",
+     "source": "Fit mu = b1*exp(-b2*t) at 16.85 C (290 K), b1 and b2 from Chybowski 2025, via a Consensus summary. Paper not read; form of the fit assumed. Looks high against about 1.2 expected.",
+     "url": "https://doi.org/10.3390/en18051038"
+    },
+    {
+     "text": "0.62 mPa*s",
+     "source": "Fit mu = b1*exp(-b2*t) at 16.85 C (290 K), b1 and b2 from Chybowski 2025, via a Consensus summary. Paper not read; form of the fit assumed.",
+     "url": "https://doi.org/10.3390/en18051038"
+    },
+    {
+     "text": "2.62 mPa*s",
+     "source": "Fit mu = b1*exp(-b2*t) at 16.85 C (290 K), b1 and b2 from Chybowski 2025, via a Consensus summary. Paper not read; form of the fit assumed.",
+     "url": "https://doi.org/10.3390/en18051038"
+    }
+   ]
+  },
+  {
+   "label": "Ohnesorge number at 35 um",
+   "cells": [
+    {
+     "text": "0.063",
+     "source": "Oh = mu/sqrt(rho*sigma*L) at L = 35 um, with the viscosity and surface tension above. Viscosity matters little below about 0.1 (rule of thumb, from memory).",
+     "url": ""
+    },
+    {
+     "text": "0.025",
+     "source": "Oh = mu/sqrt(rho*sigma*L) at L = 35 um, with the viscosity and surface tension above. Viscosity matters little below about 0.1 (rule of thumb, from memory).",
+     "url": ""
+    },
+    {
+     "text": "0.111",
+     "source": "Oh = mu/sqrt(rho*sigma*L) at L = 35 um, with the viscosity and surface tension above. Viscosity matters little below about 0.1 (rule of thumb, from memory).",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Molar mass of the fuel",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:M_eth"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:M_met"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:M_ipa"
+    }
+   ]
+  },
+  {
+   "label": "Molar mass of N2O (same for both)",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:M_ox"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:M_ox"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:M_ox"
+    }
+   ]
+  },
+  {
+   "label": "O/F mass ratio, phi = 1.3",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:OF_eth"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:OF_met"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:OF_ipa"
+    }
+   ]
+  },
+  {
+   "label": "Fuel share of the propellant mass",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:x_eth"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:x_met"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:x_ipa"
+    }
+   ]
+  },
+  {
+   "label": "Ideal Isp at sea level, gas fuel (CEA, 12 bar)",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:Isp_eth"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:Isp_met"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:Isp_ipa"
+    }
+   ]
+  },
+  {
+   "label": "Ideal Isp at sea level, liquid fuel, N2O gas (CEA, 12 bar)",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:Isp_eth_liq"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:Isp_met_liq"
+    },
+    {
+     "text": "no CEA entry",
+     "source": "CEA has no liquid isopropanol.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Ideal Isp at sea level, liquid fuel and liquid N2O (our run, checked against CEA)",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:Isp_eth_cor"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:Isp_met_cor"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:Isp_ipa_cor"
+    }
+   ]
+  },
+  {
+   "label": "Ideal detonation speed, 12 bar, 290 K, phi = 1.3",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:D_CJ_eth"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:D_CJ_met"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:D_CJ_ipa"
+    }
+   ]
+  },
+  {
+   "label": "Liquid density, about 20 C (kg/m^3)",
+   "cells": [
+    {
+     "text": "789",
+     "source": "Given by Mark, 20 Dec 2026. No document cited yet.",
+     "url": ""
+    },
+    {
+     "text": "about 792",
+     "source": "Typed from memory, not checked. Needs a source.",
+     "url": ""
+    },
+    {
+     "text": "785",
+     "source": "Typed into the CEARUN run of 14 Dec 2026 (785 kg/m^3). No document cited yet.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Corrosive to aluminum",
+   "decided": true,
+   "cells": [
+    {
+     "text": "TBD",
+     "source": "Not assessed.",
+     "url": ""
+    },
+    {
+     "text": "TBD",
+     "source": "Not assessed.",
+     "url": ""
+    },
+    {
+     "text": "Not corrosive",
+     "source": "Team statement, 2026-12-21. No source filed.",
+     "url": ""
+    }
+   ]
+  }
+ ],
+ "at": "863100",
+ "winner": 2,
+ "why": "Not corrosive to aluminum, and its largest intact drop (3.56 um) is about the same as methanol's (3.61 um), so ligamenting performance is similar.",
+ "trade": "20261220-182425-fcbc"
+}

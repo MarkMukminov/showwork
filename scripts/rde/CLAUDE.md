@@ -30,3 +30,10 @@ A check must never show `1`, `0`, `met`, or `NOT met` alone. Show the numbers, s
 - A standard part, such as an O-ring: add the part value to the rule names. Give the rule `said=` so the text shows the part number, for example `AS568-154 fits, inner seal`.
 - A rule that is not a simple comparison, such as "CAD diameters give the gap": give the rule `said=`. The function takes `u` (name to Value) and `met`. It returns the numbers, for example `3.4 mm = 3.4 mm`. Use `u[name].plain` for a number with its unit.
 - Do not write `yes_no`, `tag=yes_no`, or a flag that only prints `met`. The test `test_the_real_checks_print_numbers` fails if a check prints 1 or 0.
+
+## Records that I write
+
+- Set `"name": "Mark"` on every record that I upload. Mark is the responsible person. Never use "Claude".
+- Make the record with `showwork_site.new_record(...)`. It takes the id from the clock (UTC).
+- If I must write an id by hand, take it from `date -u +%Y%m%d-%H%M%S`. Never invent a later time: the newest id wins, so an id from the future hides every real edit after it. A test fails on this.
+- An edit is a new record with `"trade": <key of the first record>`. Do not change an old record in place.

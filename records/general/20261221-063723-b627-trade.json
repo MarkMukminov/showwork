@@ -1,9 +1,9 @@
 {
  "type": "trade",
- "id": "20261221-193310-9d4f",
+ "id": "20261221-063723-b627",
  "script": "",
- "date": "2026-12-21",
- "name": "Claude",
+ "date": "2026-12-20",
+ "name": "Mark",
  "title": "Fuel with N2O: ethanol, methanol or isopropanol",
  "options": [
   "Ethanol",
@@ -45,7 +45,7 @@
      "url": ""
     },
     {
-     "ref": "rde/rde_sizing:cell"
+     "ref": "rde/rde_cell_size:lam"
     }
    ]
   },
@@ -196,7 +196,7 @@
    ]
   },
   {
-   "label": "Ideal Isp at sea level, liquid fuel and liquid N2O (our run, checked against CEA)",
+   "label": "Ideal Isp at sea level, liquid fuel and liquid N2O (our run, checked against CEA",
    "cells": [
     {
      "ref": "rde/rde_fuel_trade:Isp_eth_cor"
@@ -245,7 +245,6 @@
   },
   {
    "label": "Corrosive to aluminum",
-   "decided": true,
    "cells": [
     {
      "text": "TBD",
@@ -262,11 +261,12 @@
      "source": "Team statement, 2026-12-21. No source filed.",
      "url": ""
     }
-   ]
+   ],
+   "decided": true
   }
  ],
- "at": "863100",
  "winner": 2,
- "why": "Not corrosive to aluminum, and its largest intact drop (3.56 um) is about the same as methanol's (3.61 um), so ligamenting performance is similar.",
+ "why": "Not corrosive to aluminum, and atomization is similar to methanol's (only 9% worse)",
+ "at": "016965",
  "trade": "20261220-182425-fcbc"
 }

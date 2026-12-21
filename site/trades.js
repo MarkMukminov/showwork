@@ -59,6 +59,11 @@ function tradeSetCell(cell, choices, data) {
     const [script, symbol] = [data.ref.split(':')[0], data.ref.split(':').slice(1).join(':')];
     scripts.value = script;
     fill();
+    // A saved value must always show again, even if the list no longer has it.
+    if (![...symbols.options].some(o => o.value === symbol)) {
+      symbols.insertAdjacentHTML('beforeend',
+        `<option value="${esc(symbol)}">${esc(symbol)} (saved earlier)</option>`);
+    }
     symbols.value = symbol;
   } else if (data) {
     mode.value = 'typed';

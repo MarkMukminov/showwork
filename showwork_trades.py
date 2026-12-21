@@ -236,7 +236,10 @@ def choices(found):
     """
     out = []
     for script, sheet in sorted(found, key=lambda f: f[0]):
-        rows = [[v.symbol, v.label, v.text] for v in sheet.values if not v.link]
+        # A value that a page takes from another page stays in the list. A trade
+        # can point at it, and the editor must show it again.
+        rows = [[v.symbol, v.label + (f" (from {v.link.sheet.title})" if v.link else ""),
+                 v.text] for v in sheet.values]
         if rows:
             out.append([script, sheet.title, rows])
     return json.dumps(out)

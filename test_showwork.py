@@ -764,6 +764,24 @@ class Trades(Folder):
         self.assertEqual(page.count("<th class="), 3)
         self.assertEqual(page.count("<td"), 3)
 
+    def test_the_picker_offers_every_value_a_trade_can_save(self):
+        # A trade may point at a value that a page takes from another page.
+        # The editor must list it, or the edit fails with "Pick a script and a value".
+        sheets = [(i, s) for i, s, _ in showwork_site.load_all() if s]
+        offered = {(sid, row[0]) for sid, _, rows in json.loads(
+            showwork_site.trade_choices()) for row in rows}
+        for sid, sheet in sheets:
+            for v in sheet.values:
+                self.assertIn((sid, v.symbol), offered, f"{sid}:{v.symbol}")
+        self.assertIn("saved earlier", open("site/trades.js", encoding="utf-8").read())
+
+    def test_no_saved_record_has_an_id_from_the_future(self):
+        # The newest id wins. An id from the future hides every real edit after it.
+        from datetime import datetime, timedelta, timezone
+        limit = (datetime.now(timezone.utc) + timedelta(minutes=10)).strftime("%Y%m%d-%H%M%S")
+        for r in showwork.read_records(HERE / "records"):
+            self.assertLessEqual(r["id"][:15], limit, r["id"])
+
     def test_edit_and_remove_a_trade(self):
         first = self.save("trade", self.FIELDS, script="")
         self.save("trade", {**self.FIELDS, "title": "Fuel two", "trade": first["id"]},
