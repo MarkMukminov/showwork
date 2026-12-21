@@ -2173,6 +2173,21 @@ class YesOrNoRules(unittest.TestCase):
                 self.assertLessEqual(max(len(v) for v in lefts.values()),
                                      showwork_site.MAX_STACK)
 
+    def test_a_warning_is_yellow_and_a_failure_is_red_in_the_diagram(self):
+        css = open("site/style.css", encoding="utf-8").read()
+        self.assertIn(".dbox.rule.warn{border-color:#d4a20a;background:#fff4bf", css)
+        self.assertIn(".dbox.calc{border-color:#c5d6ef;background:#f4f8fe}", css)
+        html = showwork_site.diagram(show_all=True)
+        self.assertIn("Warned check", html)
+        # A box is red only when a check at level fail missed.
+        for sid, sheet, _ in showwork_site.load_all():
+            if not sheet:
+                continue
+            for v in sheet.values:
+                if v.checks and v.status == "warn":
+                    self.assertTrue(all(c.level != "fail" or c.ok or c.accepted
+                                        for c in v.checks))
+
     def test_a_missed_check_prints_the_sign_that_is_true(self):
         sheet = showwork.Sheet("t")
         a = sheet.input("a", 120, "m/s", "Port speed", why="t")

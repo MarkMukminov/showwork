@@ -800,7 +800,9 @@ body.ondiagram header h1,body.ondiagram header p{margin:0}
 .dbox.borrowed{border-style:dashed;border-color:#888;background:#fafafa}
 .dbox.answer{border-color:#2b63c6;border-width:3px;background:#e8f0fd}
 .dbox.rule{border-color:#3d9a57;background:#e3f3e7;border-radius:20px;padding-left:14px}
+.dbox.rule.warn{border-color:#d4a20a;background:#fff4bf;border-radius:20px;padding-left:14px}
 .dbox.rule.fail{border-color:#d2382a;background:#fbe3e0}
+.dbox.calc{border-color:#c5d6ef;background:#f4f8fe}
 .dbox.picked{box-shadow:0 0 0 3px #f2c230}
 .diagram.searching .dbox:not(.hit){background:#ececec;border-color:#d6d6d6}
 .diagram.searching .dbox:not(.hit) small,.diagram.searching .dbox:not(.hit) b{color:#b0b0b0}

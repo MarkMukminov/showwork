@@ -459,10 +459,14 @@ def diagram(show_all=False, practice=False):
                 group = groups[v]
                 tip = ", ".join(f"{u.label}: {number(u)}" for u in group)
                 if v.checks:
-                    bad = sum(any(not c.ok for c in u.checks) for u in group)
-                    kind = "rule fail" if bad else "rule"
+                    bad = sum(any(not c.ok and c.level == "fail" for c in u.checks)
+                              for u in group)
+                    warned = sum(any(not c.ok for c in u.checks) for u in group) - bad
+                    kind = "rule fail" if bad else "rule warn" if warned else "rule"
                     label = f"{len(group)} checks: {re.sub(r'[#0-9.]+', '', title_of(v)).strip(' ,')}"
-                    words = f"✗ {bad} failed" if bad else "✓ all met"
+                    said = ([f"✗ {bad} failed"] if bad else []) + (
+                        [f"! {warned} warned"] if warned else [])
+                    words = ", ".join(said) or "✓ all met"
                 else:
                     label = f"{len(group)} values like “{v.label}”"
                     words = f"{number(v)} …"
@@ -472,10 +476,11 @@ def diagram(show_all=False, practice=False):
                 kind = "borrowed"
                 tip = f"{v.label}: from {v.link.sheet.title}"
             elif v.checks:
-                failed = any(not c.ok for c in v.checks)
-                kind = "rule fail" if failed else "rule"
+                failed = any(not c.ok and c.level == "fail" for c in v.checks)
+                warned = not failed and any(not c.ok for c in v.checks)
+                kind = "rule fail" if failed else "rule warn" if warned else "rule"
                 label = v.checks[0].label
-                words = ("✗ " if failed else "✓ ") + words
+                words = ("✗ " if failed else "! " if warned else "✓ ") + words
             elif v.equation or v.code:
                 kind = "calc answer" if v in answers else "calc"
             else:
@@ -542,7 +547,8 @@ def diagram(show_all=False, practice=False):
     checked = " checked" if show_all else ""
     keys = "".join(f'<span><i class="dbox {kind}"></i>{words}</span>' for kind, words in (
         ("choice", "Team choice"), ("sourced", "From a source"), ("borrowed", "From a page above"),
-        ("calc", "Computed"), ("calc answer", "Answer"), ("rule", "Check"), ("rule fail", "Failed check")))
+        ("calc", "Computed"), ("calc answer", "Answer"), ("rule", "Check"), ("rule warn", "Warned check"),
+        ("rule fail", "Failed check")))
     head = ('<header><h1>Diagram</h1><p class="sub">What feeds what. Read each band '
             'from left to right. Click a box to light everything before and after it. '
             'Scroll to zoom, drag to move.</p>'
