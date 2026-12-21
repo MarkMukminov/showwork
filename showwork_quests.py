@@ -27,6 +27,21 @@ def live(records):
 PRIORITY = {"high": (1, "High"), "medium": (2, "Medium"), "low": (3, "Low")}
 
 
+def edited(r, records):
+    """A result with its latest edit on top. `was` lists the values before it."""
+    steps = sorted((e for e in live(records)
+                    if e["type"] == "fedit" and e.get("result") == r["id"]),
+                   key=lambda e: (e["id"][:15], str(e.get("at", ""))))
+    if not steps:
+        return r
+    last = steps[-1]
+    out = {**r, **{k: last[k] for k in ("got", "number", "how", "text") if k in last}}
+    out["was"] = [{"got": s.get("got", ""), "name": s.get("name", ""), "date": s.get("date", "")}
+                  for s in [r] + steps[:-1]]
+    out["edited_by"], out["edited_on"] = last.get("name", ""), last.get("date", "")
+    return out
+
+
 def how_of(r):
     return r.get("how") if r.get("how") in HOW else "other"
 
@@ -100,19 +115,33 @@ def result(r, sheet, web):
         if can_try:
             buttons += (f'<button data-try="{r["number"]}" data-script="{esc(script)}" '
                         f'data-item="{esc(r["item"])}">Try it in the script</button>')
+        unit = ""
+        if isinstance(r.get("number"), (int, float)) and sheet:
+            unit = next((v.unit_text for v in sheet.values if v.symbol == r.get("item")), "")
+        got = r["number"] if isinstance(r.get("number"), (int, float)) else r.get("got", "")
+        buttons += (f'<button data-edit-found data-result="{esc(r["id"])}" '
+                    f'data-script="{esc(script)}" data-got="{esc(got)}" data-unit="{esc(unit)}" '
+                    f'data-how="{esc(r.get("how", ""))}" data-text="{esc(r.get("text", ""))}" '
+                    f'data-label="{esc(r.get("label", ""))}">Edit…</button>')
         buttons += (f'<button data-resolve="{esc(r["id"])}" data-what="found" '
                     f'data-script="{esc(script)}">Reopen…</button>')
         buttons = f'<div class="acts">{buttons}</div>'
+    was = ""
+    if r.get("was"):
+        before = "; ".join(f'{esc(w["got"])} ({esc(w["name"])}, {esc(w["date"])})' for w in r["was"])
+        was = (f'<p class="cite edited">Edited by {esc(r.get("edited_by", ""))} on '
+               f'{esc(r.get("edited_on", ""))} to <b>{esc(r.get("got", ""))}</b>. '
+               f'Before: {before}.</p>')
     return (f'<div class="found">{icon(how)}{avatar.who(r.get("name", ""))} got '
             f'<b>{esc(r.get("got", ""))}</b> for {esc(r.get("label", ""))} '
             f'<span class="cite">{HOW[how][1]} trophy · {HOW[how][0].lower()} · '
             f'{esc(r.get("date", ""))}</span>'
-            f'<p>{esc(r.get("text", ""))}</p>{buttons}</div>')
+            f'<p>{esc(r.get("text", ""))}</p>{was}{buttons}</div>')
 
 
 def value_notes(sheet, v, web):
     """What the quest list says about one value, for its row on a script page."""
-    out = "".join(result(r, sheet, web) for r in live(sheet.records)
+    out = "".join(result(edited(r, sheet.records), sheet, web) for r in live(sheet.records)
                   if r["type"] == "found" and r.get("item") == v.symbol)
     wanted = [q for q in quests(sheet.records, sheet)
               if q["item"] == v.symbol and not q["results"]]
@@ -146,12 +175,34 @@ def comment(c, web):
             f'{esc(c.get("text", ""))}{drop}</p>')
 
 
-def claim_source(c, web):
-    """Where the person says the value is: a link to the exact result in a file, or to a web page."""
-    file, url = c.get("file", ""), c.get("url", "")
-    if not (file or url):
+def claim_ref(c, sheets):
+    """The link to a value of a script: (script title, value label, href), or None."""
+    script, _, symbol = c.get("ref", "").partition(":")
+    sheet = (sheets or {}).get(script)
+    try:
+        v = sheet.value(symbol) if sheet else None
+    except (KeyError, ValueError):
+        v = None
+    if not sheet:
+        return None
+    return sheet.title, (v.label if v else symbol), \
+        f"#/s/{script}" + (f"?go={v.key}" if v else "")
+
+
+def claim_source(c, web, sheets=None):
+    """Where the person says the value is: a value of a script, the exact result in a file, or a web page."""
+    file, url, ref = c.get("file", ""), c.get("url", ""), claim_ref(c, sheets) if c.get("ref") else None
+    if not (file or url or ref):
         return ""
     name = esc(c.get("src") or file or url)
+    if ref:
+        title, label, href = ref
+        link = (f'<a href="{esc(href)}">{esc(title)}: {esc(label)}</a>' if web
+                else f"{esc(title)}: {esc(label)}")
+        if file or url:
+            link += " · "
+    else:
+        link = ""
     if file and web:
         query = []
         if c.get("quote"):
@@ -159,17 +210,17 @@ def claim_source(c, web):
         if c.get("page"):
             query.append(f"page={int(c['page'])}")
         href = "#/source/" + quote_url(file) + ("?" + "&".join(query) if query else "")
-        link = f'<a href="{esc(href)}">{name}</a>'
+        link += f'<a href="{esc(href)}">{name}</a>'
         if c.get("quote"):
             link += f' <span class="cite">“{esc(c["quote"])}”</span>'
     elif url and web and url.startswith(("http://", "https://")):
-        link = f'<a href="{esc(url)}" target="_blank" rel="noopener">{name}</a>'
-    else:
-        link = name
+        link += f'<a href="{esc(url)}" target="_blank" rel="noopener">{name}</a>'
+    elif file or url:
+        link += name
     return f'<br><span class="claimsrc">Source: {link}</span>'
 
 
-def card(q, sheet, web):
+def card(q, sheet, web, sheets=None):
     """One quest that is still open."""
     where = (f'<a href="#/s/{esc(sheet.id)}">{esc(sheet.title)}</a>'
              if sheet else "No script yet")
@@ -178,7 +229,7 @@ def card(q, sheet, web):
         drop = (f' <button class="small" data-resolve="{esc(c["id"])}" data-what="claim" '
                 f'data-script="{esc(q["script"])}">Drop</button>' if web else "")
         who += (f'<p class="claim">{avatar.who(c.get("name", ""))} claimed this '
-                f'on {esc(c.get("date", ""))}.{drop}{claim_source(c, web)}</p>')
+                f'on {esc(c.get("date", ""))}.{drop}{claim_source(c, web, sheets)}</p>')
     buttons = ""
     if web:
         if q["claims"]:
@@ -226,7 +277,7 @@ def page(groups, records, web=True, practice=False):
     # The urgent ones come first, then the free ones.
     wanted.sort(key=lambda pair: (PRIORITY.get(pair[0]["priority"], (9,))[0],
                                   bool(pair[0]["claims"])))
-    done = [r for r in live(records) if r["type"] == "found"][::-1]
+    done = [edited(r, records) for r in live(records) if r["type"] == "found"][::-1]
 
     people = {}
     for r in done:
@@ -244,7 +295,7 @@ def page(groups, records, web=True, practice=False):
 
     add = ('<div class="acts"><button data-new-quest>Add a quest…</button></div>'
            if web and not practice else "")
-    cards = "".join(card(q, sheet, web) for q, sheet in wanted)
+    cards = "".join(card(q, sheet, web, sheets) for q, sheet in wanted)
     finished = "".join(result(r, sheets.get(r.get("script")), web) for r in done)
     title = ("" if practice else
              '<header><h1>Quests</h1><p class="sub">Values that we still need. '

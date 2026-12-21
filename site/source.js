@@ -106,10 +106,16 @@ async function showPdf(into, url, name, quote, wantPage) {
   return hit;
 }
 
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
 // The page that lists every file of sources/.
 export async function listSources(into) {
   const index = await (await fetch('sources/index.json')).json();
+  for (const u of JSON.parse(site.uploaded_sources()))
+    index[u.file] = {title: u.title, by: u.name, date: u.date, size: u.size};
   const rows = Object.entries(index).map(([name, s]) => {
+    if (s.by) return `<tr><td><a href="#/source/${encodeURIComponent(name)}">${esc(s.title || name)}</a></td>` +
+      `<td>${esc(name)}</td><td>whole file, ${(s.size / 1048576).toFixed(1)} MB, added by ${esc(s.by)} on ${esc(s.date)}</td></tr>`;
     const kept = s.pages ? `${s.pages.length} of ${s.of} pages kept (${s.pages.join(', ')})` : 'whole file';
     return `<tr><td><a href="#/source/${encodeURIComponent(name)}">${s.title || name}</a></td>` +
       `<td>${name}</td><td>${kept}</td></tr>`;

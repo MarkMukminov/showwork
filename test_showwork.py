@@ -649,6 +649,51 @@ class Quests(Folder):
         self.save("claim", self.QUEST)
         self.assertNotIn("claimsrc", showwork_site.quests())
 
+    def test_a_turned_in_result_can_be_edited_and_keeps_its_history(self):
+        self.save("claim", self.QUEST)
+        found = self.turn_in()
+        self.save("fedit", {"result": found["id"], "got": "9", "how": "test",
+                            "text": "Soot foil, run 4", "name": "Ben"})
+        page = showwork_site.quests()
+        self.assertIn("<b>9 mm</b>", page)
+        self.assertIn("Edited by Ben", page)
+        self.assertIn("Before: 8.5 mm (Ana,", page)
+        self.assertIn("Soot foil, run 4", page)
+        self.save("fedit", {"result": found["id"], "got": "9.5", "how": "test",
+                            "text": "Soot foil, run 5", "name": "Ana"})
+        page = showwork_site.quests()
+        self.assertIn("<b>9.5 mm</b>", page)
+        self.assertIn("Before: 8.5 mm (Ana,", page)
+        self.assertIn("9 mm (Ben,", page)
+
+    def test_an_edit_of_a_result_needs_a_number_and_a_person(self):
+        self.save("claim", self.QUEST)
+        found = self.turn_in()
+        base = {"result": found["id"], "got": "9", "how": "test", "text": "x", "name": "Ben"}
+        for bad, words in (({"got": "abc"}, "number"), ({"name": ""}, "name"),
+                           ({"name": "Claude"}, "person"), ({"result": "nope"}, "not there")):
+            with self.assertRaisesRegex(ValueError, words):
+                self.save("fedit", {**base, **bad})
+
+    def test_a_claim_links_to_a_value_of_a_script(self):
+        self.save("claim", {**self.QUEST, "ref": "rde/rde_chamber:K"})
+        self.assertRegex(showwork_site.quests(),
+                         r'Source: <a href="#/s/rde/rde_chamber\?go=\w+">Combustion chamber sizing: ')
+
+    def test_a_new_source_file_has_a_size_limit_and_a_name_rule(self):
+        rules = json.loads(showwork_site.upload_rules())
+        self.assertEqual(rules["mb"], showwork_site.MAX_UPLOAD_MB)
+        ok = {"file": "run-3.pdf", "size": 1000, "title": "Soot foil run 3", "name": "Ana"}
+        self.save("srcfile", ok, script="")
+        self.assertEqual([u["file"] for u in json.loads(showwork_site.uploaded_sources())],
+                         ["run-3.pdf"])
+        big = showwork_site.MAX_UPLOAD_MB * 1024 * 1024 + 1
+        for bad, words in (({"size": big}, "too big"), ({"size": 0}, "too big"),
+                           ({"file": "run.exe"}, "PDF"), ({"file": "../x.pdf"}, "PDF"),
+                           ({"name": "Claude"}, "person"), ({"file": "RUN-3.PDF"}, "there already")):
+            with self.assertRaisesRegex(ValueError, words):
+                self.save("srcfile", {**ok, **bad}, script="")
+
     def test_the_same_person_cannot_claim_twice(self):
         self.save("claim", self.QUEST)
         with self.assertRaisesRegex(ValueError, "already"):

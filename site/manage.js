@@ -327,7 +327,10 @@ function dropKey() {
 
 // One new file in the repository, with no GitHub page.
 async function commitFile(path, content) {
-  const bytes = new TextEncoder().encode(content);
+  return commitBytes(path, new TextEncoder().encode(content));
+}
+
+async function commitBytes(path, bytes) {
   let binary = '';
   for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
   const answer = await askGitHub(`/contents/${path.split('/').map(encodeURIComponent).join('/')}`,

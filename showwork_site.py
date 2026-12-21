@@ -337,6 +337,8 @@ def cad_table(practice=False):
 # ---------------------------------------------------------------- diagram
 
 MAX_STACK = 10  # boxes in one column of the diagram, at most
+MAX_UPLOAD_MB = 10  # the biggest file that a person can add to the Sources tab
+UPLOAD_TYPES = ("pdf", "csv", "txt", "png", "jpg", "jpeg")
 
 
 def diagram(show_all=False, practice=False):
@@ -788,6 +790,19 @@ def trades():
     records = [r for r in new_run().records if r["script"] == ""]
     sheets = {i: s for i, s, _ in load_all() if s}
     return trade_list.view(records, sheets)
+
+
+def upload_rules():
+    """JSON: the biggest file in MB, and the kinds of file, for a new source."""
+    return json.dumps({"mb": MAX_UPLOAD_MB, "types": list(UPLOAD_TYPES)})
+
+
+def uploaded_sources():
+    """JSON: the files that people added to the Sources tab, [{file, title, name, date, size}]."""
+    mine = [r for r in quest_list.live(showwork.Run(ROOT).records)
+            if r["type"] == "srcfile" and r["script"] == ""]
+    return json.dumps([{k: r.get(k, "") for k in ("file", "title", "name", "date", "size")}
+                       for r in mine])
 
 
 def trade_choices():
@@ -1445,7 +1460,7 @@ def new_record(kind, script_id, fields, trial="{}"):
         sheet = load(script_id)  # official values only, never test values
         records = sheet.records
     elif kind in ("quest", "claim", "found", "close", "person", "report", "fix",
-                  "qedit", "qnote", "trade"):
+                  "qedit", "qnote", "trade", "fedit", "srcfile"):
         sheet = None
         records = [r for r in showwork.Run(ROOT).records if r["script"] == ""]
     else:
@@ -1533,6 +1548,42 @@ def new_record(kind, script_id, fields, trial="{}"):
         record.update(trade_list.part(fields, load), at=now.strftime("%f"))
         if key:
             record["trade"] = key  # an edit: the latest record of a key wins
+    elif kind == "srcfile":
+        # A file that a person adds to the Sources tab. The page puts the file itself in sources/.
+        file = str(fields.get("file") or "").strip()
+        if not re.fullmatch(r"\w[\w.-]*\.(" + "|".join(UPLOAD_TYPES) + ")", file, re.I):
+            raise ValueError("A source must be a " + ", ".join(t.upper() for t in UPLOAD_TYPES)
+                             + " file with a plain name.")
+        size = int(fields.get("size") or 0)
+        if size <= 0 or size > MAX_UPLOAD_MB * 1024 * 1024:
+            raise ValueError(f"The file is too big. The limit is {MAX_UPLOAD_MB} MB.")
+        need("name", "Type your name.")
+        if any(r["type"] == "srcfile" and r.get("file", "").lower() == file.lower()
+               for r in quest_list.live(records)):
+            raise ValueError("A file with this name is there already. Rename your file.")
+        record.update(file=file, size=size,
+                      title=(str(fields.get("title") or "").strip() or file)[:140])
+    elif kind == "fedit":
+        # An edit of a result that a person turned in. The old value stays in the history.
+        target = next((r for r in quest_list.live(records) if r["type"] == "found"
+                       and r["id"] == fields.get("result")), None)
+        if not target:
+            raise ValueError("That result is not there now. Reload the page.")
+        q = next((q for q in quest_list.quests(records, sheet)
+                  if q["key"] == target.get("quest")), None)
+        need("name", "Type your name.")
+        got = need("got", "Type what you got.")
+        number = None
+        if q and q["number"]:
+            number = as_number(got)
+            got = f"{got} {q['unit']}".strip()
+        if fields.get("how") not in callout.HOW:
+            raise ValueError("Pick how you got it.")
+        record.update(result=target["id"], quest=target.get("quest", ""),
+                      item=target.get("item", ""), label=target.get("label", ""),
+                      got=got, number=number, how=fields["how"],
+                      text=need("text", "Say how you got it."),
+                      at=now.strftime("%f"))  # the latest one wins
     elif kind in ("qedit", "qnote"):
         q = next((q for q in quest_list.quests(records, sheet)
                   if q["key"] == fields.get("quest")), None)
@@ -1569,10 +1620,13 @@ def new_record(kind, script_id, fields, trial="{}"):
             page_no = str(fields.get("page") or "").strip()
             if page_no and not page_no.isdigit():
                 raise ValueError("The page number must be a whole number.")
+            ref = str(fields.get("ref") or "").strip()
+            if ref and not re.fullmatch(r"[\w/.-]+:\S+", ref):
+                raise ValueError("Pick a value from the list.")
             quote = str(fields.get("quote") or "").strip()[:300]
             if (quote or page_no) and not file:
                 raise ValueError("Pick the file that the text or the page is in.")
-            record.update(quest=q["key"], title=q["title"], file=file, quote=quote,
+            record.update(quest=q["key"], title=q["title"], file=file, ref=ref, quote=quote,
                           page=int(page_no) if page_no else 0, url=url,
                           src=str(fields.get("src") or "").strip()[:120])
         else:

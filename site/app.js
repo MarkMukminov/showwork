@@ -567,6 +567,7 @@ view.addEventListener('click', e => {
   else if (has('data-new-quest')) questDialog({});
   else if (has('data-new-trade')) tradeDialog();
   else if (has('data-edit-trade')) tradeDialog(JSON.parse(button.closest('[data-trade]').dataset.trade));
+  else if (has('data-edit-found')) editFoundDialog(button.dataset);
   else if (has('data-edit-quest')) editQuestDialog(button.closest('[data-quest]').dataset);
   else if (has('data-comment-quest')) questNoteDialog(button.closest('[data-quest]').dataset);
   else if (has('data-claim')) claimDialog(button.closest('[data-quest]').dataset);
@@ -920,6 +921,21 @@ function editQuestDialog(q) {
     });
 }
 
+function editFoundDialog(d) {
+  // Change one part of a result. The page keeps the old value and shows it.
+  ask('Edit this result',
+    `<p><b>${esc(d.label)}</b></p>` +
+    `<label>What you got${d.unit ? ` (in ${esc(d.unit)})` : ''}<input name="got" value="${esc(d.got)}" autocomplete="off"></label>` +
+    '<p>How did you get it?</p>' + picks('how', marks.how, d.how) +
+    `<label>Proof: the test, the file, or a link<textarea name="text" rows="3">${esc(d.text)}</textarea></label>` +
+    nameBox() + '<p class="cite">The page shows the value before your edit.</p>',
+    'Save the edit',
+    f => {
+      remember(f.name);
+      send(site.new_record('fedit', d.script, JSON.stringify({...f, result: d.result})));
+    });
+}
+
 function questNoteDialog(q) {
   ask('Comment on this quest',
     `<p><b>${esc(q.title)}</b></p>` +
@@ -932,14 +948,26 @@ function questNoteDialog(q) {
 }
 
 async function claimDialog(q) {
-  // The files of sources/ are the choices. Without the list, a link still works.
-  const files = await fetch('sources/index.json').then(r => r.json()).catch(() => ({}));
-  const options = '<option value="">No file</option>' + Object.entries(files)
+  // Three kinds of source, all optional: a value of a script, a file of the Sources tab
+  // (or a new file), and a link. A claim can use more than one.
+  const index = await fetch('sources/index.json').then(r => r.json()).catch(() => ({}));
+  const rules = JSON.parse(site.upload_rules());
+  const files = {...index};
+  for (const u of JSON.parse(site.uploaded_sources())) files[u.file] = {title: u.title};
+  const fileOptions = '<option value="">No file</option>' + Object.entries(files)
     .map(([name, s]) => `<option value="${esc(name)}">${esc(s.title || name)}</option>`).join('');
+  const scriptOptions = '<option value="">No script</option>' + JSON.parse(site.trade_choices())
+    .map(([id, title, rows]) => `<optgroup label="${esc(title)}">` + rows.map(([symbol, label]) =>
+      `<option value="${esc(id)}:${esc(symbol)}">${esc(label)}</option>`).join('') + '</optgroup>').join('');
   ask('Claim this quest',
     `<p><b>${esc(q.title)}</b></p><p class="cite">Your team sees that you work on it.</p>` +
     '<fieldset class="srcbox"><legend>Where you will get it (optional)</legend>' +
-    `<label>A file of the team<select name="file">${options}</select></label>` +
+    `<label>A value of a script<select name="ref">${scriptOptions}</select></label>` +
+    `<label>A file in the Sources tab<select name="file">${fileOptions}</select></label>` +
+    `<label>Or add a new file (up to ${rules.mb} MB)<input type="file" name="upload" ` +
+    `accept="${rules.types.map(t => '.' + t).join(',')}"></label>` +
+    '<p class="cite">A new file goes into the Sources tab. The repository is public, so everyone can read it. ' +
+    'Adding a file needs the GitHub key of the Share page.</p>' +
     '<label>The exact result in that file: text to find<input name="quote" autocomplete="off"></label>' +
     '<label>Its page number (a PDF)<input name="page" inputmode="numeric" autocomplete="off"></label>' +
     '<label>Or a link to a source<input name="url" placeholder="https://" autocomplete="off"></label>' +
@@ -948,8 +976,29 @@ async function claimDialog(q) {
     'I will get it',
     f => {
       remember(f.name);
-      send(site.new_record('claim', q.script, JSON.stringify({...f, quest: q.quest})));
+      const upload = f.upload instanceof File && f.upload.size ? f.upload : null;
+      delete f.upload;
+      const claim = () => send(site.new_record('claim', q.script, JSON.stringify({...f, quest: q.quest})));
+      if (!upload) return claim();
+      uploadSource(upload, f, rules, files).then(name => { f.file = name; claim(); })
+        .catch(err => { dialog.querySelector('.err').textContent = why(err); });
     });
+}
+
+// Put a new file into sources/ of the repository, and list it in the Sources tab.
+async function uploadSource(file, f, rules, taken) {
+  const name = file.name.replace(/\s+/g, '-');
+  if (file.size > rules.mb * 1024 * 1024)
+    throw new Error(`The file is ${(file.size / 1048576).toFixed(1)} MB. The limit is ${rules.mb} MB.`);
+  if (taken[name]) throw new Error('A file with this name is there already. Rename your file.');
+  if (!gitHubKey())
+    throw new Error('Adding a file needs the GitHub key. Open the Share page, paste the key, and try again.');
+  // Python checks the name, the size and the person first. It throws before anything is sent.
+  const result = site.new_record('srcfile', '', JSON.stringify(
+    {file: name, size: file.size, title: f.src || name, name: f.name}));
+  await commitBytes(`sources/${name}`, new Uint8Array(await file.arrayBuffer()));
+  send(result);
+  return name;
 }
 
 function foundDialog(q) {

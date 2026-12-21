@@ -769,7 +769,7 @@ _loading = None  # [run, script id, sheet] while a script runs
 RECORD_TYPES = ("signoff", "comment", "version", "flag", "accept", "close",
                 "quest", "claim", "found", "person", "report", "fix",
                 "upload", "link", "status", "mark", "reason", "require", "tune", "words",
-                "qedit", "qnote", "trade")
+                "qedit", "qnote", "trade", "fedit", "srcfile")
 
 def number_scripts(saved, ids):
     """{script id: number}. A script keeps its number. A new one gets the next."""
