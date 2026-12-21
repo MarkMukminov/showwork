@@ -43,6 +43,16 @@ def load(script_id, trial=None):
     return new_run(trial).load(script_id)
 
 
+def _script_for_quests(script_id):
+    try:
+        return load(script_id)
+    except Exception:  # a broken script shows no value
+        return None
+
+
+quest_list.sheet_of = _script_for_quests
+
+
 def load_all(practice=False, deleted=False):
     """(id, sheet, error) for each script. A broken script stops only itself.
 
@@ -1593,17 +1603,19 @@ def new_record(kind, script_id, fields, trial="{}"):
         q = next((q for q in quest_list.quests(records, sheet)
                   if q["key"] == target.get("quest")), None)
         need("name", "Type your name.")
-        got = need("got", "Type what you got.")
-        number = None
-        if q and q["number"]:
-            number = as_number(got)
-            got = f"{got} {q['unit']}".strip()
+        source = source_of(fields)
+        got, number = "", None  # a value of a script comes from the script, always the latest
+        if not source["ref"]:
+            got = need("got", "Type what you got.")
+            if q and q["number"]:
+                number = as_number(got)
+                got = f"{got} {q['unit']}".strip()
         if fields.get("how") not in callout.HOW:
             raise ValueError("Pick how you got it.")
         record.update(result=target["id"], quest=target.get("quest", ""),
                       item=target.get("item", ""), label=target.get("label", ""),
                       got=got, number=number, how=fields["how"],
-                      text=need("text", "Say how you got it."), **source_of(fields),
+                      text=need("text", "Say how you got it."), **source,
                       at=now.strftime("%f"))  # the latest one wins
     elif kind in ("qedit", "qnote"):
         q = next((q for q in quest_list.quests(records, sheet)
@@ -1636,18 +1648,20 @@ def new_record(kind, script_id, fields, trial="{}"):
         else:
             if not q["claims"]:
                 raise ValueError("Claim it first.")
-            got = need("got", "Type what you got.")
-            number = None
-            if q["number"]:
-                number = as_number(got)
-                got = f"{got} {q['unit']}".strip()
+            source = source_of(fields)
+            got, number = "", None  # a value of a script comes from the script, always the latest
+            if not source["ref"]:
+                got = need("got", "Type what you got.")
+                if q["number"]:
+                    number = as_number(got)
+                    got = f"{got} {q['unit']}".strip()
             if fields.get("how") not in callout.HOW:
                 raise ValueError("Pick how you got it.")
             proof = need("text", "Say how you got it.")
             need("name", "Type your name to sign off.")
             record.update(quest=q["key"], item=q["item"], label=q["title"],
                           got=got, number=number, how=fields["how"], text=proof,
-                          **source_of(fields))
+                          **source)
     elif kind == "person":
         need("name", "Type your name.")
         character = str(fields.get("character"))

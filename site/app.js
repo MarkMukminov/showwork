@@ -926,7 +926,7 @@ async function editFoundDialog(d) {
   // Change one part of a result. The page keeps the old value and shows it.
   ask('Edit this result',
     `<p><b>${esc(d.label)}</b></p>` +
-    `<label>What you got${d.unit ? ` (in ${esc(d.unit)})` : ''}<input name="got" value="${esc(d.got)}" autocomplete="off"></label>` +
+    `<label data-got>What you got${d.unit ? ` (in ${esc(d.unit)})` : ''}<input name="got" value="${esc(d.got)}" autocomplete="off"></label>` +
     '<p>How did you get it?</p>' + picks('how', marks.how, d.how) +
     `<label>Proof: the test, the file, or a link<textarea name="text" rows="3">${esc(d.text)}</textarea></label>` +
     box.html + nameBox() + '<p class="cite">The page shows the value before your edit.</p>',
@@ -1018,6 +1018,7 @@ async function sourceBox() {
       };
       const choose = item => {
         field.value = item.value;
+        if (name === 'ref') liveValue(true);
         chosen.querySelector('b').textContent = item.group ? `${item.label} (${item.group})` : item.label;
         chosen.hidden = false;
         q.hidden = all.hidden = list.hidden = true;
@@ -1040,6 +1041,7 @@ async function sourceBox() {
       });
       box.querySelector('[data-srch-clear]').addEventListener('click', () => {
         field.value = '';
+        if (name === 'ref') liveValue(false);
         chosen.hidden = true;
         q.hidden = all.hidden = false;
         q.focus();
@@ -1047,6 +1049,22 @@ async function sourceBox() {
     }
   }
   return {html, rules, files, wire};
+}
+
+// A value of a script comes from the script, so the person types no number.
+function liveValue(on) {
+  const got = dialog.querySelector('[data-got]');
+  if (!got) return;
+  got.hidden = on;
+  got.querySelector('input').disabled = on;
+  let note = dialog.querySelector('[data-live]');
+  if (on && !note) {
+    note = Object.assign(document.createElement('p'), {className: 'cite'});
+    note.dataset.live = '1';
+    note.textContent = 'The number comes from the script. It changes when the script changes.';
+    got.after(note);
+  }
+  if (note) note.hidden = !on;
 }
 
 // Fill the source box with what a result has now.
@@ -1094,7 +1112,7 @@ async function foundDialog(q) {
     : `The number you got${q.unit ? ` (in ${q.unit})` : ''}`;
   ask('Turn in the quest',
     `<p><b>${esc(q.title)}</b></p>` +
-    `<label>${esc(label)}<input name="got" autocomplete="off"></label>` +
+    `<label data-got>${esc(label)}<input name="got" autocomplete="off"></label>` +
     '<p>How did you get it?</p>' + picks('how', marks.how, q.how) +
     '<label>Proof: the test, the file, or a link<textarea name="text" rows="3"></textarea></label>' +
     box.html +

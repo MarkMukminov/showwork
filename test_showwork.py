@@ -644,6 +644,30 @@ class Quests(Folder):
         self.assertRegex(showwork_site.quests(),
                          r'Source: <a href="#/s/rde/rde_chamber\?go=\w+">Combustion chamber sizing: ')
 
+    def test_a_script_value_follows_the_script_and_needs_no_typed_number(self):
+        import types
+        import showwork_quests as qmod
+        self.save("claim", self.QUEST)
+        found = self.turn_in(ref="rde/other:x", got="")
+        self.assertEqual(found["got"], "")
+        self.assertIsNone(found["number"])
+        before = qmod.sheet_of
+        try:
+            for text in ("5 mm", "7 mm"):
+                qmod.sheet_of = lambda script, text=text: types.SimpleNamespace(
+                    title="Other", value=lambda symbol: types.SimpleNamespace(
+                        text=text, label="X", key="v1"))
+                self.assertIn(f"<b>{text}</b>", showwork_site.quests())
+            qmod.sheet_of = lambda script: None
+            self.assertIn("not there now", showwork_site.quests())
+        finally:
+            qmod.sheet_of = before
+
+    def test_a_result_with_a_typed_number_still_needs_one(self):
+        self.save("claim", self.QUEST)
+        with self.assertRaisesRegex(ValueError, "what you got"):
+            self.turn_in(got="")
+
     def test_the_source_of_a_result_must_be_a_real_kind_of_link(self):
         self.save("claim", self.QUEST)
         for bad, words in (({"url": "javascript:alert(1)"}, "http"),

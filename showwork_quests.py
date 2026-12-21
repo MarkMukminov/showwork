@@ -110,7 +110,7 @@ def result(r, sheet, web, sheets=None):
     how, script = how_of(r), r.get("script", "")
     buttons = ""
     if web:
-        can_try = (sheet and isinstance(r.get("number"), (int, float))
+        can_try = (sheet and not r.get("ref") and isinstance(r.get("number"), (int, float))
                    and any(v.symbol == r.get("item") and not v.link
                            for v in sheet.inputs))
         if can_try:
@@ -119,7 +119,8 @@ def result(r, sheet, web, sheets=None):
         unit = ""
         if isinstance(r.get("number"), (int, float)) and sheet:
             unit = next((v.unit_text for v in sheet.values if v.symbol == r.get("item")), "")
-        got = r["number"] if isinstance(r.get("number"), (int, float)) else r.get("got", "")
+        got = "" if r.get("ref") else (
+            r["number"] if isinstance(r.get("number"), (int, float)) else r.get("got", ""))
         buttons += (f'<button data-edit-found data-result="{esc(r["id"])}" '
                     f'data-script="{esc(script)}" data-got="{esc(got)}" data-unit="{esc(unit)}" '
                     f'data-how="{esc(r.get("how", ""))}" data-text="{esc(r.get("text", ""))}" '
@@ -132,12 +133,13 @@ def result(r, sheet, web, sheets=None):
         buttons = f'<div class="acts">{buttons}</div>'
     was = ""
     if r.get("was"):
-        before = "; ".join(f'{esc(w["got"])} ({esc(w["name"])}, {esc(w["date"])})' for w in r["was"])
+        before = "; ".join(f'{esc(w["got"] or "a value of a script")} ({esc(w["name"])}, {esc(w["date"])})'
+                           for w in r["was"])
         was = (f'<p class="cite edited">Edited by {esc(r.get("edited_by", ""))} on '
-               f'{esc(r.get("edited_on", ""))} to <b>{esc(r.get("got", ""))}</b>. '
+               f'{esc(r.get("edited_on", ""))} to <b>{esc(shown(r, sheets))}</b>. '
                f'Before: {before}.</p>')
     return (f'<div class="found">{icon(how)}{avatar.who(r.get("name", ""))} got '
-            f'<b>{esc(r.get("got", ""))}</b> for {esc(r.get("label", ""))} '
+            f'<b>{esc(shown(r, sheets))}</b> for {esc(r.get("label", ""))} '
             f'<span class="cite">{HOW[how][1]} trophy · {HOW[how][0].lower()} · '
             f'{esc(r.get("date", ""))}</span>'
             f'<p>{esc(r.get("text", ""))}</p>{claim_source(r, web, sheets or {sheet.id: sheet} if sheet else sheets)}{was}{buttons}</div>')
@@ -177,6 +179,27 @@ def comment(c, web):
     return (f'<p class="qnote">{avatar.who(c.get("name", ""))} '
             f'<span class="cite">{esc(c.get("date", ""))}</span> '
             f'{esc(c.get("text", ""))}{drop}</p>')
+
+
+sheet_of = None  # set by showwork_site: gives the sheet of a script id, or None
+
+
+def ref_value(r, sheets):
+    """The value of the script that a result points at, as it is now. None if it is gone."""
+    script, _, symbol = r.get("ref", "").partition(":")
+    sheet = (sheets or {}).get(script) or (sheet_of(script) if sheet_of else None)
+    try:
+        return sheet.value(symbol) if sheet else None
+    except (KeyError, ValueError):
+        return None
+
+
+def shown(r, sheets):
+    """The value of a result for the page. A script value is the one that the script has now."""
+    if not r.get("ref"):
+        return r.get("got", "")
+    v = ref_value(r, sheets)
+    return v.text if v else "(the script value is not there now)"
 
 
 def claim_ref(c, sheets):
