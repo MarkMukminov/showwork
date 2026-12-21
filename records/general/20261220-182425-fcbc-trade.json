@@ -4,7 +4,7 @@
  "script": "",
  "date": "2026-12-20",
  "name": "Claude",
- "title": "Fuel with N2O: ethanol, methanol or isopropanol (preliminary)",
+ "title": "Fuel with N2O: ethanol, methanol or isopropanol",
  "options": [
   "Ethanol",
   "Methanol",
@@ -12,42 +12,40 @@
  ],
  "rows": [
   {
-   "label": "Droplet size, at most 35 um (hand calc pending)",
+   "label": "Largest intact drop, worst case (the limit is 35 um at most)",
    "cells": [
     {
-     "text": "TBD",
-     "source": "Placeholder. The 35 um limit is a ceiling, not a target.",
+     "text": "3.62 um",
+     "source": "d_max = We_c*sigma/(rho_g*v^2), We_c=12(1+2/3 Oh^2), rho_g 19.5, v_rel 61.8 m/s from rde_holes (IPA design, same for all). We_c range 9-12 unconfirmed.",
      "url": ""
     },
     {
-     "text": "TBD",
-     "source": "Placeholder. The 35 um limit is a ceiling, not a target.",
+     "text": "3.61 um",
+     "source": "d_max = We_c*sigma/(rho_g*v^2), We_c=12(1+2/3 Oh^2), rho_g 19.5, v_rel 61.8 m/s from rde_holes (IPA design, same for all). We_c range 9-12 unconfirmed.",
      "url": ""
     },
     {
-     "text": "TBD",
-     "source": "Placeholder.",
+     "text": "3.56 um",
+     "source": "d_max = We_c*sigma/(rho_g*v^2), We_c=12(1+2/3 Oh^2), rho_g 19.5, v_rel 61.8 m/s from rde_holes (IPA design, same for all). We_c range 9-12 unconfirmed.",
      "url": ""
     }
    ]
   },
   {
-   "label": "Cell size (hand calc pending)",
+   "label": "Cell size (gas, CRECK fit; only isopropanol has been run)",
    "cells": [
     {
      "text": "TBD",
-     "source": "Placeholder. Needs a rerun of the cell size fit for each fuel.",
+     "source": "Needs a run of rde_cell_size with ethanol (Cantera and the CRECK file, on the team computer).",
      "url": ""
     },
     {
      "text": "TBD",
-     "source": "Placeholder. Needs a rerun of the cell size fit for each fuel.",
+     "source": "Needs a run of rde_cell_size with methanol (Cantera and the CRECK file, on the team computer).",
      "url": ""
     },
     {
-     "text": "TBD",
-     "source": "Placeholder.",
-     "url": ""
+     "ref": "rde/rde_sizing:cell"
     }
    ]
   },
@@ -72,21 +70,41 @@
    ]
   },
   {
-   "label": "Dynamic viscosity (lower breaks up more easily)",
+   "label": "Dynamic viscosity at 290 K (lower breaks up more easily)",
    "cells": [
     {
-     "text": "TBD",
-     "source": "Placeholder. Needs a sourced value at 290 K.",
+     "text": "1.56 mPa*s",
+     "source": "Fit mu = b1*exp(-b2*t) at 16.85 C (290 K), b1 and b2 from Chybowski 2025, via a Consensus summary. Paper not read; form of the fit assumed. Looks high against about 1.2 expected.",
+     "url": "https://doi.org/10.3390/en18051038"
+    },
+    {
+     "text": "0.62 mPa*s",
+     "source": "Fit mu = b1*exp(-b2*t) at 16.85 C (290 K), b1 and b2 from Chybowski 2025, via a Consensus summary. Paper not read; form of the fit assumed.",
+     "url": "https://doi.org/10.3390/en18051038"
+    },
+    {
+     "text": "2.62 mPa*s",
+     "source": "Fit mu = b1*exp(-b2*t) at 16.85 C (290 K), b1 and b2 from Chybowski 2025, via a Consensus summary. Paper not read; form of the fit assumed.",
+     "url": "https://doi.org/10.3390/en18051038"
+    }
+   ]
+  },
+  {
+   "label": "Ohnesorge number at 35 um",
+   "cells": [
+    {
+     "text": "0.063",
+     "source": "Oh = mu/sqrt(rho*sigma*L) at L = 35 um, with the viscosity and surface tension above. Viscosity matters little below about 0.1 (rule of thumb, from memory).",
      "url": ""
     },
     {
-     "text": "TBD",
-     "source": "Placeholder. Needs a sourced value at 290 K.",
+     "text": "0.025",
+     "source": "Oh = mu/sqrt(rho*sigma*L) at L = 35 um, with the viscosity and surface tension above. Viscosity matters little below about 0.1 (rule of thumb, from memory).",
      "url": ""
     },
     {
-     "text": "TBD",
-     "source": "Placeholder. Needs a sourced value at 290 K.",
+     "text": "0.111",
+     "source": "Oh = mu/sqrt(rho*sigma*L) at L = 35 um, with the viscosity and surface tension above. Viscosity matters little below about 0.1 (rule of thumb, from memory).",
      "url": ""
     }
    ]
@@ -224,7 +242,30 @@
      "url": ""
     }
    ]
+  },
+  {
+   "label": "Corrosive to aluminum",
+   "decided": true,
+   "cells": [
+    {
+     "text": "TBD",
+     "source": "Not assessed.",
+     "url": ""
+    },
+    {
+     "text": "TBD",
+     "source": "Not assessed.",
+     "url": ""
+    },
+    {
+     "text": "Not corrosive",
+     "source": "Team statement, 2026-12-21. No source filed.",
+     "url": ""
+    }
+   ]
   }
  ],
- "at": "862601"
+ "at": "862601",
+ "winner": 2,
+ "why": "Not corrosive to aluminum, and its largest intact drop (3.56 um) is about the same as methanol's (3.61 um), so ligamenting performance is similar."
 }
