@@ -25,6 +25,12 @@ def rocket(fuel, n_ox, phi, P=12e5, Tf=290., ox_h=None, Tox=290., dvap_f=0.0, dv
         T = 0.5*(lo+hi); g.TPX = T, P, X; g.equilibrate('TP')
         lo, hi = (T, hi) if g.enthalpy_mass < h_mass else (lo, T)
     Tc = g.T; s0 = g.entropy_mass; h0 = g.enthalpy_mass
+    # Equilibrium speed of sound in the chamber: one small isentropic step, re-equilibrated.
+    rho_c, gam = g.density, None
+    g.SP = s0, P * 1.0001
+    if not frozen: g.equilibrate('SP')
+    a_eq = np.sqrt((P * 0.0001) / (g.density - rho_c)); g.SP = s0, P
+    if not frozen: g.equilibrate('SP')
     def G(p):
         g.SP = s0, p
         if not frozen: g.equilibrate('SP')
@@ -32,7 +38,8 @@ def rocket(fuel, n_ox, phi, P=12e5, Tf=290., ox_h=None, Tox=290., dvap_f=0.0, dv
     r = minimize_scalar(lambda lp: -G(np.exp(lp))[0], bounds=(np.log(P*0.2), np.log(P*0.9)), method='bounded', options={'xatol':1e-9})
     Gt, ut, Tt, pt = G(np.exp(r.x))
     cstar = P/Gt; Ivac = ut + pt/Gt
-    return dict(OF=OF, Tc=Tc, cstar=cstar, Ivac=Ivac, M=mass/(nf+no), Tt=Tt, pt=pt)
+    return dict(OF=OF, Tc=Tc, cstar=cstar, Ivac=Ivac, M=mass/(nf+no), Tt=Tt, pt=pt,
+                a=a_eq, hf=hf, ho=ho, mf=mf, mo=mo, nf=nf, no=no)
 
 
 if __name__ == "__main__":

@@ -37,13 +37,16 @@ TEAM = Source(
     "Team relation",
     "Stoichiometry and geometry that the team wrote down. No specific book cited.")
 
-CEA_ROCKET = Source(
-    "NASA CEARUN, rocket run",
-    "NASA Glenn CEA2, rocket run of 20 Dec 2026. 2-propanol and N2O at 290 K, "
-    "both as gases, phi = 1.3, chamber 12 bar, equilibrium. Values are from the "
-    "first 'Pin = 174.0 PSIA' block of the file. This replaces the run of 14 Dec "
-    "2026, where CEARUN gave N2O an enthalpy of 0 by mistake.",
-    file="sources/cea_rocket_ipa_gas_2026-12-20.out")
+CANTERA_ROCKET = Source(
+    "Cantera rocket run, liquid basis",
+    "Our Cantera 3.2 equilibrium rocket (scripts/rde/_rocket_table.py), 21 Dec 2026. "
+    "2-propanol and N2O as liquids at 290 K (gas enthalpy minus the heat of "
+    "vaporization: 46.006 and 7.50 kJ/mol), phi = 1.3, chamber 12 bar, sonic throat. "
+    "CEA has no liquid 2-propanol or liquid N2O. The code is checked against five CEA "
+    "rocket runs (2-propanol, ethanol and methanol as gas; ethanol and methanol as liquid "
+    "fuel): the largest difference is 0.025 %, and the file prints that table. The "
+    "liquid 2-propanol case itself has no CEA run.",
+    file="sources/cantera_rocket_ipa_liquid_2026-12-21.out")
 PEGASUS = Source(
     "ARIS PEGASUS report",
     "ARIS PEGASUS Final Report, Combustion Chamber Documentation. It cites "
@@ -190,13 +193,17 @@ stiff = sheet.input("stiff", 0.20, "-", "Injector stiffness",
                         "confirmed first, with a fast pressure sensor or a "
                         "photodiode. Hot gas can also flow back into the holes.")
 
-cstar = sheet.input("cstar", 1593.0, "m/s", "Characteristic velocity",
-                    why="CEA value at phi = 1.3 and 12 bar, gas basis (liquid heat of "
-                        "vaporization not taken off).",
-                    source=CEA_ROCKET, quote="CSTAR, M/SEC               1593.0")
-Ivac = sheet.input("Ivac", 1966.1, "m/s", "Vacuum impulse per mass, sonic exit",
-                   why="CEA value at an area ratio of 1.",
-                   source=CEA_ROCKET, quote="Ivac, M/SEC                1966.1")
+cstar = sheet.input("cstar", 1568.3, "m/s", "Characteristic velocity",
+                    why="Team decision 2026-12-21: liquid basis, because the propellants "
+                        "are injected as liquids. Cantera at phi = 1.3 and 12 bar, 2-propanol "
+                        "and N2O as liquids, checked against CEA (largest difference "
+                        "0.025 % on five runs). The gas basis from CEA is 1593.0 m/s, 1.5 % "
+                        "higher (sources/cea_rocket_ipa_gas_2026-12-20.out).",
+                    source=CANTERA_ROCKET, quote="CSTAR, M/SEC               1568.3")
+Ivac = sheet.input("Ivac", 1936.7, "m/s", "Vacuum impulse per mass, sonic exit",
+                   why="Same Cantera run at an area ratio of 1, liquid basis. The gas "
+                       "basis from CEA is 1966.1 m/s.",
+                   source=CANTERA_ROCKET, quote="Ivac, M/SEC                1936.7")
 p_a = sheet.input("p_a", 1.01325, "bar", "Air pressure at the test stand",
                   why="One standard atmosphere. The site can differ.")
 
@@ -250,7 +257,7 @@ D_i = sheet.input("D_i", 121.47, "mm", "Center body outer diameter",
 L_c = sheet.input("L_c", 90, "mm", "Chamber length",
                   why="Team decision 2026-12-21: 90 mm (3.54 in), up from 2.95 in. "
                       "At 74.93 mm the m = 2 mode sat 3% from the wave push, inside "
-                      "the 10% margin. A scan of the chamber length (a_s 1086.7 m/s, "
+                      "the 10% margin. A scan of the chamber length (a_s 1072.5 m/s, "
                       "wave factor 0.8) clears both m = 1 and m = 2 from 85 to 120 mm, "
                       "so 90 mm has margin on both sides. m = 1 resonates near 140 "
                       "to 145 mm, so do not go much longer. The window moves if the "
