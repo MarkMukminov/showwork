@@ -581,7 +581,7 @@ def diagram(show_all=False, practice=False):
             '<button class="small" data-dzoom="in" aria-label="Zoom in">+</button>'
             '<button class="small" data-dzoom="out" aria-label="Zoom out">−</button>'
             '<button class="small" data-dzoom="fit">Fit</button>'
-            '<button class="small" data-dpng title="Save the whole diagram as one sharp PNG file, with the scripts in one column">Save PNG</button>'
+            '<button class="small" data-dpng title="Save the whole diagram as one sharp PNG file, with the scripts side by side">Save PNG</button>'
             '<button class="small" data-dzip title="Save one sharp PNG for each script, in a ZIP file. The text is easiest to read here">Save PNG per script</button>'
             '<a class="button small" href="#/cad">CAD table</a>'
             f'<label class="check-line"><input type="checkbox" data-every-step{checked}> '

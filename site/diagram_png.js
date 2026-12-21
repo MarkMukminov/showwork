@@ -1,9 +1,9 @@
-// Save the whole diagram as one PNG file.
+// Save the diagram as PNG files.
 // The picture is drawn again on a canvas, so it does not depend on the zoom or on
-// which part of the diagram is on the screen. The scripts stand in one column, so
-// the picture is narrow and the text stays large when a viewer fits it to the
-// screen. It is as sharp as a canvas can be: at most 4 pixels for each CSS pixel,
-// with a cap on the size of the picture.
+// which part of the diagram is on the screen. Save PNG gives one picture with the
+// scripts side by side, as on the page. Save PNG per script gives one picture for
+// each script, in a ZIP file. A picture is as sharp as a canvas can be: at most
+// 4 pixels for each CSS pixel, with a cap on the size of the picture.
 
 const PNG_MARGIN = 32;
 const PNG_MAX_SIDE = 16000;       // pixels, the limit of most browsers
@@ -189,9 +189,9 @@ function pngLegend(ctx, keys, width, draw) {
   return y + row / 2 - PNG_MARGIN + 8;
 }
 
-// The diagram on a canvas, with the scripts one above the other. The width is
-// the width of the widest script, so the text stays large when a viewer fits
-// the picture to the width of the screen. Returns the canvas.
+// The diagram on a canvas. Without `only`, the scripts stand side by side, as on
+// the page. With a list of scripts, they stand one above the other, which is used
+// for a picture of one script. Returns the canvas.
 function drawDiagramCanvas(only) {
   const world = document.querySelector('.dworld');
   if (!world) throw new Error('The diagram is not on the page.');
@@ -201,12 +201,16 @@ function drawDiagramCanvas(only) {
     return { band, ox, oy, w: band.offsetWidth, h: band.offsetHeight };
   });
   const gap = 44;
-  const wide = Math.max(...bands.map(b => b.w)) + 2 * PNG_MARGIN;
+  const side = !only;  // the whole diagram keeps the layout of the page
+  const wide = (side ? world.offsetWidth : Math.max(...bands.map(b => b.w))) + 2 * PNG_MARGIN;
   const scratch = document.createElement('canvas').getContext('2d');
   const legend = pngLegend(scratch, keys, wide, false);
   let y = PNG_MARGIN + legend;
-  for (const b of bands) { b.nx = PNG_MARGIN; b.ny = y; y += b.h + gap; }
-  const tall = y - gap + PNG_MARGIN;
+  for (const b of bands) {
+    if (side) { b.nx = PNG_MARGIN + b.ox; b.ny = PNG_MARGIN + legend + b.oy; continue; }
+    b.nx = PNG_MARGIN; b.ny = y; y += b.h + gap;
+  }
+  const tall = side ? world.offsetHeight + legend + 2 * PNG_MARGIN : y - gap + PNG_MARGIN;
   const k = Math.max(0.25, Math.min(4, PNG_MAX_SIDE / Math.max(wide, tall),
     Math.sqrt(PNG_MAX_PIXELS / (wide * tall))));
   const canvas = document.createElement('canvas');
@@ -219,7 +223,7 @@ function drawDiagramCanvas(only) {
   pngLegend(ctx, keys, wide, true);
   for (const b of bands) {
     ctx.save();
-    ctx.translate(b.nx - b.ox, b.ny - b.oy);  // move the script to its place in the column
+    ctx.translate(b.nx - b.ox, b.ny - b.oy);  // move the script to its place
     pngTitle(ctx, world, b.band);
     const map = b.band.querySelector('.map');
     pngLines2(ctx, world, map);
