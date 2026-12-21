@@ -297,6 +297,13 @@ CAO_RADIAL = Source(
     "10.1016/j.cja.2025.103936. Ethylene, oxygen and nitrogen in a disk "
     "chamber with injection from the outer side and no inner wall.",
     file="sources/cao_2025_radial_expansion.pdf")
+BANDYOPADHYAY = Source(
+    "Bandyopadhyay 2010, surface tension of alcohols",
+    "G. K. Bandyopadhyay, S. Dutta, S. C. Lahiri, Zeitschrift fur Physikalische "
+    "Chemie 224, 729-742 (2010), doi 10.1524/zpch.2010.5417. Pure 2-propanol, "
+    "298 K. We have only seen the value in a search summary. The paper has not "
+    "been read.",
+    url="https://doi.org/10.1524/zpch.2010.5417")
 WANG = Source(
     "Wang 2023, kerosene layers",
     "F. Wang, C. Weng, H. Zhang, Semi-confined layered kerosene/air "
@@ -320,6 +327,10 @@ def yes_no(n):
 
 def choose_thrust(F_real, F):
     return 1.0 if F_real >= F else 0.0
+
+
+def choose_drop(d_max, d_drop):
+    return 1.0 if d_max <= d_drop else 0.0
 
 
 def choose_fill(h_fill, h_min):
@@ -351,6 +362,21 @@ HOLE_GAP = Equation(
     assumes=["One row of holes in the middle of the gap",
              "A wall on each side of the N2O hole",
              "The IPA hole is not wider than the N2O hole"])
+REL_SPEED = Equation(
+    "v_rel = sqrt(v_ox**2 + v_fuel**2 - 2 * v_ox * v_fuel * cos(theta_fuel - theta_ox))",
+    "Speed of the N2O gas past an IPA drop", TEAM,
+    assumes=["Both jets lie in one plane (law of cosines on the two velocities)",
+             "The drop still moves at the speed of the IPA jet. A drop speeds up "
+             "toward the gas, so this is the largest relative speed",
+             "The gas moves at the speed of the N2O jet"])
+D_MAX = Equation(
+    "d_max = We_c * sigma / (rho_g * v_rel**2)",
+    "Largest drop that the gas flow leaves intact", TEAM,
+    assumes=["A drop breaks up when We = rho_g * v_rel**2 * d / sigma exceeds a "
+             "critical value We_c",
+             "We_c does not change with drop size here: its dependence on Oh "
+             "and on the liquid to gas density ratio is not modelled",
+             "Breakup has time to finish before the wave"])
 P_PART = Equation("P_part = P_real / P1", "Real over target pressure", TEAM)
 FILL_PART = Equation("part = h_fill / h_min", "Part of the fill rule met", TEAM)
 THRUST_OK = Rule("ok_thrust", ["F_real", "F"], choose_thrust, "-",
@@ -358,6 +384,8 @@ THRUST_OK = Rule("ok_thrust", ["F_real", "F"], choose_thrust, "-",
 GAP_HOLE_OK = Rule("ok_gap_hole", ["w", "w_hole"], choose_gap_hole, "-",
                    "1 if the gap holds the N2O hole and its walls", TEAM,
                    tag=yes_no)
+DROP_OK = Rule("ok_drop", ["d_max", "d_drop"], choose_drop, "-",
+               "1 if the gas flow breaks the drops below the limit", TEAM)
 FILL_OK = Rule("ok_fill", ["h_fill", "h_min"], choose_fill, "-",
                "1 if the fill height holds the cells", BYKOVSKII, tag=yes_no)
 
@@ -604,6 +632,46 @@ sheet.check(
     within=0.1, unit="um", source=PEGASUS, level="warn",
     quote="the Sauter Mean Diameter of the droplets is smaller than 15",
     if_not="PEGASUS asks for a Sauter mean diameter below 15 µm.")
+
+sigma = sheet.input(
+    "sigma", 0.02031, "N/m", "Surface tension of isopropanol",
+    why="Pure 2-propanol at 298 K, 20.31 mN/m. The paper is not read yet, and "
+        "the 290 K value is a little higher. Ethanol and methanol are about 22 "
+        "mN/m.",
+    source=BANDYOPADHYAY)
+We_lo = sheet.input(
+    "We_lo", 9, "-", "Critical Weber number, low end",
+    why="SUSPECTED, NOT CONFIRMED. A search summary of papers that we have not "
+        "read reports about 9.4 for dodecane in pressurized air, which has a "
+        "lower liquid to gas density ratio, and about 12 to 14 for water in "
+        "air. Nobody has measured isopropanol in N2O. The low end gives the "
+        "smallest d_max.", bounds=(9, 12))
+We_hi = sheet.input(
+    "We_hi", 12, "-", "Critical Weber number, high end",
+    why="SUSPECTED, NOT CONFIRMED. See the low end. The high end gives the "
+        "largest d_max, so it is the worst case for the drop limit.",
+    bounds=(9, 14))
+
+sheet.section("Drop breakup", "Does the N2O flow break the IPA into drops that are small enough?")
+v_rel = sheet.step(REL_SPEED, "v_rel", "m/s", "N2O speed past the IPA jet",
+                   why="The two jets meet at an angle, so the speeds subtract as "
+                       "vectors.", key=True,
+                   v_ox=v_ox, v_fuel=v_fuel, theta_fuel=theta_fuel, theta_ox=theta_ox)
+rho_vc = sheet.value("rho_vc")
+d_max_best = sheet.step(D_MAX, "d_max_best", "um", "Largest intact drop, best case",
+                        why="Low critical We, and the dense N2O mixture of the "
+                            "chamber as the gas.",
+                        We_c=We_lo, sigma=sigma, rho_g=rho_oxc, v_rel=v_rel)
+d_max = sheet.step(D_MAX, "d_max", "um", "Largest intact drop, worst case",
+                   why="High critical We, and only the N2O vapor as the gas. "
+                       "Both choices make the drop larger.", key=True,
+                   We_c=We_hi, sigma=sigma, rho_g=rho_vc, v_rel=v_rel)
+ok_drop = sheet.step(DROP_OK, "ok_drop", "-", "Flow breaks the drops below the limit",
+                     why="A hard rule, on the worst case.", d_max=d_max, d_drop=d_drop)
+sheet.check(ok_drop, "Flow breaks the drops below the limit", 1, within=0, unit="-",
+            if_not="The N2O flow is too slow or too thin to break the IPA below "
+                   "the drop limit. The injector needs a finer first break or "
+                   "a faster relative speed.")
 
 w_hole = sheet.step(HOLE_GAP, "w_hole", "mm", "Smallest gap that holds the hole",
                     why="The N2O hole and a wall on each side.", d_ox=d_ox, wall=wall)
