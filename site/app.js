@@ -935,6 +935,7 @@ async function editFoundDialog(d) {
       remember(f.name);
       sendWithSource('fedit', d.script, {...f, result: d.result}, box);
     });
+  box.wire();
   fillSource(d);
 }
 
@@ -961,19 +962,26 @@ function claimDialog(q) {
 
 // The place where the value comes from. Three kinds, all optional: a value of a script,
 // a file of the Sources tab (or a new file), and a link. A result can use more than one.
+// The script values and the files have a search box, because the lists are long.
 async function sourceBox() {
   const index = await fetch('sources/index.json').then(r => r.json()).catch(() => ({}));
   const rules = JSON.parse(site.upload_rules());
   const files = {...index};
   for (const u of JSON.parse(site.uploaded_sources())) files[u.file] = {title: u.title};
-  const fileOptions = '<option value="">No file</option>' + Object.entries(files)
-    .map(([name, s]) => `<option value="${esc(name)}">${esc(s.title || name)}</option>`).join('');
-  const scriptOptions = '<option value="">No script</option>' + JSON.parse(site.trade_choices())
-    .map(([id, title, rows]) => `<optgroup label="${esc(title)}">` + rows.map(([symbol, label]) =>
-      `<option value="${esc(id)}:${esc(symbol)}">${esc(label)}</option>`).join('') + '</optgroup>').join('');
+  const lists = {
+    ref: JSON.parse(site.trade_choices()).flatMap(([id, title, rows]) =>
+      rows.map(([symbol, label, text]) => ({value: `${id}:${symbol}`, label, group: title, text}))),
+    file: Object.entries(files).map(([name, s]) => ({value: name, label: s.title || name, group: name, text: ''})),
+  };
+  const finder = (name, words) =>
+    `<div class="srch" data-srch="${name}"><span class="srch-label">${esc(words)}</span>` +
+    `<input type="hidden" name="${name}">` +
+    '<div class="srch-chosen" hidden><b></b> <button type="button" class="small" data-srch-clear>Remove</button></div>' +
+    '<input type="search" class="srch-q" placeholder="Search by name, script or value" autocomplete="off">' +
+    '<ul class="srch-list" hidden></ul>' +
+    `<button type="button" class="small" data-srch-all>See all (${lists[name].length})</button></div>`;
   const html = '<fieldset class="srcbox"><legend>Where it comes from (optional)</legend>' +
-    `<label>A value of a script<select name="ref">${scriptOptions}</select></label>` +
-    `<label>A file in the Sources tab<select name="file">${fileOptions}</select></label>` +
+    finder('ref', 'A value of a script') + finder('file', 'A file in the Sources tab') +
     `<label>Or add a new file (up to ${rules.mb} MB)<input type="file" name="upload" ` +
     `accept="${rules.types.map(t => '.' + t).join(',')}"></label>` +
     '<p class="cite">A new file goes into the Sources tab. The repository is public, so everyone can read it. ' +
@@ -982,14 +990,74 @@ async function sourceBox() {
     '<label>Its page number (a PDF)<input name="page" inputmode="numeric" autocomplete="off"></label>' +
     '<label>Or a link to a source<input name="url" placeholder="https://" autocomplete="off"></label>' +
     '<label>What to call the source<input name="src" autocomplete="off"></label></fieldset>';
-  return {html, rules, files};
+
+  // Call this after the dialog is on the screen.
+  function wire() {
+    for (const box of dialog.querySelectorAll('[data-srch]')) {
+      const name = box.dataset.srch, items = lists[name];
+      const field = box.querySelector('[name]'), q = box.querySelector('.srch-q');
+      const list = box.querySelector('.srch-list'), chosen = box.querySelector('.srch-chosen');
+      const all = box.querySelector('[data-srch-all]');
+      const show = (rows, more) => {
+        list.innerHTML = rows.map((i, n) =>
+          `<li><button type="button" data-n="${n}">${esc(i.label)}` +
+          ` <span class="cite">${esc(i.group)}${i.text ? ' · ' + esc(i.text) : ''}</span></button></li>`).join('') ||
+          '<li class="cite">Nothing matches. Try another word.</li>';
+        if (more) list.insertAdjacentHTML('beforeend', `<li class="cite">${more}</li>`);
+        list.hidden = false;
+        list.rows = rows;
+      };
+      const search = () => {
+        const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+        if (!words.length) { list.hidden = true; return; }
+        const hits = items.filter(i => {
+          const hay = `${i.label} ${i.group} ${i.text}`.toLowerCase();
+          return words.every(w => hay.includes(w));
+        });
+        show(hits.slice(0, 8), hits.length > 8 ? `${hits.length - 8} more. Type more words, or click See all.` : '');
+      };
+      const choose = item => {
+        field.value = item.value;
+        chosen.querySelector('b').textContent = item.group ? `${item.label} (${item.group})` : item.label;
+        chosen.hidden = false;
+        q.hidden = all.hidden = list.hidden = true;
+        q.value = '';
+      };
+      box.choose = value => {
+        const item = items.find(i => i.value === value) || {value, label: value, group: ''};
+        choose(item);
+      };
+      q.addEventListener('input', search);
+      q.addEventListener('keydown', e => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();  // Enter must not save the form
+        if (list.rows?.length && !list.hidden) choose(list.rows[0]);
+      });
+      all.addEventListener('click', () => show(items, ''));
+      list.addEventListener('click', e => {
+        const b = e.target.closest('button[data-n]');
+        if (b) choose(list.rows[Number(b.dataset.n)]);
+      });
+      box.querySelector('[data-srch-clear]').addEventListener('click', () => {
+        field.value = '';
+        chosen.hidden = true;
+        q.hidden = all.hidden = false;
+        q.focus();
+      });
+    }
+  }
+  return {html, rules, files, wire};
 }
 
 // Fill the source box with what a result has now.
 function fillSource(d) {
-  for (const key of ['ref', 'file', 'quote', 'page', 'url', 'src']) {
-    const box = dialog.querySelector(`[name="${key}"]`);
-    if (box && d[key]) box.value = d[key];
+  for (const key of ['ref', 'file']) {
+    const box = dialog.querySelector(`[data-srch="${key}"]`);
+    if (box && d[key]) box.choose(d[key]);
+  }
+  for (const key of ['quote', 'page', 'url', 'src']) {
+    const input = dialog.querySelector(`[name="${key}"]`);
+    if (input && d[key]) input.value = d[key];
   }
 }
 
@@ -1034,6 +1102,7 @@ async function foundDialog(q) {
     '<p class="cite">Your name is your sign-off. Sign only what you checked.</p>',
     'Sign off and get my trophy',
     f => sendWithSource('found', q.script, {...f, quest: q.quest}, box));
+  box.wire();
 }
 
 // Put the number from a quest into test mode.
