@@ -806,10 +806,12 @@ body.ondiagram header h1,body.ondiagram header p{margin:0}
 .dbox.rule.warn{border-color:#d4a20a;background:#fff4bf;border-radius:20px;padding-left:14px}
 .dbox.rule.fail{border-color:#d2382a;background:#fbe3e0}
 .dbox.calc{border-color:#c5d6ef;background:#f4f8fe}
-.dbox.fudge{border-color:#e8731a;background:#ffe6d1}
+.dbox.fudge{border-color:#8e44ad;background:#f0e3fa}
 .dbox.minor{border-style:dotted;border-color:#aaa;background:#fff}
 .dbox.minor small,.dbox.minor b{color:#999}
-.dbox.has-quest{border-width:4px}
+/* orange: this value still needs a source */
+.dbox.choice:not(.backed){border-color:#e8731a}
+.dbox.has-quest{border-width:4px;border-color:#e8731a}
 .dbox.choice.backed.has-quest{border-width:4px}  /* the quest border wins */
 .dbox.picked{box-shadow:0 0 0 3px #f2c230}
 .diagram.searching .dbox:not(.hit){background:#ececec;border-color:#d6d6d6}
@@ -939,7 +941,7 @@ a.card .snum{top:12px;right:12px;height:22px;line-height:20px;min-width:22px;bor
 .dkey[aria-pressed="true"]{border-color:#161616;color:#161616;background:#f4f4f4}
 .diagram.filtering .dbox[data-id]:not(.keep),.diagram.filtering path[data-a]{opacity:.13}
 
-em.tag.fudge{background:#ffe6d1;color:#8a3d00}
+em.tag.fudge{background:#f0e3fa;color:#5e2a75}
 em.tag.unimportant{background:#f0f0f0;color:#777}
 .droplist{margin-top:22px}
 .droplist summary{cursor:pointer;font-weight:600}
