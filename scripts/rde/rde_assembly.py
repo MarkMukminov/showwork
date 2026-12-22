@@ -1006,6 +1006,11 @@ D_pb = diameter("D_pb", r_rib_in, "N2O plenum outside diameter")
 D_pc = diameter("D_pc", r_rib_out, "IPA plenum inside diameter")
 D_pd = diameter("D_pd", r_po, "IPA plenum outside diameter")
 
+t_pocket = sheet.step(Equation("t_pocket = t_op - t_web", "Pocket under the holes", TEAM),
+                      "t_pocket", "mm", "Plenum pocket in the hole plate",
+                      why="The hole plate is thicker than the web, so the back is relieved "
+                          "over each plenum.", t_op=t_op, t_web=t_web)
+
 # Final dimensions only: what gets typed into CAD. Nothing derived from them.
 FUSION = [
     ("bore_D", D_o, "mm", "Tube bore"),
@@ -1029,7 +1034,8 @@ FUSION = [
     ("plen_ox_OD", D_pb, "mm", "N2O plenum outside diameter"),
     ("plen_ip_ID", D_pc, "mm", "IPA plenum inside diameter"),
     ("plen_ip_OD", D_pd, "mm", "IPA plenum outside diameter"),
-    ("plen_depth", depth_plen, "mm", "Plenum depth"),
+    ("plen_depth", depth_plen, "mm", "Plenum depth in the MANIFOLD plate"),
+    ("holeplate_pocket", t_pocket, "mm", "Plenum pocket in the back of the HOLE plate"),
     ("seal_in_ID", SEALS["in"]["gi"], "mm", "Inner O-ring groove, inside"),
     ("seal_in_OD", SEALS["in"]["go"], "mm", "Inner O-ring groove, outside"),
     ("seal_mid_ID", SEALS["mid"]["gi"], "mm", "Middle O-ring groove, inside"),
