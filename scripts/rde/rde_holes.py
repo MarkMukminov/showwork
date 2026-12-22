@@ -560,7 +560,8 @@ cstar = sheet.use("rde_sizing", "cstar", why="From CEA.")
 A_t = sheet.use("rde_sizing", "A_t", why="The machined throat.")
 D = sheet.use("rde_sizing", "D", why="The wave speed.")
 w = sheet.use("rde_sizing", "w", why="The annulus gap.")
-cell = sheet.use("rde_sizing", "cell", why="Still an unsourced guess.")
+cell = sheet.use("rde_sizing", "cell_liq",
+                 why="Gas estimate times the liquid factor. Still not measured.")
 n_fill = sheet.input(
     "n_fill", 7, "-", "Cells that the fill height must hold",
     why="Team decision 2026-12-19: 7 cells is the floor, not a margin. It is "

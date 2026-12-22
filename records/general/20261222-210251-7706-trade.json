@@ -1,0 +1,211 @@
+{
+ "type": "trade",
+ "id": "20261222-210251-7706",
+ "script": "",
+ "date": "2026-12-21",
+ "name": "Claude",
+ "title": "Thrust: 1.0 kN as is, or 1.7 kN with more cells in the fill height",
+ "options": [
+  "Current, 1.0 kN",
+  "Higher thrust, 1.7 kN"
+ ],
+ "rows": [
+  {
+   "label": "Thrust target",
+   "cells": [
+    {
+     "text": "1.0 kN",
+     "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+     "url": ""
+    },
+    {
+     "text": "1.7 kN",
+     "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Chamber pressure (the tube sets it)",
+   "cells": [
+    {
+     "text": "7.45 bar",
+     "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+     "url": ""
+    },
+    {
+     "text": "12.90 bar",
+     "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Total mass flow (limit 1 kg/s)",
+   "cells": [
+    {
+     "text": "0.585 kg/s",
+     "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+     "url": ""
+    },
+    {
+     "text": "0.938 kg/s",
+     "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Annulus gap",
+   "cells": [
+    {
+     "text": "3.4 mm",
+     "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+     "url": ""
+    },
+    {
+     "text": "3.2 mm",
+     "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Fill height of fresh mixture",
+   "cells": [
+    {
+     "text": "1.768 mm",
+     "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+     "url": ""
+    },
+    {
+     "text": "1.565 mm",
+     "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Cells the fill height holds, if the cell shrinks as 1/P (assumed)",
+   "cells": [
+    {
+     "text": "2.51 cells",
+     "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+     "url": ""
+    },
+    {
+     "text": "3.85 cells",
+     "source": "MY ASSUMPTION, not a result: cell 0.703 mm * 7.45/12.90 = 0.406 mm (liquid factor 2). At the page's cell size it is 2.23 cells. Rerun rde_cell_size at 12.9 bar.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Number of hole pairs",
+   "cells": [
+    {
+     "text": "105",
+     "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+     "url": ""
+    },
+    {
+     "text": "83",
+     "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "IPA drill",
+   "cells": [
+    {
+     "text": "#78 (16 thou)",
+     "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+     "url": ""
+    },
+    {
+     "text": "#76 (20 thou)",
+     "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "N2O drill",
+   "cells": [
+    {
+     "text": "#51 (67 thou)",
+     "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+     "url": ""
+    },
+    {
+     "text": "#50 (70 thou)",
+     "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "N2O feed temperature (O-ring limit 247.15 K)",
+   "cells": [
+    {
+     "text": "231.8 K",
+     "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+     "url": ""
+    },
+    {
+     "text": "248.2 K",
+     "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Ideal Isp, sea level",
+   "cells": [
+    {
+     "text": "175.7 s",
+     "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+     "url": ""
+    },
+    {
+     "text": "184.9 s",
+     "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Largest intact drop, worst case (limit 35 um)",
+   "cells": [
+    {
+     "text": "3.56 um",
+     "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+     "url": ""
+    },
+    {
+     "text": "2.78 um",
+     "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Checks that fail",
+   "cells": [
+    {
+     "text": "IPA drill 16 < 20 thou; EDM 22.62 > 20; fill 1.77 < 4.92 mm",
+     "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+     "url": ""
+    },
+    {
+     "text": "Fill height only (1.565 < 4.92 mm)",
+     "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+     "url": ""
+    }
+   ]
+  }
+ ],
+ "at": "971982",
+ "trade": "20261221-190412-5c1e"
+}

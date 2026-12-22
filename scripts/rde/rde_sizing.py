@@ -227,6 +227,13 @@ cell = sheet.input("cell", 0.3515, "mm", "Detonation cell size",
                        "model flags a warning: it is 75% below the Ng 2007 "
                        "value of 1.381 mm, so treat it as a lower bound. "
                        "Rerun it when P1 changes.")
+f_liq = sheet.input(
+    "f_liq", 2, "-", "Liquid fuel factor on the cell size",
+    why="Team decision 2026-12-22. The cell size above is for premixed GAS. One test "
+        "with liquid ethanol drops in O2 (Kadosh and Michaels 2022, Shock Waves "
+        "32:231, not filed in sources/) measured cells about 2 times the gas estimate. "
+        "1 is optimistic (no factor) and 3 is conservative.",
+    trivial=False, bounds=(1, 3))
 n_min = sheet.input("n_min", 2.4, "-", "Cells that the gap must hold",
                     why="The middle of the published rule (2.4 ± 1). PEGASUS "
                         "CC-001 says 2.5 to 3 (PDF page 323).",
@@ -310,16 +317,21 @@ D = sheet.step(KNOCKDOWN, "D", "m/s", "Expected wave speed",
                k_D=k_D, D_CJ=D_CJ)
 
 sheet.section("Annulus", "Is the gap wide enough for the wave?")
+cell_liq = sheet.step(
+    Equation("cell_liq = f_liq * cell", "Cell size with liquid fuel", TEAM),
+    "cell_liq", "mm", "Cell size with liquid fuel",
+    why="The gas cell times the liquid factor. All the cell rules use this.",
+    key=True, f_liq=f_liq, cell=cell)
 n_cells = sheet.step(CELLS, "n_cells", "-", "Cells across the gap",
                      why="The rule needs 2.4 or more.", key=True,
-                     w=w, cell=cell)
+                     w=w, cell=cell_liq)
 w_min = sheet.step(SMALLEST, "w_min", "mm", "Smallest gap",
-                   why="From the cell rule.", n_min=n_min, cell=cell)
+                   why="From the cell rule.", n_min=n_min, cell=cell_liq)
 w_spare = sheet.step(SPARE, "w_spare", "mm", "Spare gap",
                      why="Negative means that the gap fails the rule.",
                      w=w, w_min=w_min)
 L_min = sheet.step(SHORTEST, "L_min", "mm", "Shortest chamber length",
-                   why="From the cell rule.", n_len=n_len, cell=cell)
+                   why="From the cell rule.", n_len=n_len, cell=cell_liq)
 D_o = sheet.step(OUTER, "D_o", "mm", "Outer part inner diameter",
                  why="The size of the outer stock.",
                  key=True, D_i=D_i, w=w)

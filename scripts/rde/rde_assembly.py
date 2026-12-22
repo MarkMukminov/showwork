@@ -504,7 +504,7 @@ m_ox = sheet.use("rde_holes", "m_ox", why="The flow of one N2O hole.")
 m_fuel = sheet.use("rde_holes", "m_fuel", why="The flow of one IPA hole.")
 phi = sheet.use("rde_holes", "phi", why="The equivalence ratio of the holes.")
 h_fill = sheet.use("rde_holes", "h_fill", why="The fill height.")
-cell = sheet.use("rde_holes", "cell", why="The cell size.")
+cell = sheet.use("rde_holes", "cell_liq", why="The cell size.")
 P_real = sheet.use("rde_holes", "P_real", why="The chamber pressure of the real flow.")
 
 # ================================================================ new inputs
