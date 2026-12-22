@@ -297,13 +297,15 @@ if args.P in (None, 12) and args.T == 230 and args.phi == 1.3:
 
 sheet.section("Cell size", "How wide are the cells?")
 lam = sheet.step(Equation("lam = A * di", "Cell width from the fit", OURS), "lam", "mm",
-                 "Cell width", why="The estimate for premixed gas. Liquid fuel gives "
-                 "larger cells. See Limits at the top of the script.",
+                 "Cell width", why="Nominal value, for premixed GAS. NO liquid factor is applied. Liquid "
+                 "fuel gives larger cells: one ethanol and O2 test measured about 2 "
+                 "times more.",
                  A=A_mid, di=di, key=True)
 lam_lo = sheet.step(Equation("lam_lo = A * di", "Low end", OURS), "lam_lo", "mm",
-                    "Cell width, low end", why="Smallest fit constant.", A=A_min, di=di)
+                    "Cell width, optimistic (gas)", why="Smallest fit constant. No liquid factor.", A=A_min, di=di)
 lam_hi = sheet.step(Equation("lam_hi = A * di", "High end", OURS), "lam_hi", "mm",
-                    "Cell width, high end", why="Largest fit constant.", A=A_max, di=di)
+                    "Cell width, conservative (gas)", why="Largest fit constant: a larger cell "
+                    "is harder on the fill height and gap rules. No liquid factor.", A=A_max, di=di)
 
 sheet.section("Second opinion", "What does the Ng 2007 correlation give?")
 eps = sheet.step(Equation("eps = log(t_hi / t_lo) / (1 / 1.01 - 1 / 0.99)",

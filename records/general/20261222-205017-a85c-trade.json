@@ -1,0 +1,205 @@
+{
+ "type": "trade",
+ "id": "20261222-205017-a85c",
+ "script": "",
+ "date": "2026-12-22",
+ "name": "Claude",
+ "title": "Uncooled wall metal: 304, 316, copper or aluminum (first estimate)",
+ "options": [
+  "304 stainless",
+  "316 stainless",
+  "Copper C101",
+  "Aluminum 6061-T6"
+ ],
+ "rows": [
+  {
+   "label": "Surface after one firing (time set on thermal page, now 1 s)",
+   "cells": [
+    {
+     "ref": "rde/rde_thermal:T_ss304"
+    },
+    {
+     "ref": "rde/rde_thermal:T_ss316"
+    },
+    {
+     "ref": "rde/rde_thermal:T_cu"
+    },
+    {
+     "ref": "rde/rde_thermal:T_al"
+    }
+   ]
+  },
+  {
+   "label": "Surface, conservative heat flux",
+   "cells": [
+    {
+     "ref": "rde/rde_thermal:Thi_ss304"
+    },
+    {
+     "ref": "rde/rde_thermal:Thi_ss316"
+    },
+    {
+     "ref": "rde/rde_thermal:Thi_cu"
+    },
+    {
+     "ref": "rde/rde_thermal:Thi_al"
+    }
+   ]
+  },
+  {
+   "label": "Melting starts",
+   "cells": [
+    {
+     "ref": "rde/rde_thermal:Tm_ss304"
+    },
+    {
+     "ref": "rde/rde_thermal:Tm_ss316"
+    },
+    {
+     "ref": "rde/rde_thermal:Tm_cu"
+    },
+    {
+     "ref": "rde/rde_thermal:Tm_al"
+    }
+   ]
+  },
+  {
+   "label": "Service limit (unsourced)",
+   "cells": [
+    {
+     "ref": "rde/rde_thermal:Ts_ss304"
+    },
+    {
+     "ref": "rde/rde_thermal:Ts_ss316"
+    },
+    {
+     "ref": "rde/rde_thermal:Ts_cu"
+    },
+    {
+     "ref": "rde/rde_thermal:Ts_al"
+    }
+   ]
+  },
+  {
+   "label": "Longest firing under the service limit",
+   "cells": [
+    {
+     "ref": "rde/rde_thermal:tmax_ss304"
+    },
+    {
+     "ref": "rde/rde_thermal:tmax_ss316"
+    },
+    {
+     "ref": "rde/rde_thermal:tmax_cu"
+    },
+    {
+     "ref": "rde/rde_thermal:tmax_al"
+    }
+   ]
+  },
+  {
+   "label": "Time until melting, expected",
+   "cells": [
+    {
+     "ref": "rde/rde_thermal:tm_ss304"
+    },
+    {
+     "ref": "rde/rde_thermal:tm_ss316"
+    },
+    {
+     "ref": "rde/rde_thermal:tm_cu"
+    },
+    {
+     "ref": "rde/rde_thermal:tm_al"
+    }
+   ]
+  },
+  {
+   "label": "Thermal strain over yield strain",
+   "cells": [
+    {
+     "ref": "rde/rde_thermal:R_ss304"
+    },
+    {
+     "ref": "rde/rde_thermal:R_ss316"
+    },
+    {
+     "ref": "rde/rde_thermal:R_cu"
+    },
+    {
+     "ref": "rde/rde_thermal:R_al"
+    }
+   ]
+  },
+  {
+   "label": "Firings to a crack (50 needed)",
+   "cells": [
+    {
+     "ref": "rde/rde_thermal:N_ss304"
+    },
+    {
+     "ref": "rde/rde_thermal:N_ss316"
+    },
+    {
+     "ref": "rde/rde_thermal:N_cu"
+    },
+    {
+     "ref": "rde/rde_thermal:N_al"
+    }
+   ]
+  },
+  {
+   "label": "Heat depth in one firing",
+   "cells": [
+    {
+     "ref": "rde/rde_thermal:d_ss304"
+    },
+    {
+     "ref": "rde/rde_thermal:d_ss316"
+    },
+    {
+     "ref": "rde/rde_thermal:d_cu"
+    },
+    {
+     "ref": "rde/rde_thermal:d_al"
+    }
+   ]
+  },
+  {
+   "label": "Wall that counts as thick",
+   "cells": [
+    {
+     "ref": "rde/rde_thermal:t_ss304"
+    },
+    {
+     "ref": "rde/rde_thermal:t_ss316"
+    },
+    {
+     "ref": "rde/rde_thermal:t_cu"
+    },
+    {
+     "ref": "rde/rde_thermal:t_al"
+    }
+   ]
+  },
+  {
+   "label": "Outer tube mass at that wall",
+   "cells": [
+    {
+     "ref": "rde/rde_thermal:m_ss304"
+    },
+    {
+     "ref": "rde/rde_thermal:m_ss316"
+    },
+    {
+     "ref": "rde/rde_thermal:m_cu"
+    },
+    {
+     "ref": "rde/rde_thermal:m_al"
+    }
+   ]
+  }
+ ],
+ "at": "579217",
+ "trade": "20261222-193934-9c2b"
+}

@@ -54,7 +54,7 @@ cp_f = sheet.input("cp_f", 1700, "J/(kg*K)", "Gas cp, frozen (expected case)",
                        "sources/) measured heat loads near the frozen estimate and well "
                        "below the equilibrium one.",
                    source=GAS, quote="CP FROZEN, J/(KG K)   1700")
-cp_e = sheet.input("cp_e", 4281, "J/(kg*K)", "Gas cp, equilibrium (upper bound)",
+cp_e = sheet.input("cp_e", 4281, "J/(kg*K)", "Gas cp, equilibrium (conservative)",
                    why="Dissociated gas that recombines at the wall gives more heat.",
                    source=GAS, quote="CP EQUIL, J/(KG K)    4281")
 Pr = sheet.input("Pr", 0.625, "-", "Prandtl number, frozen", why="Burned gas.",
@@ -90,16 +90,16 @@ St = sheet.step(Equation("St = 0.023 * Re**(-0.2) * Pr**(-0.7)", "Stanton number
 h_f = sheet.step(Equation("h_f = St * G * cp_f", "Heat transfer coefficient", TEAM),
                  "h_f", "W/(m^2*K)", "h, expected case", why="Frozen cp.", key=True,
                  St=St, G=G, cp_f=cp_f)
-h_e = sheet.step(Equation("h_e = St * G * cp_e", "Heat transfer coefficient, upper", TEAM),
-                 "h_e", "W/(m^2*K)", "h, upper bound", why="Equilibrium cp.",
+h_e = sheet.step(Equation("h_e = St * G * cp_e", "Heat transfer coefficient, conservative", TEAM),
+                 "h_e", "W/(m^2*K)", "h, conservative", why="Equilibrium cp.",
                  St=St, G=G, cp_e=cp_e)
 q_f = sheet.step(Equation("q_f = h_f * (T_g - T0)", "Heat flux into a cold wall", TEAM),
                  "q_f", "kW/m^2", "Heat flux at the start, expected",
                  why="Falls as the wall heats. Lim et al. measured about 4 to 10 MW/m^2 "
                      "in an oxygen and RP-2 engine.", key=True, h_f=h_f, T_g=T_g, T0=T0)
-q_e = sheet.step(Equation("q_e = h_e * (T_g - T0)", "Heat flux into a cold wall, upper", TEAM),
-                 "q_e", "kW/m^2", "Heat flux at the start, upper bound",
-                 why="Upper bound.", h_e=h_e, T_g=T_g, T0=T0)
+q_e = sheet.step(Equation("q_e = h_e * (T_g - T0)", "Heat flux into a cold wall, conservative", TEAM),
+                 "q_e", "kW/m^2", "Heat flux at the start, conservative",
+                 why="Conservative.", h_e=h_e, T_g=T_g, T0=T0)
 
 # ================================================================ materials
 
@@ -231,9 +231,9 @@ for key, label, k_, rho_, cp_, a_, melt_, serv_, E_, Sy_, UTS_, RA_ in MATERIALS
         T_g=T_g, T0=T0, h_f=h_f, k=k, rho=rho, cp=cp, t_fire=t_fire)
     T_hi = sheet.step(
         Rule("T_hi", ["T_g", "T0", "h_e", "k", "rho", "cp", "t_fire"], choose_surface_e,
-             "K", "Surface temperature, upper bound", SEMI),
-        f"Thi_{key}", "K", f"Surface at the end, upper bound, {label}",
-        why="With the upper bound heat flux.", T_g=T_g, T0=T0, h_e=h_e, k=k, rho=rho,
+             "K", "Surface temperature, conservative", SEMI),
+        f"Thi_{key}", "K", f"Surface at the end, conservative, {label}",
+        why="With the conservative heat flux.", T_g=T_g, T0=T0, h_e=h_e, k=k, rho=rho,
         cp=cp, t_fire=t_fire)
     t_melt = sheet.step(
         Rule("t_melt", ["T_g", "T0", "h_f", "k", "rho", "cp", "T_melt"], choose_melt_time,
@@ -268,11 +268,11 @@ for key, label, k_, rho_, cp_, a_, melt_, serv_, E_, Sy_, UTS_, RA_ in MATERIALS
                     T_s=T_s, T_melt=T_melt)
     sheet.check(ok, f"{label}: surface stays below melting", 1, within=0, unit="-",
                 level=level, if_not="The surface melts. Cool the wall or fire shorter.")
-    ok = sheet.step(le_rule(f"ok_up_{key}", "T_hi", "T_melt", "No melting, upper bound"),
-                    f"ok_up_{key}", "-", f"No melting at the upper bound, {label}",
+    ok = sheet.step(le_rule(f"ok_up_{key}", "T_hi", "T_melt", "No melting, conservative"),
+                    f"ok_up_{key}", "-", f"No melting, conservative case, {label}",
                     why="How much margin there is.", T_hi=T_hi, T_melt=T_melt)
-    sheet.check(ok, f"{label}: no melting at the upper bound", 1, within=0, unit="-",
-                level="warn", if_not="It melts if the heat flux is at the upper bound.")
+    sheet.check(ok, f"{label}: no melting in the conservative case", 1, within=0, unit="-",
+                level="warn", if_not="It melts if the heat flux is at the conservative value.")
     ok = sheet.step(le_rule(f"ok_serv_{key}", "T_s", "T_serv", "Below the service limit"),
                     f"ok_serv_{key}", "-", f"Below the service limit, {label}",
                     why="Oxidation or loss of strength.", T_s=T_s, T_serv=T_serv)

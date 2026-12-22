@@ -650,15 +650,15 @@ sigma = sheet.input(
         "mN/m.",
     source=BANDYOPADHYAY)
 We_lo = sheet.input(
-    "We_lo", 9, "-", "Critical Weber number, low end",
+    "We_lo", 9, "-", "Critical Weber number, optimistic",
     why="SUSPECTED, NOT CONFIRMED. A search summary of papers that we have not "
         "read reports about 9.4 for dodecane in pressurized air, which has a "
         "lower liquid to gas density ratio, and about 12 to 14 for water in "
-        "air. Nobody has measured isopropanol in N2O. The low end gives the "
+        "air. Nobody has measured isopropanol in N2O. The optimistic value gives the "
         "smallest d_max.", bounds=(9, 12))
 We_hi = sheet.input(
-    "We_hi", 12, "-", "Critical Weber number, high end",
-    why="SUSPECTED, NOT CONFIRMED. See the low end. The high end gives the "
+    "We_hi", 12, "-", "Critical Weber number, conservative",
+    why="SUSPECTED, NOT CONFIRMED. See the optimistic value. This one gives the "
         "largest d_max, so it is the worst case for the drop limit.",
     bounds=(9, 14))
 
@@ -668,11 +668,11 @@ v_rel = sheet.step(REL_SPEED, "v_rel", "m/s", "N2O speed past the IPA jet",
                        "vectors.", key=True,
                    v_ox=v_ox, v_fuel=v_fuel, theta_fuel=theta_fuel, theta_ox=theta_ox)
 rho_vc = sheet.value("rho_vc")
-d_max_best = sheet.step(D_MAX, "d_max_best", "um", "Largest intact drop, best case",
+d_max_best = sheet.step(D_MAX, "d_max_best", "um", "Largest intact drop, optimistic",
                         why="Low critical We, and the dense N2O mixture of the "
                             "chamber as the gas.",
                         We_c=We_lo, sigma=sigma, rho_g=rho_oxc, v_rel=v_rel)
-d_max = sheet.step(D_MAX, "d_max", "um", "Largest intact drop, worst case",
+d_max = sheet.step(D_MAX, "d_max", "um", "Largest intact drop, conservative",
                    why="High critical We, and only the N2O vapor as the gas. "
                        "Both choices make the drop larger.", key=True,
                    We_c=We_hi, sigma=sigma, rho_g=rho_vc, v_rel=v_rel)
@@ -685,7 +685,7 @@ Oh_d = sheet.step(OHNESORGE, "Oh_d", "-", "Ohnesorge number at the first-pass dr
                   why="Above about 0.1, viscosity starts to raise the critical "
                       "Weber number.", mu=mu_fuel, rho_l=rho_fuel, sigma=sigma, d=d_max)
 We_corr = sheet.step(WE_OH, "We_corr", "-", "Critical Weber number with the Oh correction",
-                     why="SUSPECTED. It raises the high end by a few percent for IPA.",
+                     why="SUSPECTED. It raises the conservative value by a few percent for IPA.",
                      We_c=We_hi, Oh=Oh_d)
 d_max_corr = sheet.step(D_MAX, "d_max_corr", "um", "Largest intact drop, with the Oh correction",
                         why="The worst case, with the higher critical Weber number.",
