@@ -279,6 +279,8 @@ def badges(sheet, item, v=None):
     """The small marks on a closed row."""
     out = ""
     if v:
+        if v.tag:
+            out += f'<em class="tag {v.tag}">{"fudge factor" if v.tag == "fudge" else v.tag}</em>'
         for c in v.checks:
             if c.flag:
                 out += f'<em class="tag {c.level}">{icon(c.level)}flagged</em>'
@@ -819,6 +821,10 @@ def input_row(v, sheet, script, web):
     used = ", ".join(link(u, f"step {u.number}") for u in unique(v.used_by))
     tag = "" if v.source or v.link else " ours"
     manage = value_actions(v) if web and not sheet.id.startswith("tutorial/") else ""
+    if v.tagged:
+        said = f' {esc(v.tagged.get("text", ""))}' if v.tagged.get("text") else ""
+        notes += (f'<p class="note">Marked as {"a fudge factor" if v.tag == "fudge" else "unimportant"} '
+                  f'by {esc(v.tagged.get("name", ""))} on {esc(v.tagged.get("date", ""))}.{said}</p>')
     changed = ('<em class="tag test">test</em>' if v.trial else
                '<em class="tag">changed</em>' if v.replaced else "")
     status = v.status
@@ -868,6 +874,8 @@ def value_actions(v):
         words = "Move to judgment calls" if standard else "Move to standard values"
         buttons += (f'<button class="small" data-sort="{key}" '
                     f'data-trivial="{"" if standard else "1"}">{words}</button>')
+        buttons += (f'<button class="small" data-tag="{v.symbol}" data-now="{v.tag}">'
+                    "Unimportant or fudge factor…</button>")
     return f'<div class="acts manage">{buttons}</div>'
 
 

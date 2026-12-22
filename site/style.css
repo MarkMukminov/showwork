@@ -137,7 +137,7 @@ body.onmap .map{margin:0;transform-origin:0 0}
 .node b{font-weight:500;font-size:12px}
 .node .starts,.node .starts .katex{font-size:10.5px;color:#999}
 .node.input{border-style:dashed;border-color:#b5b5b5;background:#f8f8f8}
-.node.answer{border-color:#1f4f9e;background:#aac6f4}
+.node.answer{border-color:#2b63b8;background:#bdd4f8}
 .node.tainted{border-color:#e08d84;background:#fdf4f3}
 .node.fail{border-color:#d2382a;border-width:2px;background:#fdecea}
 .map.focus .node:not(.lit),.map.focus path:not(.lit){opacity:.18}
@@ -795,17 +795,20 @@ body.ondiagram header h1,body.ondiagram header p{margin:0}
   cursor:pointer;overflow:hidden;line-height:1.25}
 .dbox small{font-size:11.5px;color:#666;overflow-wrap:anywhere}
 .dbox b{font-size:13.5px;overflow-wrap:anywhere}
-.dbox.choice{border-color:#8e44ad;background:#f0e3fa}
+.dbox.choice{border-color:#7cc48c;background:#eef9f0}
 .dbox.choice.backed{background:#e8e8e8}
 .dbox.sourced{border-color:#8a8a8a;background:#e8e8e8}
 .dbox.borrowed{border-style:dashed;border-color:#888;background:#fafafa}
 /* two classes, so the pale color of a computed box does not win */
-.dbox.answer,.dbox.calc.answer{border-color:#1f4f9e;background:#aac6f4}
+.dbox.answer,.dbox.calc.answer{border-color:#2b63b8;background:#bdd4f8}
 .dbox.answer small{color:#2a3550}
-.dbox.rule{border-color:#3d9a57;background:#e3f3e7;border-radius:20px;padding-left:14px}
+.dbox.rule{border-color:#23733b;background:#b2deba;border-radius:20px;padding-left:14px}
 .dbox.rule.warn{border-color:#d4a20a;background:#fff4bf;border-radius:20px;padding-left:14px}
 .dbox.rule.fail{border-color:#d2382a;background:#fbe3e0}
 .dbox.calc{border-color:#c5d6ef;background:#f4f8fe}
+.dbox.fudge{border-color:#e8731a;background:#ffe6d1}
+.dbox.minor{border-style:dotted;border-color:#aaa;background:#fff}
+.dbox.minor small,.dbox.minor b{color:#999}
 .dbox.has-quest{border-width:4px}
 .dbox.choice.backed.has-quest{border-width:4px}  /* the quest border wins */
 .dbox.picked{box-shadow:0 0 0 3px #f2c230}
@@ -935,3 +938,16 @@ a.card .snum{top:12px;right:12px;height:22px;line-height:20px;min-width:22px;bor
 .dkey:hover{background:#f4f4f4}
 .dkey[aria-pressed="true"]{border-color:#161616;color:#161616;background:#f4f4f4}
 .diagram.filtering .dbox[data-id]:not(.keep),.diagram.filtering path[data-a]{opacity:.13}
+
+em.tag.fudge{background:#ffe6d1;color:#8a3d00}
+em.tag.unimportant{background:#f0f0f0;color:#777}
+.droplist{margin-top:22px}
+.droplist summary{cursor:pointer;font-weight:600}
+.dropped{margin:8px 0}
+.dropped .cite{margin-right:8px}
+
+.dtools button[aria-pressed="true"]{background:#161616;border-color:#161616;color:#fff}
+.diagram.editing .dview{border:2px dashed #2b63b8}
+dialog .menu{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}
+dialog .menu button{text-align:left;padding:6px 10px}
+.dbox.rule small{color:#2f4636}

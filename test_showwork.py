@@ -1,5 +1,6 @@
 """Run:  python3 test_showwork.py"""
 import importlib.util
+import html
 import json
 import math
 import re
@@ -18,6 +19,7 @@ sys.dont_write_bytecode = True
 import showwork
 import showwork_trades as trade_list
 import showwork_page
+import showwork_quests
 import showwork_lint
 import showwork_avatar  # noqa: E402
 import showwork_marks  # noqa: E402
@@ -636,6 +638,65 @@ class TradeOrder(unittest.TestCase):
         self.assertLess(page.index("20261101-000000-open</h3>"), page.index("Finished (1)"))
         self.assertLess(page.index("Finished (1)"), page.index("20261201-000000-done</h3>"))
         self.assertIn("data-tsearch", page)
+
+
+class DropAndComment(Folder):
+    def quest(self):
+        sheet = showwork_site.load(CHAMBER)
+        return next(q for q in showwork_quests.quests(sheet.records, sheet) if q["key"].startswith("range:"))
+
+    def test_a_dropped_quest_and_a_marked_value_leave_the_open_list(self):
+        q = self.quest()
+        self.save("tag", {"quest": q["key"], "tag": "dropped", "name": "Ana", "text": "not needed"})
+        page = showwork_site.quests()
+        self.assertIn("Dropped (1)", page)
+        self.assertNotIn(f'data-quest="{q["key"]}" data-script="{CHAMBER}"', page)
+        self.save("tag", {"quest": q["key"], "tag": "", "name": "Ana"})
+        self.assertNotIn("Dropped (", showwork_site.quests())
+        self.save("tag", {"item": q["item"], "tag": "fudge", "name": "Ana"})
+        self.assertEqual(showwork_site.load(CHAMBER).value(q["item"]).tag, "fudge")
+        self.assertIn("marked as fudge factor by Ana", showwork_site.quests())
+        self.assertIn('class="dbox fudge', showwork_site.diagram())
+        with self.assertRaisesRegex(ValueError, "Type your name"):
+            self.save("tag", {"item": q["item"], "tag": "", "name": ""})
+
+    def test_a_comment_stays_on_a_finished_quest(self):
+        q = self.quest()
+        self.save("qnote", {"quest": q["key"], "text": "first note", "name": "Ana"})
+        self.save("claim", {"quest": q["key"], "name": "Ana"})
+        self.save("found", {"quest": q["key"], "got": "2", "how": "test", "text": "measured", "name": "Ana"})
+        self.save("qnote", {"quest": q["key"], "text": "note after", "name": "Ben"})
+        page = showwork_site.quests()
+        done = page[page.index("<h2>Done</h2>"):]
+        self.assertIn("first note", done)
+        self.assertIn("note after", done)
+        self.assertIn("data-comment-done", done)
+
+
+class DiagramEdit(Folder):
+    def test_each_box_says_what_it_stands_for(self):
+        page = showwork_site.diagram()
+        self.assertIn("data-dedit", page)
+        members = [json.loads(html.unescape(x)) for x in re.findall(r'data-edit="([^"]*)"', page)]
+        self.assertTrue(members)
+        for group in members:
+            for m in group:
+                self.assertEqual(showwork_site.load(m["script"]).value(m["item"]).label, m["label"])
+
+    def test_a_change_from_the_diagram_replaces_the_official_value(self):
+        v = next(v for v in showwork_site.load(CHAMBER).inputs
+                 if not v.link and isinstance(v.given, (int, float)) and v.given)
+        number = v.given * 2
+        self.save("version", {"name": "Ana", "reason": "new test"}, trial={CHAMBER: {v.symbol: number}})
+        self.assertEqual(showwork_site.load(CHAMBER).value(v.symbol).given, number)
+
+
+class Drafts(unittest.TestCase):
+    def test_a_saved_draft_does_not_set_a_file_box(self):
+        # A browser throws when a script sets a file box. The dialog then never opens.
+        js = (HERE / "site" / "store.js").read_text()
+        body = js[js.index("function keepDraft("):js.index("function dropDraft(")]
+        self.assertIn("el.type === 'file'", body)
 
 
 class Quests(Folder):

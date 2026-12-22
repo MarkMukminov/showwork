@@ -414,7 +414,8 @@ function keepDraft(form, key) {
   const saved = store.read(DRAFTS, {})[key] || {};
   let back = false;
   for (const el of form.elements) {
-    if (!el.name || el.name === 'name' || saved[el.name] === undefined) continue;
+    // A file box cannot take a saved value. To set one throws, and the dialog never opens.
+    if (!el.name || el.name === 'name' || el.type === 'file' || saved[el.name] === undefined) continue;
     if (el.type === 'radio') el.checked = el.value === saved[el.name];
     else if (el.type === 'checkbox') el.checked = !!saved[el.name];
     else {

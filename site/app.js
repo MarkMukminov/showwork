@@ -181,10 +181,15 @@ function lightChain(box) {
 }
 addEventListener('click', e => {
   if (pageName() !== 'diagram' || e.target.closest('a,label,input,nav,dialog')) return;
-  if (view.querySelector('.diagram')) lightChain(e.target.closest('.dbox[data-id]'));
+  if (!view.querySelector('.diagram')) return;
+  const box = e.target.closest('.dbox[data-id]');
+  if (e.target.closest('[data-dedit]')) return setEditing(!editing);
+  if (editing && box) return editBox(box);
+  lightChain(box);
 });
 addEventListener('keydown', e => {
-  if (e.key === 'Enter' && e.target.matches('.dbox[data-id]')) lightChain(e.target);
+  if (e.key === 'Enter' && e.target.matches('.dbox[data-id]'))
+    editing ? editBox(e.target) : lightChain(e.target);
   if (e.key.toLowerCase() === 's' && e.shiftKey && (e.ctrlKey || e.metaKey)) {
     e.preventDefault();
     quickShare();
@@ -221,6 +226,65 @@ function showDiagram() {
   else placeDiagram();
   searchDiagram(false);
   filterDiagram();
+  setEditing(editing);
+}
+
+// Edit mode: a click on a box opens what a person can do with its value.
+let editing = false;
+function setEditing(on) {
+  editing = on;
+  const all = view.querySelector('.diagram');
+  if (!all) return;
+  if (on) lightChain(null);
+  all.classList.toggle('editing', on);
+  const button = all.querySelector('[data-dedit]');
+  button.setAttribute('aria-pressed', String(on));
+  button.textContent = on ? 'Editing: click a box' : 'Edit';
+}
+
+// A small menu in the dialog. choices: [words, what to do].
+function menu(title, inside, choices) {
+  dialog.innerHTML = `<h3>${esc(title)}</h3>${inside}<div class="menu">` +
+    choices.map(([words], n) => `<button type="button" class="small" data-n="${n}">${esc(words)}</button>`).join('') +
+    '</div><div class="acts"><button type="button" data-close>Cancel</button></div>';
+  dialog.querySelector('[data-close]').onclick = () => dialog.close();
+  for (const b of dialog.querySelectorAll('[data-n]'))
+    b.onclick = () => { dialog.close(); choices[Number(b.dataset.n)][1](); };
+  if (!dialog.open) dialog.showModal();
+}
+
+function editBox(box) {
+  const members = JSON.parse(box.dataset.edit);
+  if (members.length === 1) return editValue(members[0]);
+  menu('Which value?', '', members.map(m => [`${m.label} = ${m.value}`, () => editValue(m)]));
+}
+
+function editValue(m) {
+  menu('Edit a value', `<p><b>${esc(m.label)} = ${esc(m.value)}</b></p>`, [
+    ['Sign off…', () => signDialog({item: m.item, label: m.label, value: m.value}, m.script)],
+    ...(m.input ? [['Change the value…', () => changeValue(m)]] : []),
+    ['Unimportant or fudge factor…', () => tagDialog(m.script, m.item, m.tag)],
+    ['Open on its page', () => { location.hash = `#/s/${m.script}?go=${m.key}`; }],
+  ]);
+}
+
+function changeValue(m) {
+  ask('Change the value',
+    `<p><b>${esc(m.label)} = ${esc(m.value)}</b></p>` +
+    `<label>New number${m.unit && m.unit !== '-' ? ` (in ${esc(m.unit)})` : ''}` +
+    '<input name="number" inputmode="decimal" autocomplete="off"></label>' +
+    '<label>Why do you change it?<input name="reason" autocomplete="off"></label>' + nameBox() +
+    '<p class="cite">This replaces the official value for the whole team. ' +
+    'The sign-offs of its script go to the archive.</p>',
+    'Replace the official value',
+    f => {
+      const number = Number(f.number);
+      if (!f.number.trim() || !Number.isFinite(number)) throw new Error('Type a number.');
+      if (!f.name.trim()) throw new Error('Type your name.');
+      remember(f.name);
+      send(site.new_record('version', m.script, JSON.stringify({name: f.name, reason: f.reason}),
+        JSON.stringify({[m.script]: {[m.item]: number}})));
+    }, false);
 }
 
 function sizeDiagram() {
@@ -604,6 +668,7 @@ view.addEventListener('click', e => {
   else if (has('data-edit-found')) editFoundDialog(button.dataset);
   else if (has('data-edit-quest')) editQuestDialog(button.closest('[data-quest]').dataset);
   else if (has('data-comment-quest')) questNoteDialog(button.closest('[data-quest]').dataset);
+  else if (has('data-comment-done')) questNoteDialog(button.dataset);
   else if (has('data-claim')) claimDialog(button.closest('[data-quest]').dataset);
   else if (has('data-found')) foundDialog(button.closest('[data-quest]').dataset);
   else if (has('data-try')) tryIt(button.dataset);
@@ -633,6 +698,10 @@ view.addEventListener('click', e => {
   else if (has('data-link-map')) linkDialog();
   else if (has('data-sort'))
     moveValue(button.dataset.sort, !!button.dataset.trivial, button.closest('details.step').id);
+  else if (has('data-drop-quest')) dropDialog(button.closest('[data-quest]').dataset);
+  else if (has('data-undrop')) bringBack(button.dataset);
+  else if (has('data-tag'))
+    tagDialog(current, button.dataset.tag, button.dataset.now, button.closest('details.step')?.id);
   else if (has('data-save-key')) useKey();
   else if (has('data-drop-key')) dropKey();
   else if (has('data-add-range')) addRange();
@@ -678,7 +747,7 @@ function remember(name) {
   try { localStorage.setItem('showwork-name', name); } catch { /* private window */ }
 }
 
-function signDialog(about) {
+function signDialog(about, script = current) {
   // The name box holds the signed-in name only. A sign-off stays a choice.
   ask('Sign off',
     '<p>You tell your team that you checked this value:</p>' +
@@ -687,7 +756,7 @@ function signDialog(about) {
     signBox() +
     '<label>What you checked (optional)<input name="note" autocomplete="off"></label>',
     'Sign off',
-    f => send(site.new_record('signoff', current,
+    f => send(site.new_record('signoff', script,
       JSON.stringify({...f, item: about.item}))));
 }
 
@@ -887,6 +956,47 @@ function closeDialog(target, what, script) {
     });
 }
 
+// ---------------------------------------------------------------- drop and mark
+
+const TAGS = {unimportant: 'The value is unimportant', fudge: 'The value is a fudge factor'};
+const options = list => Object.entries(list)
+  .map(([value, words]) => `<option value="${value}">${words}</option>`).join('');
+const whyBox = '<label>Why (optional)<input name="text"></label>';
+
+function saveTag(script, fields) {
+  send(site.new_record('tag', script, JSON.stringify(fields)));
+}
+
+// Drop a quest. A quest about a value can also mark the value.
+function dropDialog(q) {
+  const list = {dropped: 'Only drop this quest', ...(q.item ? TAGS : {})};
+  ask('Drop this quest', `<p><b>${esc(q.title)}</b></p>` +
+    `<label>What to do<select name="what">${options(list)}</select></label>` + whyBox + nameBox(),
+    'Drop it', f => {
+      remember(f.name);
+      const value = f.what !== 'dropped';
+      saveTag(q.script, {tag: f.what, text: f.text, name: f.name,
+        ...(value ? {item: q.item} : {quest: q.quest})});
+    });
+}
+
+function bringBack(d) {
+  ask('Bring this quest back', nameBox(), 'Bring it back', f => {
+    remember(f.name);
+    saveTag(d.script, {tag: '', name: f.name, ...(d.item ? {item: d.item} : {quest: d.undrop})});
+  });
+}
+
+// Mark a value of a script, or clear its mark.
+function tagDialog(script, item, now) {
+  const list = {...TAGS, ...(now ? {'': 'No mark: it matters again'} : {})};
+  ask('Unimportant or fudge factor', `<label>Mark<select name="tag">${options(list)}</select></label>` +
+    whyBox + nameBox(), 'Save', f => {
+      remember(f.name);
+      saveTag(script, {item, tag: f.tag, text: f.text, name: f.name});
+    }, false);
+}
+
 // ---------------------------------------------------------------- bugs and ideas
 
 function reportDialog(what = 'bug') {
@@ -1083,6 +1193,7 @@ async function sourceBox() {
         q.hidden = all.hidden = false;
         q.focus();
       });
+      if (field.value) box.choose(field.value);  // a saved draft: show what it holds
     }
   }
   return {html, rules, files, wire};

@@ -430,11 +430,11 @@ def diagram(show_all=False, practice=False):
                         continue
                     if by_label:
                         same = (bool(v.equation or v.code),
-                                re.sub(r"[#\d.]+", "", title_of(v)))
+                                re.sub(r"[#\d.]+", "", title_of(v)), v.tag)
                     elif v.equation or v.code:
                         continue
                     else:
-                        same = tuple(ident(w) for w in users[v])
+                        same = (tuple(ident(w) for w in users[v]), v.tag)
                     alike.setdefault(same, []).append(v)
                 for group in alike.values():
                     if len(group) >= (3 if by_label else 4):
@@ -526,12 +526,23 @@ def diagram(show_all=False, practice=False):
 
         open_quests = {}
         for q in quest_list.quests(sheet.records, sheet):
-            if q["item"] and not q["results"]:
+            if q["item"] and quest_list.is_open(q):
                 open_quests.setdefault(q["item"], []).append(q)
 
         def quests_of(v):
             """The open quests about v, or about any value that v stands for."""
             return [q for u in groups.get(v, [v]) for q in open_quests.get(u.symbol, [])]
+
+        def with_tag(v, described):
+            """A value that the team does not look for has its own look."""
+            label, words, kind, tip = described
+            own = v.link or v
+            if not own.tag or v.checks:
+                return described
+            name = "Fudge factor" if own.tag == "fudge" else "Unimportant"
+            said = f". {own.tagged.get('text')}" if own.tagged.get("text") else ""
+            return (label, words, "fudge" if own.tag == "fudge" else "minor",
+                    f"{tip}\n{name}, marked by {own.tagged.get('name', '')}{said}")
 
         def with_quest(v, described):
             label, words, kind, tip = described
@@ -548,7 +559,7 @@ def diagram(show_all=False, practice=False):
                 lines.append(said)
             return label, words, f"{kind} has-quest", tip + "\n" + "\n".join(lines)
 
-        info = {v: with_quest(v, describe(v)) for v in nodes}
+        info = {v: with_quest(v, with_tag(v, describe(v))) for v in nodes}
         corner = {v: marks_of(v, info[v][2]) for v in nodes}
         tall = max([base_tall] + [box_height(info[v][0], info[v][1]) + 12 * any(corner[v]) for v in nodes])
         spot = {}
@@ -602,6 +613,14 @@ def diagram(show_all=False, practice=False):
                 badge = f'<span class="dmarks"><span class="dfaces">{faces}</span>{tick}</span>'
                 if people:
                     tip += "\nSigned off by " + ", ".join(people)
+            members = []
+            for u in groups.get(v, [v]):
+                own = u.link or u
+                members.append({
+                    "script": own.sheet.id, "item": own.symbol, "label": own.label,
+                    "value": number(own), "key": own.key, "unit": own.unit_text,
+                    "input": not (own.equation or own.code), "tag": own.tag})
+            more += f' data-edit="{page.esc(json.dumps(members))}"'
             boxes.append(
                 f'<div class="dbox {kind}" data-id="{ident(v)}"{more} tabindex="0" '
                 f'data-tip="{page.esc(tip)}" style="left:{x}px;top:{y}px;'
@@ -629,6 +648,8 @@ def diagram(show_all=False, practice=False):
         ("rule warn", "Warned check", ".dbox.rule.warn"),
         ("rule fail", "Failed check", ".dbox.rule.fail"),
         ("has-quest", "Bold border: a quest to find it", ".dbox.has-quest"),
+        ("fudge", "Fudge factor", ".dbox.fudge"),
+        ("minor", "Unimportant", ".dbox.minor"),
         ("ticked", "✓ Team choice that is sourced or signed off", ".dbox:has(.dtick)"),
         ("choice has-quest", "Still needs a source", ".dbox.choice:not(.backed),.dbox.has-quest")))
     head = ('<header><h1>Diagram</h1><p class="sub">What feeds what. Read each band '
@@ -640,6 +661,7 @@ def diagram(show_all=False, practice=False):
             '<button class="small" data-dzoom="in" aria-label="Zoom in">+</button>'
             '<button class="small" data-dzoom="out" aria-label="Zoom out">−</button>'
             '<button class="small" data-dzoom="fit">Fit</button>'
+            '<button class="small" data-dedit aria-pressed="false" title="Then click a box to change its value or to sign it off">Edit</button>'
             '<button class="small" data-dpng title="Save the whole diagram as one sharp PNG file, with the scripts side by side">Save PNG</button>'
             '<button class="small" data-dzip title="Save one sharp PNG for each script, in a ZIP file. The text is easiest to read here">Save PNG per script</button>'
             '<a class="button small" href="#/cad">CAD table</a>'
@@ -1499,7 +1521,8 @@ def new_record(kind, script_id, fields, trial="{}"):
     """The file that saves something a person did.
 
     kind: signoff, comment, flag, accept, close, version, quest, claim,
-    found, person, report, fix, upload, link, status, mark, reason, require, tune, or words.
+    found, person, report, fix, upload, link, status, mark, reason, require, tune, words,
+    or tag (drop a quest, or mark a value as unimportant or a fudge factor).
     script_id ""
     is for a person, a report, or a quest with no script.
     Returns JSON: {"path": ..., "content": ..., "record": ...}.
@@ -1538,7 +1561,7 @@ def new_record(kind, script_id, fields, trial="{}"):
         sheet = load(script_id)  # official values only, never test values
         records = sheet.records
     elif kind in ("quest", "claim", "found", "close", "person", "report", "fix",
-                  "qedit", "qnote", "trade", "fedit", "srcfile"):
+                  "qedit", "qnote", "trade", "fedit", "srcfile", "tag"):
         sheet = None
         records = [r for r in showwork.Run(ROOT).records if r["script"] == ""]
     else:
@@ -1667,7 +1690,13 @@ def new_record(kind, script_id, fields, trial="{}"):
     elif kind in ("qedit", "qnote"):
         q = next((q for q in quest_list.quests(records, sheet)
                   if q["key"] == fields.get("quest")), None)
-        if not q or q["results"]:
+        if kind == "qnote":  # a comment also fits a finished quest
+            if not q and any(r["type"] == "found" and r.get("quest") == fields.get("quest")
+                             for r in quest_list.live(records)):
+                q = {"key": fields.get("quest")}
+            if not q:
+                raise ValueError("That quest is not open now. Reload the page.")
+        elif not q or q["results"]:
             raise ValueError("That quest is not open now. Reload the page.")
         need("name", "Type your name.")
         if kind == "qnote":
@@ -1751,6 +1780,28 @@ def new_record(kind, script_id, fields, trial="{}"):
         if v.equation or v.code or v.link:
             raise ValueError("Only a starting value of this page can move.")
         record.update(item=v.symbol, label=v.label, trivial=bool(fields.get("trivial")),
+                      at=now.strftime("%f"))
+    elif kind == "tag":
+        need("name", "Type your name.")
+        tag = str(fields.get("tag") or "")
+        if tag not in ("", "dropped", "unimportant", "fudge"):
+            raise ValueError("Pick a mark from the list.")
+        quest = str(fields.get("quest") or "")
+        if quest:  # drop a quest, or bring it back
+            if tag not in ("", "dropped"):
+                raise ValueError("A quest can only be dropped or brought back.")
+            q = next((q for q in quest_list.quests(records, sheet) if q["key"] == quest), None)
+            if not q:
+                raise ValueError("That quest is not there now. Reload the page.")
+            record.update(quest=quest, item="", label=q["title"])
+        else:  # mark a value, or clear the mark
+            if tag == "dropped" or not sheet:
+                raise ValueError("Pick a value to mark.")
+            v = sheet.value(fields.get("item"))
+            if v.link:
+                raise ValueError("Mark the value on the script that makes it.")
+            record.update(quest="", item=v.symbol, label=v.label)
+        record.update(tag=tag, text=str(fields.get("text") or "").strip()[:300],
                       at=now.strftime("%f"))
     elif kind == "reason":
         v = sheet.value(fields.get("item"))

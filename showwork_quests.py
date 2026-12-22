@@ -32,14 +32,18 @@ def edited(r, records):
     steps = sorted((e for e in live(records)
                     if e["type"] == "fedit" and e.get("result") == r["id"]),
                    key=lambda e: (e["id"][:15], str(e.get("at", ""))))
+    # The comments on its quest stay with a result.
+    notes = [c for c in live(records) if c["type"] == "qnote" and c.get("quest") == r.get("quest")
+             and c.get("script", "") == r.get("script", "")]
     if not steps:
-        return r
+        return {**r, "comments": notes}
     last = steps[-1]
     keys = ("got", "number", "how", "text", "file", "ref", "quote", "page", "url", "src")
     out = {**r, **{k: last[k] for k in keys if k in last}}
     out["was"] = [{"got": s.get("got", ""), "name": s.get("name", ""), "date": s.get("date", "")}
                   for s in [r] + steps[:-1]]
     out["edited_by"], out["edited_on"] = last.get("name", ""), last.get("date", "")
+    out["comments"] = notes
     return out
 
 
@@ -96,7 +100,24 @@ def quests(records, sheet=None):
                        if r["type"] == "claim" and r.get("quest") == q["key"]]
         q["results"] = [r for r in now
                         if r["type"] == "found" and r.get("quest") == q["key"]]
+    # A dropped quest is not open. So is a quest for a value that the team marked.
+    drops = {}
+    for r in sorted((r for r in now if r["type"] == "tag" and r.get("quest")),
+                    key=lambda r: (r["id"][:15], str(r.get("at", "")))):
+        drops[r["quest"]] = r
+    for q in found:
+        v = values.get(q["item"])
+        v = v.link if v is not None and v.link else v
+        drop = drops.get(q["key"])
+        q["tag"] = v.tag if v is not None else ""
+        q["dropped"] = (v.tagged if q["tag"] else
+                        drop if drop and drop.get("tag") == "dropped" else None)
     return found
+
+
+def is_open(q):
+    """A quest that still waits for a value."""
+    return not q["results"] and not q["dropped"]
 
 
 def rank(trophies):
@@ -128,6 +149,8 @@ def result(r, sheet, web, sheets=None):
                     f'data-file="{esc(r.get("file", ""))}" data-quote="{esc(r.get("quote", ""))}" '
                     f'data-page="{esc(r.get("page") or "")}" data-url="{esc(r.get("url", ""))}" '
                     f'data-src="{esc(r.get("src", ""))}">Edit…</button>')
+        buttons += (f'<button data-comment-done data-quest="{esc(r.get("quest", ""))}" '
+                    f'data-script="{esc(script)}" data-title="{esc(r.get("label", ""))}">Comment…</button>')
         buttons += (f'<button data-resolve="{esc(r["id"])}" data-what="found" '
                     f'data-script="{esc(script)}">Reopen…</button>')
         buttons = f'<div class="acts">{buttons}</div>'
@@ -142,7 +165,9 @@ def result(r, sheet, web, sheets=None):
             f'<b>{esc(shown(r, sheets))}</b> for {esc(r.get("label", ""))} '
             f'<span class="cite">{HOW[how][1]} trophy · {HOW[how][0].lower()} · '
             f'{esc(r.get("date", ""))}</span>'
-            f'<p>{esc(r.get("text", ""))}</p>{claim_source(r, web, sheets or {sheet.id: sheet} if sheet else sheets)}{was}{buttons}</div>')
+            f'<p>{esc(r.get("text", ""))}</p>{claim_source(r, web, sheets or {sheet.id: sheet} if sheet else sheets)}{was}'
+            + "".join(comment(c, web) for c in r.get("comments", []))
+            + f'{buttons}</div>')
 
 
 def value_notes(sheet, v, web):
@@ -150,7 +175,7 @@ def value_notes(sheet, v, web):
     out = "".join(result(edited(r, sheet.records), sheet, web) for r in live(sheet.records)
                   if r["type"] == "found" and r.get("item") == v.symbol)
     wanted = [q for q in quests(sheet.records, sheet)
-              if q["item"] == v.symbol and not q["results"]]
+              if q["item"] == v.symbol and is_open(q)]
     where = ('data-go="practice-quests"' if sheet.id.startswith("tutorial/")
              else 'href="#/quests"')
     for q in wanted if web else []:
@@ -165,7 +190,7 @@ def badges(sheet, symbol):
     """The small marks on a closed row."""
     mine = [q for q in quests(sheet.records, sheet) if q["item"] == symbol]
     out = ""
-    if any(not q["results"] for q in mine):
+    if any(is_open(q) for q in mine):
         out += f'<em class="tag">{icon("quest")}wanted</em>'
     for r in live(sheet.records):
         if r["type"] == "found" and r.get("item") == symbol:
@@ -264,9 +289,7 @@ def card(q, sheet, web, sheets=None):
             buttons = '<button class="primary" data-claim>Claim it…</button>'
         buttons += ('<button data-edit-quest>Edit…</button>'
                     '<button data-comment-quest>Comment…</button>')
-        if q["record"]:
-            buttons += (f'<button data-resolve="{esc(q["record"])}" data-what="quest" '
-                        f'data-script="{esc(q["script"])}">Remove…</button>')
+        buttons += '<button data-drop-quest>Drop…</button>'
     facts = [where]
     if q["how"]:
         facts.append(f"get it by {HOW[q['how']][0].lower()}")
@@ -283,10 +306,27 @@ def card(q, sheet, web, sheets=None):
             f'data-script="{esc(q["script"])}" data-title="{esc(q["title"])}" '
             f'data-unit="{esc(q["unit"])}" data-number="{1 if q["number"] else 0}" '
             f'data-how="{esc(q["how"])}" data-why="{esc(q["why"])}" '
+            f'data-item="{esc(q["item"] if q["number"] else "")}" '
             f'data-priority="{esc(q["priority"])}">'
             f'<b>{icon("claimed" if q["claims"] else "quest")}{esc(q["title"])}</b>'
             f'<span class="cite">{" · ".join(facts)}</span>'
             f'{why}{who}{notes}<div class="acts">{buttons}</div></div>')
+
+
+MARKS = {"unimportant": "Unimportant", "fudge": "Fudge factor"}
+
+
+def dropped_row(q, sheet, web):
+    """One quest that the team dropped, with a button that brings it back."""
+    r = q["dropped"]
+    how = f"marked as {MARKS[q['tag']].lower()}" if q["tag"] else "dropped"
+    said = f' {esc(r.get("text", ""))}' if r.get("text") else ""
+    back = (f' <button class="small" data-undrop="{esc(q["key"])}" data-script="{esc(q["script"])}" '
+            f'data-item="{esc(q["item"] if q["tag"] else "")}">Bring back</button>' if web else "")
+    where = f'{esc(sheet.title)} · ' if sheet else ""
+    return (f'<p class="dropped"><b>{esc(q["title"])}</b> <span class="cite">{where}{how} by '
+            f'{esc(r.get("name", ""))} on {esc(r.get("date", ""))}.{said}</span>{back}</p>'
+            + "".join(comment(c, web) for c in q["comments"]))
 
 
 def page(groups, records, web=True, practice=False):
@@ -298,11 +338,13 @@ def page(groups, records, web=True, practice=False):
     """
     sheets = {sheet.id: sheet for sheet, _ in groups if sheet}
     wanted = [(q, sheet) for sheet, mine in groups
-              for q in quests(mine, sheet) if not q["results"]]
+              for q in quests(mine, sheet) if is_open(q)]
     # The urgent ones come first, then the free ones.
     wanted.sort(key=lambda pair: (PRIORITY.get(pair[0]["priority"], (9,))[0],
                                   bool(pair[0]["claims"])))
     done = [edited(r, records) for r in live(records) if r["type"] == "found"][::-1]
+    gone = [(q, sheet) for sheet, mine in groups
+            for q in quests(mine, sheet) if q["dropped"] and not q["results"]]
 
     people = {}
     for r in done:
@@ -329,4 +371,7 @@ def page(groups, records, web=True, practice=False):
         f"{title}<h2>Trophy case</h2>{case}"
         f"<h2>Wanted <span>{len(wanted)} open</span></h2>{add}"
         f'<div class="quests">{cards or "<p>No open quests. Nice work.</p>"}</div>'
-        + (f"<h2>Done</h2>{finished}" if finished else ""))
+        + (f"<h2>Done</h2>{finished}" if finished else "")
+        + (f'<details class="droplist"><summary>Dropped ({len(gone)})</summary>'
+           + "".join(dropped_row(q, sheet, web) for q, sheet in gone) + "</details>"
+           if gone else ""))

@@ -478,6 +478,8 @@ class Value:
         self.broken_link = None  # inputs only: a link that does not work
         self.trivial = None     # inputs only: the script says standard or not
         self.marked = None      # inputs only: the team says standard or not
+        self.tag = ""           # "unimportant" or "fudge": the team does not look for it
+        self.tagged = None       # the record that set the tag
         self.ranged = False     # inputs only: the script gave bounds
 
     @property
@@ -769,7 +771,7 @@ _loading = None  # [run, script id, sheet] while a script runs
 RECORD_TYPES = ("signoff", "comment", "version", "flag", "accept", "close",
                 "quest", "claim", "found", "person", "report", "fix",
                 "upload", "link", "status", "mark", "reason", "require", "tune", "words",
-                "qedit", "qnote", "trade", "fedit", "srcfile")
+                "qedit", "qnote", "trade", "fedit", "srcfile", "tag")
 
 def number_scripts(saved, ids):
     """{script id: number}. A script keeps its number. A new one gets the next."""
@@ -1169,6 +1171,12 @@ class Sheet(Figures):
             v = values.get(r.get("item"))
             if v:
                 v.marked = bool(r.get("trivial"))
+        # The newest tag of a value wins. A tag of a quest is not for the value.
+        for r in sorted((r for r in live if r["type"] == "tag" and not r.get("quest")), key=order):
+            v = values.get(r.get("item"))
+            if v:
+                v.tag = r.get("tag") if r.get("tag") in ("unimportant", "fudge") else ""
+                v.tagged = r if v.tag else None
         # The newest reason wins. An empty one gives the script's text again.
         newest = {r.get("item"): r for r in sorted(
             (r for r in self.records if r["type"] == "reason"), key=order)}
