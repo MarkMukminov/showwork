@@ -218,7 +218,17 @@ def view(records, sheets, web=True):
     records: the records with no script. sheets: {script id: sheet}.
     """
     found = trades(records)
-    cards = "".join(card(t, sheets, web) for t in found)
+    # A trade with no winner is not finished. It shows first.
+    cards = ""
+    for title, group in (("Not finished", [t for t in found if t.get("winner") is None]),
+                         ("Finished", [t for t in found if t.get("winner") is not None])):
+        if group:
+            cards += (f'<div class="tradegroup"><h2>{title} ({len(group)})</h2>'
+                      + "".join(card(t, sheets, web) for t in group) + "</div>")
+    if cards and web:
+        cards = ('<div class="tradefind"><input type="search" data-tsearch '
+                 'placeholder="Search the trades…" aria-label="Search the trades">'
+                 '<span class="cite" data-tcount></span></div>' + cards)
     new = ('<div class="acts"><button class="primary" data-new-trade>New trade…</button>'
            '<label class="check-line"><input type="checkbox" data-trade-sources checked> '
            "Show sources</label></div>" if web else "")

@@ -625,6 +625,19 @@ class OldFiles(unittest.TestCase):
         self.assertIn('link[href^="site/"]', body)
 
 
+class TradeOrder(unittest.TestCase):
+    def test_unfinished_trades_come_first_and_the_page_has_a_search(self):
+        def one(key, winner):
+            return {"type": "trade", "id": key, "at": key, "script": "", "title": key, "name": "Ana",
+                    "options": ["a", "b"], "rows": [], "winner": winner, "date": "2026-12-01"}
+        records = [one("20261201-000000-done", 0), one("20261101-000000-open", None)]
+        page = trade_list.view(records, {})
+        self.assertLess(page.index("Not finished (1)"), page.index("20261101-000000-open</h3>"))
+        self.assertLess(page.index("20261101-000000-open</h3>"), page.index("Finished (1)"))
+        self.assertLess(page.index("Finished (1)"), page.index("20261201-000000-done</h3>"))
+        self.assertIn("data-tsearch", page)
+
+
 class Quests(Folder):
     QUEST = {"quest": "range:lam", "name": "Ana"}
 

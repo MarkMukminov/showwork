@@ -4,7 +4,34 @@
 
 const SOURCES_KEY = 'showwork-trade-sources';
 
+// Search: a trade stays when its title, options, rows and sources hold each word.
+let tradeQuery = '';
+function searchTrades(root) {
+  const count = root.querySelector('[data-tcount]');
+  if (!count) return;
+  const words = tradeQuery.toLowerCase().split(/\s+/).filter(Boolean);
+  let shown = 0;
+  for (const group of root.querySelectorAll('.tradegroup')) {
+    let some = false;
+    for (const card of group.querySelectorAll('.trade')) {
+      const text = [...card.querySelectorAll('h3, :scope > .cite, .winner, table')]
+        .map(e => e.textContent).join(' ').toLowerCase();
+      card.hidden = !words.every(w => text.includes(w));
+      if (!card.hidden) { some = true; shown++; }
+    }
+    group.hidden = !some;
+  }
+  count.textContent = !words.length ? '' : shown ? `${shown} found` : 'No trade matches.';
+}
+addEventListener('input', e => {
+  if (!e.target.matches('[data-tsearch]')) return;
+  tradeQuery = e.target.value;
+  searchTrades(e.target.closest('.trades'));
+});
+
 function drawTrades(root) {
+  const find = root.querySelector('[data-tsearch]');
+  if (find) { find.value = tradeQuery; searchTrades(root); }
   const box = root.querySelector('[data-trade-sources]');
   if (!box) return;
   let on = true;
