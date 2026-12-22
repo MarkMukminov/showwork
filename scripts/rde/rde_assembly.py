@@ -13,6 +13,7 @@ from showwork import Equation, Rule, Sheet, Source, Table, together
 sheet = Sheet(
     "Injector assembly",
     "Two plates, three O-rings, bolts, ports, and the effect of tolerances.")
+sheet.require_sources()
 sheet.also = {"mm": ("in", 25.4)}
 
 IN = 0.0254  # metres in one inch
@@ -588,7 +589,7 @@ d_head = sheet.input(
         "Check your bolt.", trivial=False)
 d_clear = sheet.input(
     "d_clear", 6.756, "mm", "Bolt clearance hole",
-    why="NEEDS REVIEW. 0.266 in, a common close fit for a 1/4 in bolt.", trivial=False)
+    why="NEEDS REVIEW. 0.266 in, the usual free fit for a 1/4 in bolt (a close fit is 0.257 in).", trivial=False)
 S_bolt = sheet.input(
     "S_bolt", 1170, "MPa", "Tensile strength of the bolt",
     why="NEEDS REVIEW. Placeholder: 170 ksi, a typical alloy steel socket head "

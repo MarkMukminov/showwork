@@ -259,6 +259,11 @@ def tree_tex(node, term):
 
 # ---------------------------------------------------------------- objects
 
+def avatar_is_ai(name):
+    import showwork_avatar
+    return showwork_avatar.is_ai(name)
+
+
 class Source:
     """A paper, a report, or a document."""
 
@@ -1019,6 +1024,7 @@ class Run:
         if sheet is None:
             raise ValueError(f"scripts/{script_id}.py makes no Sheet")
         sheet.apply_team_marks()
+        sheet.mark_unverified()
         self.sheets[script_id] = sheet
         return sheet
 
@@ -1509,8 +1515,35 @@ class Sheet(Figures):
         result = Check(f"Not verified: {value.label}", False, "warn", got=value.text,
                        expected="a measured or sourced value", if_not=todo)
         result.unverified = True
-        result.line = sys._getframe(1).f_lineno
+        result.line = sys._getframe(1).f_lineno if sys._getframe(1).f_code.co_filename != __file__ else value.line
         value.checks.append(result)
+
+    strict = False  # True after require_sources()
+
+    def require_sources(self):
+        """Each starting value of this page is not verified until it has a source
+        with a file or a link, or a person signs it off."""
+        self.strict = True
+
+    def mark_unverified(self):
+        """Every starting value is not verified until it has a source or a sign-off.
+
+        A source counts if it has a file or a link. A sign-off by a person, for the
+        number as it is now, also clears the warning of unverified().
+        """
+        for v in self.inputs:
+            if v.link:
+                continue  # the other page says whether its number is verified
+            source = v.source
+            sourced = bool(source and (source.file or source.url))
+            if self.strict and not sourced and not any(c.unverified for c in v.checks):
+                self.unverified(v, "")
+            signed = next((r for r, ok in self.signoffs(v)
+                           if ok and not avatar_is_ai(r.get("name", ""))), None)
+            if signed:
+                for c in v.checks:
+                    if c.unverified:
+                        c.accepted = signed
 
     def results(self, *values):
         """The answers. The page shows them first, in this order."""

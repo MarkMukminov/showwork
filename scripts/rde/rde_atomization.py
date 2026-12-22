@@ -14,6 +14,7 @@ sheet = Sheet(
     "Fuel atomization",
     "The largest drop that the N2O flow leaves intact, for ethanol, methanol "
     "and isopropanol, and how much their viscosity changes the answer.")
+sheet.require_sources()
 
 # ================================================================ sources
 

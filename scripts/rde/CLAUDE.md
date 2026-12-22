@@ -21,6 +21,12 @@ python3 scripts/rde/_lint.py
 - The repo is public. Ask before you add a file. Add only the title page and the cited pages, and list them in `sources/index.json`.
 - The linter above fails if a `file=` does not exist or a quote is not in its file.
 
+## Not verified until sourced or signed off
+
+Each script calls `sheet.require_sources()` after `sheet = Sheet(...)`. A starting value
+is then "Not verified" until its `Source` has a `file=` or a `url=`, or a person signs
+it off. A new script needs this line too.
+
 ## Yes-or-no checks show their numbers
 
 A check must never show `1`, `0`, `met`, or `NOT met` alone. Show the numbers, so a person sees why it passes or fails.

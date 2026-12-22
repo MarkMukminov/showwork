@@ -181,6 +181,7 @@ gas = load_gas(args.mech)
 sheet = Sheet("IPA/N2O detonation cell size",
               "Cantera ZND profile, then a cell size from measured N2O cells. "
               "Premixed gas only.")
+sheet.require_sources()
 
 KAN = Source("Kaneshige, Akbar, Shepherd 1997",
              "M. Kaneshige, R. Akbar, J.E. Shepherd. Hydrocarbon - Air - Nitrous "

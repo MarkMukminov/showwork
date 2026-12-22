@@ -12,6 +12,7 @@ sheet = Sheet(
     "Chamber acoustics",
     "The natural frequencies of the gas in the annulus, the frequencies of "
     "the detonation wave, and the difference between them.")
+sheet.require_sources()
 
 # ================================================================ sources
 

@@ -11,6 +11,7 @@ from showwork import Equation, Sheet, Source
 sheet = Sheet(
     "Fuel trade: ethanol or methanol with N2O",
     "O/F, molar mass, and ideal performance of each fuel with N2O at one phi.")
+sheet.require_sources()
 
 # ================================================================ sources
 

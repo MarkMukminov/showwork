@@ -12,6 +12,7 @@ from showwork import Equation, Rule, Sheet, Source
 
 sheet = Sheet("RDE wall heat and fatigue (first estimate, axial zone)",
               "How hot does the chamber wall get, and does it survive the firings?")
+sheet.require_sources()
 
 TEAM = Source("Team relation",
               "Heat transfer and geometry relations that the team wrote down and worked "

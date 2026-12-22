@@ -8,6 +8,7 @@ from showwork import Equation, Rule, Sheet, Source, together
 sheet = Sheet(
     "First-pass sizing",
     "Mass flow, mixture, pressures, detonation speed, and annulus. N2O and isopropanol.")
+sheet.require_sources()
 
 sheet.also = {"mm": ("in", 25.4)}  # show each length in mm and in inches
 

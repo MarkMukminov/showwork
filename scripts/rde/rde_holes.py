@@ -10,6 +10,7 @@ from showwork import Equation, Rule, Sheet, Source, Table
 sheet = Sheet(
     "Injector drill sizes",
     "Which standard drills give the flow, the mixture, and a face that fits?")
+sheet.require_sources()
 sheet.also = {"mm": ("in", 25.4)}
 
 # ================================================================ drills
