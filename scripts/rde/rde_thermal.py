@@ -61,8 +61,13 @@ Pr = sheet.input("Pr", 0.625, "-", "Prandtl number, frozen", why="Burned gas.",
                  source=GAS, quote="PRANDTL, FROZEN       0.625")
 T0 = sheet.input("T0", 300, "K", "Wall temperature at the start",
                  why="Every firing starts from a cold wall.")
-t_fire = sheet.input("t_fire", 4, "s", "Firing time", why="Team plan of 22 Dec 2026.",
-                     trivial=False)
+t_fire = sheet.input(
+    "t_fire", 1, "s", "Firing time",
+    why="Team decision 2026-12-22: 1 s for now, bare 304, no water cooling. Change it "
+        "to see pass or no pass for another time. The later part of a longer firing is "
+        "expected to fall to deflagration as the feed pressure drops; blowdown is not "
+        "modeled. The flux here is for full mass flow, so falling flow lowers it.",
+    trivial=False)
 N_fire = sheet.input("N_fire", 50, "-", "Firings the wall must survive",
                      why="Team decision 2026-12-22.", trivial=False)
 t_quarter = sheet.input("t_quarter", 6.35, "mm", "Quarter inch wall",
@@ -125,8 +130,8 @@ def choose_surface_e(T_g, T0, h_e, k, rho, cp, t_fire):
     return surface(T_g, T0, h_e, k, rho, cp, t_fire)
 
 
-def choose_melt_time(T_g, T0, h_f, k, rho, cp, T_melt):
-    """Seconds until the surface reaches melting. 1000 if it does not by then."""
+def time_to(T_g, T0, h_f, k, rho, cp, T_melt):
+    """Seconds until the surface reaches T_melt. 1000 if it does not by then."""
     if surface(T_g, T0, h_f, k, rho, cp, 1000.0) < T_melt:
         return 1000.0
     low, high = 0.0, 1000.0
@@ -137,6 +142,14 @@ def choose_melt_time(T_g, T0, h_f, k, rho, cp, T_melt):
         else:
             high = mid
     return high
+
+
+def choose_melt_time(T_g, T0, h_f, k, rho, cp, T_melt):
+    return time_to(T_g, T0, h_f, k, rho, cp, T_melt)
+
+
+def choose_serv_time(T_g, T0, h_f, k, rho, cp, T_serv):
+    return time_to(T_g, T0, h_f, k, rho, cp, T_serv)
 
 
 def choose_life(eps, E, UTS, RA, Ts, T_melt):
@@ -227,6 +240,12 @@ for key, label, k_, rho_, cp_, a_, melt_, serv_, E_, Sy_, UTS_, RA_ in MATERIALS
              "s", "Time until the surface melts", SEMI, note="1000 s means: not before."),
         f"tm_{key}", "s", f"Time to melting, {label}", why="Expected case.",
         T_g=T_g, T0=T0, h_f=h_f, k=k, rho=rho, cp=cp, T_melt=T_melt)
+    t_max = sheet.step(
+        Rule("t_max", ["T_g", "T0", "h_f", "k", "rho", "cp", "T_serv"], choose_serv_time,
+             "s", "Longest firing under the service limit", SEMI,
+             note="1000 s means: not before."),
+        f"tmax_{key}", "s", f"Longest firing, {label}", why="Expected case.", key=True,
+        T_g=T_g, T0=T0, h_f=h_f, k=k, rho=rho, cp=cp, T_serv=T_serv)
     eps = sheet.step(
         Equation("eps = alpha_th * (T_s - T0)", "Thermal strain, fully blocked", TEAM,
                  assumes=["The cold wall behind stops all expansion of the hot skin"]),
@@ -258,13 +277,14 @@ for key, label, k_, rho_, cp_, a_, melt_, serv_, E_, Sy_, UTS_, RA_ in MATERIALS
                     f"ok_serv_{key}", "-", f"Below the service limit, {label}",
                     why="Oxidation or loss of strength.", T_s=T_s, T_serv=T_serv)
     sheet.check(ok, f"{label}: surface below the service limit", 1, within=0, unit="-",
-                level="warn", if_not="The metal oxidizes or loses strength fast.")
+                level=level, if_not="The metal oxidizes or loses strength fast. Fire "
+                                    "for less than the longest firing above.")
     ok = sheet.step(ge_rule(f"ok_life_{key}", "N_f", "N_fire", "Life holds the firings"),
                     f"ok_life_{key}", "-", f"Fatigue life, {label}", why="The target.",
                     N_f=life, N_fire=N_fire)
     sheet.check(ok, f"{label}: fatigue life holds the firings", 1, within=0, unit="-",
                 level=level, if_not="The inner surface cracks before the last firing.")
-    answers += [T_s, life]
+    answers += [T_s, t_max, life]
 
 # ================================================================ quarter inch
 
