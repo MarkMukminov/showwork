@@ -7,5 +7,6 @@
  "rde/rde_holes": 4,
  "rde/rde_assembly": 5,
  "rde/rde_fuel_trade": 6,
- "rde/rde_atomization": 7
+ "rde/rde_atomization": 7,
+ "rde/rde_thermal": 8
 }

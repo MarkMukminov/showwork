@@ -893,6 +893,16 @@ class Trades(Folder):
         with self.assertRaisesRegex(ValueError, "different"):
             self.save("trade", {**three, "options": ["IPA", "Ethanol", "ipa"]}, script="")
 
+    def test_a_trade_can_have_four_options(self):
+        four = {**self.FIELDS, "options": ["304", "316", "Copper", "Aluminum"],
+                "rows": [{"label": "Cost", "cells": [{"text": str(i)} for i in range(4)]}]}
+        self.save("trade", {**four, "winner": 3}, script="")
+        page = showwork_site.trades()
+        self.assertEqual(page.count("<td"), 4)
+        self.assertIn("Winner: <b>Aluminum</b>", page)
+        with self.assertRaisesRegex(ValueError, "both"):
+            self.save("trade", {**four, "options": ["a", "b", "c", "d", "e"]}, script="")
+
     def test_bad_trades(self):
         for change, word in (({"title": ""}, "title"),
                              ({"options": ["IPA", "ipa"]}, "different"),

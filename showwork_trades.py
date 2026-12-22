@@ -1,6 +1,6 @@
-"""Trades: two or three options that the team compared, side by side.
+"""Trades: two to four options that the team compared, side by side.
 
-A trade has a title, two or three options, and rows. Each row has a label and
+A trade has a title, two to four options, and rows. Each row has a label and
 one cell for each option. A cell is one of two things:
 1. A value that a script calculates. The page reads it live, so it never
    goes stale, and it shows where the value comes from.
@@ -69,8 +69,8 @@ def part(fields, load):
     if not title:
         raise ValueError("Give the trade a title.")
     options = [str(o or "").strip()[:60] for o in fields.get("options") or []]
-    if len(options) not in (2, 3) or not all(options):
-        raise ValueError("Name both options, and the third one if you add it.")
+    if len(options) not in (2, 3, 4) or not all(options):
+        raise ValueError("Name both options, and the third and fourth if you add them.")
     if len({o.lower() for o in options}) != len(options):
         raise ValueError("The options need different names.")
     rows = []

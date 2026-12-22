@@ -76,7 +76,9 @@ function tradeSetCell(cell, choices, data) {
 
 function tradeRead(form) {
   const all = [...form.querySelectorAll('[data-option]')].map(i => i.value.trim());
-  const names = all[2] ? all : all.slice(0, 2);  // the third option is optional
+  let count = all.length;  // the third and fourth options are optional
+  while (count > 2 && !all[count - 1]) count -= 1;
+  const names = all.slice(0, count);
   const blank = row => !row.querySelector('[data-label]').value.trim() &&
     [...row.querySelectorAll('.tcell')].every(cell => cell.querySelector('[data-mode]').value === 'script'
       ? !cell.querySelector('[data-symbol]').value
@@ -103,14 +105,15 @@ function tradeRead(form) {
 
 function tradeDialog(old) {
   const choices = JSON.parse(site.trade_choices());
-  const options = old?.options || ['', '', ''];
+  const options = old?.options || ['', '', '', ''];
   ask(old ? 'Edit this trade' : 'New trade',
     '<label>Title<input data-title autocomplete="off" placeholder="Fuel, injector, material…"></label>' +
     '<div class="topts"><label>Option 1<input data-option autocomplete="off" placeholder="IPA"></label>' +
     '<label>Option 2<input data-option autocomplete="off" placeholder="Ethanol"></label>' +
-    '<label>Option 3 (optional)<input data-option autocomplete="off" placeholder="Methanol"></label></div>' +
+    '<label>Option 3 (optional)<input data-option autocomplete="off" placeholder="Methanol"></label>' +
+    '<label>Option 4 (optional)<input data-option autocomplete="off"></label></div>' +
     '<div class="topts"><label>Winner<select data-winner><option value="">Not decided yet</option>' +
-    '<option value="0"></option><option value="1"></option><option value="2"></option></select></label>' +
+    '<option value="0"></option><option value="1"></option><option value="2"></option><option value="3"></option></select></label>' +
     '<label>Why it won (optional)<input data-why autocomplete="off" ' +
     'placeholder="The key number, in words"></label></div>' +
     '<div data-rows></div>' +
