@@ -235,6 +235,14 @@ for key, label, k_, rho_, cp_, a_, melt_, serv_, E_, Sy_, UTS_, RA_ in MATERIALS
         f"Thi_{key}", "K", f"Surface at the end, conservative, {label}",
         why="With the conservative heat flux.", T_g=T_g, T0=T0, h_e=h_e, k=k, rho=rho,
         cp=cp, t_fire=t_fire)
+    margin = sheet.step(
+        Equation("M = T_melt - T_s", "Margin to melting", TEAM), f"M_{key}", "K",
+        f"Margin to melting, {label}", why="Positive: the surface stays solid.",
+        T_melt=T_melt, T_s=T_s)
+    margin_c = sheet.step(
+        Equation("M_c = T_melt - T_hi", "Margin to melting, conservative", TEAM),
+        f"Mc_{key}", "K", f"Margin to melting, conservative, {label}",
+        why="Negative: the surface melts.", T_melt=T_melt, T_hi=T_hi)
     t_melt = sheet.step(
         Rule("t_melt", ["T_g", "T0", "h_f", "k", "rho", "cp", "T_melt"], choose_melt_time,
              "s", "Time until the surface melts", SEMI, note="1000 s means: not before."),
