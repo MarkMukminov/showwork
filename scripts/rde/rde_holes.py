@@ -706,5 +706,23 @@ ok_gap_hole = sheet.step(GAP_HOLE_OK, "ok_gap_hole", "-", "Gap holds the hole an
 sheet.check(ok_gap_hole, "Gap holds the hole and walls", 1, within=0, unit="-",
             if_not="The N2O hole and its walls do not fit across the gap.")
 
+
+# ================================================================ not verified
+
+# Guesses and unread sources. Delete a line when the value is measured or sourced.
+NOT_VERIFIED = {
+    'T_tank': 'Assumed room temperature. Measure the tank temperature at each test.',
+    'rho_fuel': 'Handbook value with no source read.',
+    'Cd': 'Guess from past systems. Flow test the drilled holes.',
+    'd_fuel_min': 'Assumed drill limit. Drill a test coupon, or get the EDM shop limit.',
+    'd_drop': 'From kerosene tests in air. Nothing tested our fuel or 35 um.',
+    'sigma': 'From a search summary of a paper that nobody read.',
+    'We_lo': 'Suspected range. Nobody measured isopropanol in N2O.',
+    'We_hi': 'Suspected range. Nobody measured isopropanol in N2O.',
+    'mu_fuel': 'From a fit seen only in a search summary.',
+}
+for symbol, todo in NOT_VERIFIED.items():
+    sheet.unverified(sheet.value(symbol), todo)
+
 sheet.results(d_ox, d_fuel, N, phi, space, F_real, P_real, h_fill, d_drop)
 sheet.show()

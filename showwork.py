@@ -1490,6 +1490,18 @@ class Sheet(Figures):
             result.verdict = value.verdict
         value.checks.append(result)
 
+    def unverified(self, value, todo):
+        """Mark a value that nobody has checked yet: a guess or an unread source.
+
+        It shows as a warning, and every value that uses it rests on a warning.
+        A person can pass it on the website after they check it. The pass ends
+        when the number changes. todo: what to measure or read.
+        """
+        result = Check(f"Not verified: {value.label}", False, "warn", got=value.text,
+                       expected="a measured or sourced value", if_not=todo)
+        result.line = sys._getframe(1).f_lineno
+        value.checks.append(result)
+
     def results(self, *values):
         """The answers. The page shows them first, in this order."""
         self.answers = list(values)

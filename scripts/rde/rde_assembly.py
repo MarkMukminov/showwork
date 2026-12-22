@@ -1044,6 +1044,41 @@ sheet.table(
      "Tap drill (in)": [r[2] for r in NPT]},
     note="Misumi NPT drill and tap chart. Other charts differ by one drill size.")
 
+
+# ================================================================ not verified
+
+# Guesses and unread sources. Delete a line when the value is measured or sourced.
+NOT_VERIFIED = {
+    't_web': 'Proposal, not confirmed by the team.',
+    't_pilot': 'Guess. Size it with the radial tube bolts.',
+    'chamfer_ox': 'Guess. Set it from the real cut.',
+    'b_ox': 'Guess. Check the plenum flow and the web stress.',
+    'b_ip': 'Guess. Check that the IPA entries fit.',
+    'depth_plen': 'Guess. Check the plenum pressure drop.',
+    't_floor': 'Guess. Check that the port thread fits.',
+    'land': 'Guess. Ask the shop.',
+    'k_proof': 'Default. The team must agree a proof factor.',
+    'S_y': 'Not sourced. Use the certificate of the plate.',
+    'd_head': 'Not sourced. Check the bolt you buy.',
+    'd_clear': 'Not sourced. Check the bolt you buy.',
+    'S_bolt': 'Placeholder. Use the strength of the real bolt.',
+    'k_bolt': 'Guess. Do the bolt hand calculation.',
+    'edge': 'Guess. Check the bolt hole edge distance.',
+    'n_ports_ox': 'Guess. Check the feed pressure drop.',
+    'n_ports_ip': 'Guess. Check the feed pressure drop.',
+    'thread_L': 'From memory of ASME B1.20.1. Check the standard.',
+    'T_seal_min': 'Depends on the O-ring compound you buy.',
+    'bias_lo': 'Team reading of a drill table. Measure test holes.',
+    'bias_hi': 'Team reading of a drill table. Measure test holes.',
+    's_hole': 'From drill maker tolerance. Measure test holes.',
+    'tol_bore': 'Guess of what the lathe holds. Measure the part.',
+    'tol_cb': 'Guess of what the lathe holds. Measure the part.',
+    'ecc': 'Guess from the pilot fit. Measure after assembly.',
+    'AR_max': 'Guess. Get the limit from the EDM shop.',
+}
+for symbol, todo in NOT_VERIFIED.items():
+    sheet.unverified(sheet.value(symbol), todo)
+
 sheet.results(rib_avail, rib_need, SEALS["mid"]["dash"], n_bolts, D_plate, D_bc,
               sigma_web, dphi, sd_pair)
 sheet.show()

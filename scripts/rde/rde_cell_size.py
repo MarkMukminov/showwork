@@ -335,6 +335,16 @@ sheet.check(lam, "Fit against Ng 2007", NG_EQ, within=0.5, level="warn",
             di=di, chi=chi, **coeff,
             if_not="The two methods disagree. A test must decide.")
 
+
+# ================================================================ not verified
+
+# Guesses and unread sources. Delete a line when the value is measured or sourced.
+NOT_VERIFIED = {
+    'T1': '295 K, but the injected N2O is about 227 to 232 K. Rerun at that temperature.',
+}
+for symbol, todo in NOT_VERIFIED.items():
+    sheet.unverified(sheet.value(symbol), todo)
+
 sheet.results(D, di, lam, lam_lo, lam_hi, lam_ng)
 
 if args.P is None:

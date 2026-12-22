@@ -292,6 +292,17 @@ Isp_ipa_c = sheet.step(ISP_EXIT, "Isp_ipa_cor", "s", "Isopropanol Isp, liquid fu
                        why="Our run, not checked against CEA (no liquid isopropanol).",
                        key=True, Ivac=ivc_ipa, p_a=p_a, cstar=csc_ipa, P1=P1, g0=g0)
 
+
+# ================================================================ not verified
+
+# Guesses and unread sources. Delete a line when the value is measured or sourced.
+NOT_VERIFIED = {
+    'cstar_ipa_cor': 'CEA has no liquid isopropanol, so no CEA run checks this case.',
+    'Ivac_ipa_cor': 'CEA has no liquid isopropanol, so no CEA run checks this case.',
+}
+for symbol, todo in NOT_VERIFIED.items():
+    sheet.unverified(sheet.value(symbol), todo)
+
 sheet.results(OF_eth, OF_met, Isp_eth, Isp_met, Isp_eth_l, Isp_met_l, Isp_eth_c, Isp_met_c, D_eth, D_met,
               OF_ipa, Isp_ipa, Isp_ipa_c, D_ipa)
 sheet.show()

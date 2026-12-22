@@ -392,5 +392,21 @@ for equation, symbol, label, bad, values in RULES:
     ok = sheet.step(equation, symbol, "-", label, why="A hard rule.", **values)
     sheet.check(ok, label, 1, within=0, unit="-", if_not=bad)
 
+
+# ================================================================ not verified
+
+# Guesses and unread sources. Delete a line when the value is measured or sourced.
+NOT_VERIFIED = {
+    'stiff': 'Guess. Measure the pressure drop of the injector in a cold flow test.',
+    'D_CJ': 'Run at an assumed 230 K feed. Rerun CEA at the real unburned gas temperature.',
+    'k_D': 'Guess. Measure the wave speed in a hot fire.',
+    'f_liq': 'One ethanol and O2 test, paper not in sources/. Measure the cell or find a test for our fuels.',
+    'n_min': 'Published rule for other mixtures. Check the gap in a hot fire.',
+    'n_len': 'Middle of a wide published band (24 +/- 10) for other mixtures.',
+    'cell': 'Gas model at 295 K, 75 % below Ng 2007. Rerun at the injected temperature, then measure.',
+}
+for symbol, todo in NOT_VERIFIED.items():
+    sheet.unverified(sheet.value(symbol), todo)
+
 sheet.results(Isp, mdot, mdot_fuel, mdot_ox, P_feed, D, n_cells, D_o, t_exit, V_ch)
 sheet.show()

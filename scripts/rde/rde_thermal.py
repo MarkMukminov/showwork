@@ -209,6 +209,8 @@ for key, label, k_, rho_, cp_, a_, melt_, serv_, E_, Sy_, UTS_, RA_ in MATERIALS
     Sy = value("Sy", Sy_, "MPa", "Yield strength, hot")
     UTS = value("UTS", UTS_, "MPa", "Tensile strength, hot")
     RA = value("RA", RA_, "-", "Reduction of area")
+    for prop in (k, rho, cp, alpha_th, T_melt, T_serv, E, Sy, UTS, RA):
+        sheet.unverified(prop, "From memory of handbook tables. Source it at the real temperature.")
 
     depth = sheet.step(
         Equation("d = sqrt(k / (rho * cp) * t_fire)", "Heat penetration depth", TEAM),
@@ -270,6 +272,7 @@ for key, label, k_, rho_, cp_, a_, melt_, serv_, E_, Sy_, UTS_, RA_ in MATERIALS
              note="0 means that the surface melts in the first firing."),
         f"N_{key}", "-", f"Firings to a crack, {label}", why="Thermal fatigue.", key=True,
         eps=eps, E=E, UTS=UTS, RA=RA, T_s=T_s, T_melt=T_melt)
+    sheet.unverified(life, "Very rough formula with no creep or oxidation. Test coupons.")
 
     ok = sheet.step(le_rule(f"ok_melt_{key}", "T_s", "T_melt", "No melting, expected"),
                     f"ok_melt_{key}", "-", f"No melting, {label}", why="A hard rule.",
@@ -304,6 +307,19 @@ q_thick = sheet.step(
     t_th=sheet.value("t_ss304"))
 sheet.check(q_thick, "Quarter inch of 304 counts as thick", 1, within=0, unit="-",
             level="warn", if_not="The heat reaches the outside: use a thicker wall.")
+
+
+# ================================================================ not verified
+
+# Guesses and unread sources. Delete a line when the value is measured or sourced.
+NOT_VERIFIED = {
+    'cp_f': 'Frozen flow is our choice from one paper (Lim et al. 2021). Measure the heat flux.',
+    'mu': 'GRI-Mech transport data, not checked against CEA.',
+    'Pr': 'GRI-Mech transport data, not checked against CEA.',
+    'St': 'Smooth steady pipe correlation. No roughness, no detonation wave. Measure the heat flux.',
+}
+for symbol, todo in NOT_VERIFIED.items():
+    sheet.unverified(sheet.value(symbol), todo)
 
 sheet.results(*answers)
 sheet.show()

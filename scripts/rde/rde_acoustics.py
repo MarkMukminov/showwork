@@ -179,5 +179,15 @@ for i, sep in enumerate(separations, start=1):
 
 # Four answers: how far each push is from its nearest mode. Click one to see
 # the natural and wave frequencies behind it. The simple modes stay in the steps.
+
+# ================================================================ not verified
+
+# Guesses and unread sources. Delete a line when the value is measured or sourced.
+NOT_VERIFIED = {
+    'margin': 'Arbitrary 10 %. Check for resonance in a hot fire.',
+}
+for symbol, todo in NOT_VERIFIED.items():
+    sheet.unverified(sheet.value(symbol), todo)
+
 sheet.results(*(v for v in compared if v.symbol.startswith("df_")))
 sheet.show()

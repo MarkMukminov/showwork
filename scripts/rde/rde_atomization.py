@@ -154,5 +154,20 @@ for tag, name, sigma, mu, rho_l in FUELS:
                        "below the drop limit.")
     answers += [d_corr, Oh_limit]
 
+
+# ================================================================ not verified
+
+# Guesses and unread sources. Delete a line when the value is measured or sourced.
+NOT_VERIFIED = {
+    'sigma_eth': 'Paper not read.',
+    'sigma_met': 'Paper not read.',
+    'mu_eth': 'From a fit seen in a search summary.',
+    'mu_met': 'From a fit seen in a search summary.',
+    'rho_eth': 'No document cited.',
+    'rho_met': 'Typed from memory.',
+}
+for symbol, todo in NOT_VERIFIED.items():
+    sheet.unverified(sheet.value(symbol), todo)
+
 sheet.results(*answers)
 sheet.show()
