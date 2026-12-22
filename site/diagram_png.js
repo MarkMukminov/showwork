@@ -87,6 +87,7 @@ function pngBox(ctx, world, box) {
   ctx.clip();  // the box hides what does not fit, as on the page
   ctx.textBaseline = 'middle';
   for (const part of box.children) {
+    if (part.classList.contains('dmarks')) continue;
     const ps = getComputedStyle(part);
     const size = parseFloat(ps.fontSize);
     const line = parseFloat(ps.lineHeight) || size * 1.25;
@@ -98,7 +99,29 @@ function pngBox(ctx, world, box) {
       ctx.fillText(text, x, y + i * line + line / 2);
     });
   }
+  pngMarks(ctx, box, l + w - (box.classList.contains('rule') ? 18.5 : 10.5), t + h - 9.5);
   ctx.restore();
+}
+
+// The check mark and the people in the corner of a box, from right to left.
+function pngMarks(ctx, box, x, y) {
+  const disc = (fill, letter, color) => {
+    ctx.beginPath();
+    ctx.arc(x, y, 6.5, 0, 2 * Math.PI);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.font = 'bold 9px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = color;
+    ctx.fillText(letter, x, y + 0.5);
+    ctx.textAlign = 'left';
+    x -= 15;
+  };
+  if (box.querySelector('.dtick')) disc('#22703a', '✓', '#fff');
+  for (const face of [...box.querySelectorAll('.dfaces .face')].reverse()) {  // drawn right to left
+    const name = face.getAttribute('aria-label') || '';
+    disc(face.querySelector('circle')?.getAttribute('fill') || '#ddd', name.slice(0, 1).toUpperCase(), '#333');
+  }
 }
 
 function pngArrow(ctx, d, size) {

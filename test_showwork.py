@@ -593,6 +593,31 @@ class CheckTable(unittest.TestCase):
         self.assertIn("<th>Copper C101</th>", page)
 
 
+class DiagramKey(unittest.TestCase):
+    def test_the_key_filters_and_team_choices_have_their_own_kinds(self):
+        page = showwork_site.diagram()
+        for pick in (".dbox.choice:not(.backed)", ".dbox.choice.backed", ".dbox.has-quest", ".dbox:has(.dtick)"):
+            self.assertIn(f'data-dkey="{pick}"', page)
+        self.assertRegex(page, r'class="dbox choice backed[^"]* marked')
+        self.assertIn('<i class="dtick">✓</i>', page)
+        # a choice with no source and no sign-off has no check mark
+        for box in re.findall(r'<div class="dbox choice(?! backed)[^"]*".*?</div>', page, re.S):
+            if "Signed off by" not in box:
+                self.assertNotIn("dtick", box)
+
+
+class DiagramSigners(Folder):
+    def test_a_sign_off_puts_a_tick_and_a_face_on_the_box(self):
+        before = showwork_site.diagram()
+        self.assertNotIn("Signed off by", before)
+        v = next(v for v in showwork_site.load(CHAMBER).inputs if not v.source and not v.link)
+        self.save("signoff", {"item": v.symbol, "name": "Ana"})
+        box = next(b for b in re.findall(r'<div class="dbox choice[^"]*".*?</div>', showwork_site.diagram(), re.S)
+                   if "Signed off by Ana" in b)
+        self.assertIn('<i class="dtick">✓</i>', box)
+        self.assertRegex(box, r'<span class="dfaces"><svg class="face')
+
+
 class Quests(Folder):
     QUEST = {"quest": "range:lam", "name": "Ana"}
 

@@ -464,6 +464,32 @@ def diagram(show_all=False, practice=False):
                 depth[v] = max(0, min(depth[u] for u in users[v]) - 1)
         columns = [[v for v in nodes if depth[v] == d]
                    for d in range(max(depth.values(), default=-1) + 1)]
+        def backed(u):
+            """A note of a team talk, with no file and no link, is not a source."""
+            s = u.source
+            return bool(s) and bool(s.file or s.url or not s.short.startswith("Team "))
+
+        def starting_kind(values):
+            """A value with no source is a team choice. One that the team tunes, but that
+            has a source, is a backed choice. All others come from a source."""
+            if not all(backed(u) for u in values):
+                return "choice"
+            return "choice backed" if any(u.group == "judgment" for u in values) else "sourced"
+
+        def signers(u):
+            """The people who signed off u, or accepted a check of it."""
+            own_sheet, own = (u.link.sheet, u.link) if u.link else (sheet, u)
+            names = [r.get("name", "") for r, ok in own_sheet.signoffs(own) if ok]
+            names += [c.accepted.get("name", "") for c in u.checks if c.accepted]
+            return [n for n in names if n and not avatar.is_ai(n)]
+
+        def marks_of(v, kind):
+            """(a check mark or not, the people) for the corner of a box."""
+            values = groups.get(v, [v])
+            people = list(dict.fromkeys(n for u in values for n in signers(u)))
+            ticked = kind.startswith("choice") and all(backed(u) or signers(u) for u in values)
+            return ticked, people
+
         def describe(v):
             label, words = v.label, number(v)
             tip = f"{v.label} ({page.origin(v)})"
@@ -482,8 +508,7 @@ def diagram(show_all=False, practice=False):
                 else:
                     label = f"{len(group)} values like “{v.label}”"
                     words = f"{number(v)} …"
-                    kind = ("calc" if v.equation or v.code else
-                            "sourced" if all(u.source for u in group) else "choice")
+                    kind = ("calc" if v.equation or v.code else starting_kind(group))
             elif v.link:
                 kind = "borrowed"
                 tip = f"{v.label}: from {v.link.sheet.title}"
@@ -496,7 +521,7 @@ def diagram(show_all=False, practice=False):
             elif v.equation or v.code:
                 kind = "calc answer" if v in answers else "calc"
             else:
-                kind = "sourced" if v.source else "choice"
+                kind = starting_kind([v])
             return label, words, kind, tip
 
         open_quests = {}
@@ -524,7 +549,8 @@ def diagram(show_all=False, practice=False):
             return label, words, f"{kind} has-quest", tip + "\n" + "\n".join(lines)
 
         info = {v: with_quest(v, describe(v)) for v in nodes}
-        tall = max([base_tall] + [box_height(info[v][0], info[v][1]) for v in nodes])
+        corner = {v: marks_of(v, info[v][2]) for v in nodes}
+        tall = max([base_tall] + [box_height(info[v][0], info[v][1]) + 12 * any(corner[v]) for v in nodes])
         spot = {}
 
         def place(column, index):
@@ -567,11 +593,20 @@ def diagram(show_all=False, practice=False):
             x, y = spot[v]
             label, words, kind, tip = info[v]
             more = f' data-from="{ident(v.link)}"' if v.link else ""
+            ticked, people = corner[v]
+            badge = ""
+            if ticked or people:
+                kind += " marked"
+                faces = "".join(avatar.face(n) for n in people[:4])
+                tick = '<i class="dtick">✓</i>' if ticked else ""
+                badge = f'<span class="dmarks"><span class="dfaces">{faces}</span>{tick}</span>'
+                if people:
+                    tip += "\nSigned off by " + ", ".join(people)
             boxes.append(
                 f'<div class="dbox {kind}" data-id="{ident(v)}"{more} tabindex="0" '
                 f'data-tip="{page.esc(tip)}" style="left:{x}px;top:{y}px;'
                 f'width:{wide}px;height:{tall}px"><small>{page.esc(label)}</small>'
-                f'<b>{page.esc(words)}</b></div>')
+                f'<b>{page.esc(words)}</b>{badge}</div>')
         width = max(x for x, _ in spot.values()) + wide
         height = max(y for _, y in spot.values()) + tall
         bands.append(
@@ -581,12 +616,24 @@ def diagram(show_all=False, practice=False):
             f'height="{height}">{"".join(lines)}</svg>{"".join(boxes)}</div></div></section>')
 
     checked = " checked" if show_all else ""
-    keys = "".join(f'<span><i class="dbox {kind}"></i>{words}</span>' for kind, words in (
-        ("choice", "Team choice"), ("sourced", "From a source"), ("borrowed", "From a page above"),
-        ("calc", "Computed"), ("calc answer", "Answer"), ("rule", "Check"), ("rule warn", "Warned check"),
-        ("rule fail", "Failed check"), ("has-quest", "Bold border: a quest to find it")))
+    keys = "".join(
+        f'<button type="button" class="dkey" data-dkey="{pick}" aria-pressed="false">'
+        f'<i class="dbox {look}"></i>{words}</button>' for look, words, pick in (
+        ("choice", "Team choice, no source", ".dbox.choice:not(.backed)"),
+        ("choice backed", "Team choice with a source", ".dbox.choice.backed"),
+        ("sourced", "From a source", ".dbox.sourced,.dbox.choice.backed"),
+        ("borrowed", "From a page above", ".dbox.borrowed"),
+        ("calc", "Computed", ".dbox.calc:not(.answer)"),
+        ("calc answer", "Answer", ".dbox.answer"),
+        ("rule", "Check", ".dbox.rule:not(.warn):not(.fail)"),
+        ("rule warn", "Warned check", ".dbox.rule.warn"),
+        ("rule fail", "Failed check", ".dbox.rule.fail"),
+        ("has-quest", "Bold border: a quest to find it", ".dbox.has-quest"),
+        ("ticked", "✓ Team choice that is sourced or signed off", ".dbox:has(.dtick)"),
+        ("choice has-quest", "Still needs a source", ".dbox.choice:not(.backed),.dbox.has-quest")))
     head = ('<header><h1>Diagram</h1><p class="sub">What feeds what. Read each band '
             'from left to right. Click a box to light everything before and after it. '
+            'Click a color in the key to show only that kind. '
             'Scroll to zoom, drag to move.</p>'
             '<div class="dtools"><input type="search" data-dsearch placeholder="Search the boxes…" '
             'aria-label="Search the boxes"><span class="dcount" data-dcount></span>'

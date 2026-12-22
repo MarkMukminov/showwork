@@ -795,7 +795,8 @@ body.ondiagram header h1,body.ondiagram header p{margin:0}
   cursor:pointer;overflow:hidden;line-height:1.25}
 .dbox small{font-size:11.5px;color:#666;overflow-wrap:anywhere}
 .dbox b{font-size:13.5px;overflow-wrap:anywhere}
-.dbox.choice{border-color:#3d9a57;background:#f1f9f3}
+.dbox.choice{border-color:#8e44ad;background:#f0e3fa}
+.dbox.choice.backed{background:#e8e8e8}
 .dbox.sourced{border-color:#8a8a8a;background:#e8e8e8}
 .dbox.borrowed{border-style:dashed;border-color:#888;background:#fafafa}
 /* two classes, so the pale color of a computed box does not win */
@@ -806,6 +807,7 @@ body.ondiagram header h1,body.ondiagram header p{margin:0}
 .dbox.rule.fail{border-color:#d2382a;background:#fbe3e0}
 .dbox.calc{border-color:#c5d6ef;background:#f4f8fe}
 .dbox.has-quest{border-width:4px}
+.dbox.choice.backed.has-quest{border-width:4px}  /* the quest border wins */
 .dbox.picked{box-shadow:0 0 0 3px #f2c230}
 .diagram.searching .dbox:not(.hit){background:#ececec;border-color:#d6d6d6}
 .diagram.searching .dbox:not(.hit) small,.diagram.searching .dbox:not(.hit) b{color:#b0b0b0}
@@ -912,3 +914,20 @@ a.card .snum{top:12px;right:12px;height:22px;line-height:20px;min-width:22px;bor
 /* a row with no rule gives its room to the value */
 @media(min-width:641px){.checklist .now:has(+.rule:empty){grid-column:span 2}
   .checklist .rule:empty{display:none}}
+
+/* the corner of a box: a check mark, and the people who signed off */
+.dbox.marked{padding-bottom:15px}
+.dmarks{position:absolute;right:4px;bottom:3px;display:flex;align-items:center;gap:2px}
+.dbox.rule .dmarks{right:12px}
+.dtick,.dkeys i.dbox.ticked{font-style:normal;font-size:9.5px;font-weight:700;width:13px;height:13px;
+  border-radius:50%;background:#22703a;border-color:#22703a;color:#fff;display:flex;
+  align-items:center;justify-content:center}
+.dfaces{display:none;gap:1px}
+.diagram.near .dfaces{display:flex}
+/* position: the lines of a band are an svg too, and their rule must not move a face */
+.dfaces svg.face{position:static;flex:none;width:14px;height:14px;margin:0}
+.dkey{display:inline-flex;align-items:center;border:1px solid transparent;background:none;border-radius:7px;
+  padding:2px 6px;font:inherit;color:inherit;cursor:pointer}
+.dkey:hover{background:#f4f4f4}
+.dkey[aria-pressed="true"]{border-color:#161616;color:#161616;background:#f4f4f4}
+.diagram.filtering .dbox[data-id]:not(.keep),.diagram.filtering path[data-a]{opacity:.13}

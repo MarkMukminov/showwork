@@ -219,6 +219,7 @@ function showDiagram() {
   if (!dview) fitDiagram();
   else placeDiagram();
   searchDiagram(false);
+  filterDiagram();
 }
 
 function sizeDiagram() {
@@ -269,8 +270,33 @@ function arrangeDiagram() {
 
 function placeDiagram() {
   const world = view.querySelector('.dworld');
-  if (world) world.style.transform = `translate(${dview.x}px,${dview.y}px) scale(${dview.k})`;
+  if (!world) return;
+  world.style.transform = `translate(${dview.x}px,${dview.y}px) scale(${dview.k})`;
+  // the faces of the people show only when the boxes are large enough to see them
+  view.querySelector('.diagram').classList.toggle('near', dview.k >= 0.7);
 }
+
+// The key is a filter: the kinds that are on stay, all other boxes turn gray.
+const dshown = new Set();  // the selectors of the keys that are on
+function filterDiagram() {
+  const all = view.querySelector('.diagram');
+  if (!all) return;
+  for (const key of all.querySelectorAll('[data-dkey]'))
+    key.setAttribute('aria-pressed', String(dshown.has(key.dataset.dkey)));
+  const pick = [...dshown].join(',');
+  const boxes = [...all.querySelectorAll('.dbox[data-id]')];
+  for (const b of boxes) b.classList.toggle('keep', !!pick && b.matches(pick));
+  all.classList.toggle('filtering', !!pick);
+  const count = all.querySelector('[data-dcount]');
+  if (!dquery) count.textContent = pick ? `${boxes.filter(b => b.classList.contains('keep')).length} shown` : '';
+}
+addEventListener('click', e => {
+  const key = e.target.closest('[data-dkey]');
+  if (!key) return;
+  const pick = key.dataset.dkey;
+  if (!dshown.delete(pick)) dshown.add(pick);
+  filterDiagram();
+});
 
 // Show the boxes in `only`, or the whole picture, as large as fits.
 function fitDiagram(only) {
@@ -315,6 +341,7 @@ function searchDiagram(jump) {
   all.classList.toggle('searching', words.length > 0);
   const count = all.querySelector('[data-dcount]');
   count.textContent = words.length ? `${hits.length} found` : '';
+  if (!words.length && dshown.size) filterDiagram();
   if (!jump || !hits.length) return;
   dturn = jump === 'next' ? (dturn + 1) % hits.length : -1;
   fitDiagram(jump === 'next' ? [hits[dturn]] : hits);
