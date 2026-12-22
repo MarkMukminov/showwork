@@ -953,3 +953,12 @@ em.tag.unimportant{background:#f0f0f0;color:#777}
 dialog .menu{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}
 dialog .menu button{text-align:left;padding:6px 10px}
 .dbox.rule small{color:#2f4636}
+
+/* A script page hides its warnings until a person clicks "Show warnings". */
+.hide-warnings .checklist li.warn,.hide-warnings .mark.warn,.hide-warnings .dot.warn,
+.hide-warnings .flag:not(.accepted),.hide-warnings .check.warn:not(.legacy),
+.hide-warnings .tag.warn,.hide-warnings .warntext{display:none}
+.hide-warnings .verdict.warn{background:#fff;border-color:#ddd}
+.hide-warnings .ctable td.warn{background:none}
+[data-warnings] .off,.hide-warnings [data-warnings] .on{display:none}
+.hide-warnings [data-warnings] .off{display:inline}

@@ -110,6 +110,7 @@ function route() {
   if (dialog.open) dialog.close();
   document.body.classList.toggle('onmap', page === 'map');
   document.body.classList.toggle('ondiagram', page === 'diagram');
+  view.classList.toggle('hide-warnings', page === 'script');  // until a person asks
   try {
     if (page === 'script') {
       const [id, query] = path.slice(3).split('?');  // ?go=v12 opens that value
@@ -152,6 +153,10 @@ function route() {
   scrollTo(0, 0);
   document.body.dataset.ready = page;
 }
+
+addEventListener('click', e => {
+  if (e.target.closest('[data-warnings]')) view.classList.toggle('hide-warnings');
+});
 
 // The diagram: click a box to light each value before and after it.
 let everyStep = false;

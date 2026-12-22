@@ -1133,6 +1133,12 @@ def verdict(sheet, web=False):
         kind, words = "warn", "This script has no checks."
     add = ('<button class="small" data-require>+ Add requirement</button>'
            if web else "")
+    hidden = sum(c.level == "warn" and not c.requirement for _, c in bad)
+    if web and hidden and not sheet.id.startswith("tutorial/"):
+        # The script page hides warnings until a person asks for them.
+        add = (f'<button class="small" data-warnings><span class="off">Show '
+               f'{many(hidden, "warning")}</span><span class="on">Hide warnings</span>'
+               '</button> ') + add
     signed = sum(any(ok for _, ok in sheet.signoffs(v)) and not v.in_test
                  for v in sheet.values)
     broken = sum(c.label == "Units do not match" for _, c in found)
@@ -1140,6 +1146,8 @@ def verdict(sheet, web=False):
              f"Units agree in {len(sheet.steps) - broken} of "
              f"{len(sheet.steps)} steps. Signed off: {signed} of "
              f"{len(sheet.values)} values (optional).")
+    if kind == "warn" and words.startswith("No check failed. "):
+        words = f'No check failed.<span class="warntext"> {words[17:]}</span>'
     return (f'<section class="verdict {kind}"><b>{words}</b>{check_list(sheet, web)}'
             f'{advice}{add}</section>{open_callouts(sheet)}<p class="trust">{trust}</p>')
 

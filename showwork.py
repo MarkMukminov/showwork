@@ -1540,10 +1540,8 @@ class Sheet(Figures):
                 self.unverified(v, "")
             signed = next((r for r, ok in self.signoffs(v)
                            if ok and not avatar_is_ai(r.get("name", ""))), None)
-            if signed:
-                for c in v.checks:
-                    if c.unverified:
-                        c.accepted = signed
+            if signed:  # verified: no warning, and nothing "accepted" to show
+                v.checks = [c for c in v.checks if not c.unverified]
 
     def results(self, *values):
         """The answers. The page shows them first, in this order."""
