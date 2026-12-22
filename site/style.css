@@ -800,17 +800,17 @@ body.ondiagram header h1,body.ondiagram header p{margin:0}
 .dbox.sourced{border-color:#8a8a8a;background:#e8e8e8}
 .dbox.borrowed{border-style:dashed;border-color:#888;background:#fafafa}
 /* two classes, so the pale color of a computed box does not win */
-.dbox.answer,.dbox.calc.answer{border-color:#2b63b8;background:#bdd4f8}
+.dbox.answer,.dbox.calc.answer{border-color:#7ba0d8;background:#dae7fc}
 .dbox.answer small{color:#2a3550}
-.dbox.rule{border-color:#23733b;background:#b2deba;border-radius:20px;padding-left:14px}
-.dbox.rule.warn{border-color:#d4a20a;background:#fff4bf;border-radius:20px;padding-left:14px}
-.dbox.rule.fail{border-color:#d2382a;background:#fbe3e0}
+.dbox.rule{border-color:#63a975;background:#d5eeda;border-radius:20px;padding-left:14px}
+.dbox.rule.warn{border-color:#dcb648;background:#fff5c8;border-radius:20px;padding-left:14px}
+.dbox.rule.fail{border-color:#df7a70;background:#fce8e6}
 .dbox.calc{border-color:#c5d6ef;background:#f4f8fe}
 .dbox.fudge{border-color:#8e44ad;background:#f0e3fa}
 .dbox.minor{border-style:dotted;border-color:#aaa;background:#fff}
 .dbox.minor small,.dbox.minor b{color:#999}
 /* yellow fill: nobody checked this value yet. Only when the key asks for it. */
-.diagram.show-unverified .dbox.unverified.unverified,.dkeys i.dbox.unverified{background:#fff4bf}
+.diagram.show-unverified .dbox.unverified.unverified,.dkeys i.dbox.unverified{background:#fffae0}
 .dbox.has-quest{border-width:4px}
 .dbox.choice.backed.has-quest{border-width:4px}  /* the quest border wins */
 .dbox.picked{box-shadow:0 0 0 3px #f2c230}
