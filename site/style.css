@@ -137,7 +137,7 @@ body.onmap .map{margin:0;transform-origin:0 0}
 .node b{font-weight:500;font-size:12px}
 .node .starts,.node .starts .katex{font-size:10.5px;color:#999}
 .node.input{border-style:dashed;border-color:#b5b5b5;background:#f8f8f8}
-.node.answer{border-width:3px;border-color:#2b63c6;background:#e8f0fd}
+.node.answer{border-color:#1f4f9e;background:#aac6f4}
 .node.tainted{border-color:#e08d84;background:#fdf4f3}
 .node.fail{border-color:#d2382a;border-width:2px;background:#fdecea}
 .map.focus .node:not(.lit),.map.focus path:not(.lit){opacity:.18}
@@ -798,7 +798,9 @@ body.ondiagram header h1,body.ondiagram header p{margin:0}
 .dbox.choice{border-color:#3d9a57;background:#f1f9f3}
 .dbox.sourced{border-color:#8a8a8a;background:#e8e8e8}
 .dbox.borrowed{border-style:dashed;border-color:#888;background:#fafafa}
-.dbox.answer{border-color:#2b63c6;border-width:3px;background:#e8f0fd}
+/* two classes, so the pale color of a computed box does not win */
+.dbox.answer,.dbox.calc.answer{border-color:#1f4f9e;background:#aac6f4}
+.dbox.answer small{color:#2a3550}
 .dbox.rule{border-color:#3d9a57;background:#e3f3e7;border-radius:20px;padding-left:14px}
 .dbox.rule.warn{border-color:#d4a20a;background:#fff4bf;border-radius:20px;padding-left:14px}
 .dbox.rule.fail{border-color:#d2382a;background:#fbe3e0}
@@ -883,20 +885,30 @@ a.card .snum{top:12px;right:12px;height:22px;line-height:20px;min-width:22px;bor
 .srch-list button:hover,.srch-list button:focus{background:#f2f2f2}
 
 /* checks that are the same for many subjects stand in one table */
-.ctable-wrap{overflow-x:auto;margin:8px 0}
-.ctable{border-collapse:collapse;width:100%;font-size:14px}
-.ctable th,.ctable td{border:1px solid rgba(0,0,0,.1);padding:6px 8px;vertical-align:top;text-align:left}
-.ctable th{font-weight:600}
-.ctable tbody th{font-weight:400;min-width:12em}
-.ctable td{background:rgba(255,255,255,.45)}
+.ctable-wrap{overflow-x:auto;margin:10px 0}
+.ctable{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;background:#fff;
+  border:1px solid rgba(0,0,0,.12);border-radius:10px;overflow:hidden}
+.ctable col.first{width:28%}
+.ctable th,.ctable td{border:0;border-top:1px solid rgba(0,0,0,.08);border-left:1px solid rgba(0,0,0,.08);
+  text-align:center;vertical-align:middle}
+.ctable tr>:first-child{border-left:0}
+.ctable thead th{border-top:0;background:#fafafa;font-weight:600;padding:10px}
+.ctable tbody th{text-align:left;font-weight:400;padding:10px 14px}
+.ctable td{position:relative;padding:19px 10px}
 .ctable td[data-go],.ctable td[data-open]{cursor:pointer}
-.ctable td.warn{background:#ffeeb8}
+.ctable td[data-go]:hover,.ctable td[data-open]:hover{box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.ctable td.warn{background:#fff0c2}
 .ctable td.fail{background:#fbdcd8}
-.ctable td.none{color:#999;text-align:center}
-.ctable .mark{font-style:normal;font-weight:700}
-.ctable .now{font-weight:600;white-space:nowrap}
+.ctable td.none{color:#999}
+.ctable .line{white-space:nowrap}
+.ctable .mark{font-style:normal;font-weight:700;margin-right:3px}
+.ctable .now{font-weight:600;font-variant-numeric:tabular-nums}
 .ctable .rule{display:block;color:#666;font-size:12.5px}
-.ctable .rowacts{display:flex;gap:4px;margin-top:4px;visibility:hidden}
+.ctable .tag{margin-left:5px}
+.ctable .rowacts{position:absolute;left:0;right:0;bottom:2px;display:flex;gap:4px;justify-content:center;visibility:hidden}
 .ctable td:hover .rowacts,.ctable td:focus-within .rowacts{visibility:visible}
-.ctable .rowacts button{margin:0;font-size:11.5px;padding:1px 6px}
+.ctable .rowacts button{margin:0;font-size:10.5px;line-height:1.3;padding:0 6px}
 @media(hover:none){.ctable .rowacts{visibility:visible}}
+/* a row with no rule gives its room to the value */
+@media(min-width:641px){.checklist .now:has(+.rule:empty){grid-column:span 2}
+  .checklist .rule:empty{display:none}}

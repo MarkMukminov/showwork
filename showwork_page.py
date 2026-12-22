@@ -1023,7 +1023,9 @@ def check_table(subjects, whats, cells):
         for s in subjects:
             row += cells.get((s, w), '<td class="none">—</td>')
         body += f"<tr>{row}</tr>"
-    return (f'<div class="ctable-wrap"><table class="ctable"><thead><tr><th></th>{head}</tr></thead>'
+    cols = '<col class="first">' + f'<col style="width:{72 / len(subjects):.3g}%">' * len(subjects)
+    return (f'<div class="ctable-wrap"><table class="ctable"><colgroup>{cols}</colgroup>'
+            f'<thead><tr><th></th>{head}</tr></thead>'
             f"<tbody>{body}</tbody></table></div>")
 
 
@@ -1075,8 +1077,8 @@ def check_list(sheet, web=False, page_id=""):
                f'<span class="what">{name} {risk}</span>'
                f'<span class="now">{esc(now)}</span>'
                f'<span class="rule">{esc(rule)}</span>{acts}</li>')
-        cell = (f'<td class="{kind}"{go}><i class="mark {kind}" data-tip="{words}">{mark}</i> '
-                f'<span class="now">{esc(now)}</span> {risk}'
+        cell = (f'<td class="{kind}"{go}><span class="line"><i class="mark {kind}" data-tip="{words}">{mark}</i> '
+                f'<span class="now">{esc(now)}</span></span> {risk}'
                 + (f'<span class="rule">{esc(rule)}</span>' if rule else "")
                 + (f'<em class="tag">edited</em>' if c.edited else "") + f"{acts}</td>")
         title = "" if c.requirement else (c.title or c.label)
