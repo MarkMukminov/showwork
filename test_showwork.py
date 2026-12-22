@@ -2443,7 +2443,7 @@ class YesOrNoRules(unittest.TestCase):
 
     def test_a_warning_is_yellow_and_a_failure_is_red_in_the_diagram(self):
         css = open("site/style.css", encoding="utf-8").read()
-        self.assertIn(".dbox.rule.warn{border-color:#d4a20a;background:#fff4bf", css)
+        self.assertIn(".dbox.rule.warn{border-color:#dcb648;background:#fff5c8", css)
         self.assertIn(".dbox.calc{border-color:#c5d6ef;background:#f4f8fe}", css)
         html = showwork_site.diagram(show_all=True)
         self.assertIn("Warned check", html)
