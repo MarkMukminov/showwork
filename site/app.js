@@ -645,12 +645,12 @@ function remember(name) {
 }
 
 function signDialog(about) {
-  // The name box starts empty. A sign-off must be a choice, not one click.
+  // The name box holds the signed-in name only. A sign-off stays a choice.
   ask('Sign off',
     '<p>You tell your team that you checked this value:</p>' +
     `<p><b>${esc(about.label)} = ${esc(about.value)}</b></p>` +
     '<p class="cite">A sign-off is optional. Sign only what you checked.</p>' +
-    '<label>Your name<input name="name" autocomplete="off"></label>' +
+    signBox() +
     '<label>What you checked (optional)<input name="note" autocomplete="off"></label>',
     'Sign off',
     f => send(site.new_record('signoff', current,
@@ -665,7 +665,10 @@ function picks(name, options, chosen) {
     `<span>${o.icon}${esc(o.name)}</span></label>`).join('') + '</div>';
 }
 
-const nameBox = () => `<label>Your name<input name="name" value="${esc(remembered())}"></label>`;
+// A name box. A signed-in person finds their name there, and can change it.
+const nameBox = () => `<label>Your name<input name="name" value="${esc(myName())}"></label>`;
+// The same for a sign-off: only the signed-in name, never a name that was typed once.
+const signBox = () => `<label>Your name<input name="name" autocomplete="off" value="${esc(me?.name || '')}"></label>`;
 
 function commentDialog(about) {
   const isValue = about.value !== undefined;  // only a value can have a prediction
@@ -817,12 +820,12 @@ function deleteCheck({item, check, name, script = current}) {
 }
 
 function acceptDialog(about, check) {
-  // Like a sign-off, this must be a choice. The name box starts empty.
+  // Like a sign-off, this must be a choice. Only the signed-in name fills the box.
   ask('Accept anyway',
     `<p>You pass this check on your own judgment:</p><p><b>${esc(check)}</b></p>` +
     '<p class="cite">The result stays on the page, with your name and reason. ' +
     'The check counts again if a number changes.</p>' +
-    '<label>Your name<input name="name" autocomplete="off"></label>' +
+    signBox() +
     '<label>Why is it OK?<textarea name="reason" rows="3"></textarea></label>',
     'Accept it',
     f => send(site.new_record('accept', current,
@@ -1106,7 +1109,7 @@ async function uploadSource(file, f, rules, taken) {
 }
 
 async function foundDialog(q) {
-  // This is a sign-off. The name box starts empty.
+  // This is a sign-off. Only the signed-in name fills the box.
   const box = await sourceBox();
   const label = q.number !== '1' ? 'What you got, with units'
     : `The number you got${q.unit ? ` (in ${q.unit})` : ''}`;
@@ -1116,7 +1119,7 @@ async function foundDialog(q) {
     '<p>How did you get it?</p>' + picks('how', marks.how, q.how) +
     '<label>Proof: the test, the file, or a link<textarea name="text" rows="3"></textarea></label>' +
     box.html +
-    '<label>Your name<input name="name" autocomplete="off"></label>' +
+    signBox() +
     '<p class="cite">Your name is your sign-off. Sign only what you checked.</p>',
     'Sign off and get my trophy',
     f => sendWithSource('found', q.script, {...f, quest: q.quest}, box));
@@ -1160,7 +1163,7 @@ function replaceDialog() {
     `<p>Version ${old} goes to the archive with its list of ` +
     `${signed} sign-off${signed === 1 ? '' : 's'}. ` +
     `Version ${old + 1} starts with nothing signed off.</p>` +
-    `<label>Your name (optional)<input name="name" value="${esc(remembered())}"></label>` +
+    `<label>Your name (optional)<input name="name" value="${esc(myName())}"></label>` +
     '<label>Why do you change it? (optional)<input name="reason"></label>',
     'Yes, replace them',
     f => send(site.new_record('version', current, JSON.stringify(f), JSON.stringify(trial))));
