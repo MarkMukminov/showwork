@@ -662,13 +662,13 @@ def diagram(show_all=False, practice=False):
         ("calc", "Computed", ".dbox.calc:not(.answer)"),
         ("calc answer", "Answer", ".dbox.answer"),
         ("rule", "Check", ".dbox.rule:not(.warn):not(.fail)"),
-        ("rule warn", "Warned check or not verified", ".dbox.rule.warn,.dbox.unverified"),
+        ("rule warn", "Warned check", ".dbox.rule.warn"),
+        ("choice unverified", "Not verified: needs a source or a test", ".dbox.unverified"),
         ("rule fail", "Failed check", ".dbox.rule.fail"),
         ("has-quest", "Bold border: a quest to find it", ".dbox.has-quest"),
         ("fudge", "Fudge factor", ".dbox.fudge"),
         ("minor", "Unimportant", ".dbox.minor"),
-        ("ticked", "✓ Team choice that is sourced or signed off", ".dbox:has(.dtick)"),
-        ("choice has-quest", "Still needs a source", ".dbox.choice:not(.backed),.dbox.has-quest")))
+        ("ticked", "✓ Team choice that is sourced or signed off", ".dbox:has(.dtick)")))
     head = ('<header><h1>Diagram</h1><p class="sub">What feeds what. Read each band '
             'from left to right. Click a box to light everything before and after it. '
             'Click a color in the key to show only that kind. Shift-click adds a kind. '
