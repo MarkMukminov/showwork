@@ -40,10 +40,11 @@ function addScript(src) {
 }
 
 // The web server lets the browser keep a file for some minutes. The Python files
-// are always new, so an old script beside them breaks each page. Compare the
-// copy that the browser keeps with the file on the server.
+// are always new, so an old script or stylesheet beside them breaks each page.
+// Compare the copy that the browser keeps with the file on the server.
 async function oldCode() {
-  const files = [...document.querySelectorAll('script[src^="site/"]')].map(e => e.getAttribute('src'));
+  const files = [...document.querySelectorAll('script[src^="site/"], link[href^="site/"]')]
+    .map(e => e.getAttribute('src') || e.getAttribute('href'));
   const same = await Promise.all(files.map(async f => (await (await fetch(f)).text()) === await get(f)));
   return same.includes(false);
 }
@@ -294,7 +295,13 @@ addEventListener('click', e => {
   const key = e.target.closest('[data-dkey]');
   if (!key) return;
   const pick = key.dataset.dkey;
-  if (!dshown.delete(pick)) dshown.add(pick);
+  if (e.shiftKey || e.metaKey || e.ctrlKey) {  // add this kind, or take it away
+    if (!dshown.delete(pick)) dshown.add(pick);
+  } else {  // only this kind. A second click shows all again.
+    const again = dshown.size === 1 && dshown.has(pick);
+    dshown.clear();
+    if (!again) dshown.add(pick);
+  }
   filterDiagram();
 });
 

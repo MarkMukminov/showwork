@@ -633,7 +633,7 @@ def diagram(show_all=False, practice=False):
         ("choice has-quest", "Still needs a source", ".dbox.choice:not(.backed),.dbox.has-quest")))
     head = ('<header><h1>Diagram</h1><p class="sub">What feeds what. Read each band '
             'from left to right. Click a box to light everything before and after it. '
-            'Click a color in the key to show only that kind. '
+            'Click a color in the key to show only that kind. Shift-click adds a kind. '
             'Scroll to zoom, drag to move.</p>'
             '<div class="dtools"><input type="search" data-dsearch placeholder="Search the boxes…" '
             'aria-label="Search the boxes"><span class="dcount" data-dcount></span>'

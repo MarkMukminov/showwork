@@ -618,6 +618,13 @@ class DiagramSigners(Folder):
         self.assertRegex(box, r'<span class="dfaces"><svg class="face')
 
 
+class OldFiles(unittest.TestCase):
+    def test_an_old_stylesheet_also_makes_the_page_reload(self):
+        js = (HERE / "site" / "app.js").read_text()
+        body = js[js.index("async function oldCode()"):js.index("async function boot()")]
+        self.assertIn('link[href^="site/"]', body)
+
+
 class Quests(Folder):
     QUEST = {"quest": "range:lam", "name": "Ana"}
 
