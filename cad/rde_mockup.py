@@ -1,0 +1,163 @@
+"""Build a reference model of the RDE injector and chamber from the current page values.
+
+Run from the showwork folder:  python3 cad/rde_mockup.py
+Needs: pip install build123d matplotlib
+Writes cad/rde_mockup.step (open it in Fusion) and cad/rde_section.png.
+Units are mm. Z is the engine axis. z = 0 is the injector face. The chamber goes to +z.
+
+It is a MOCKUP, not a drawing. Where the pages do not fix something, this file picks it
+and says so under ASSUMED.
+"""
+import math
+import sys
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from build123d import (Compound, Cylinder, Location, Solid, Axis, Plane, Polyline, make_face,
+                       revolve, export_step)
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+import showwork_site  # noqa: E402
+
+page = showwork_site.load("rde/rde_assembly")
+dim = {name: value.si * {"mm": 1e3, "deg": 180 / math.pi, "": 1.0}[unit]
+       for name, value, unit, _ in page.fusion}
+
+# ASSUMED: not on any page.
+TUBE_WALL = 6.35      # quarter inch, the first idea for the tube
+TAPER = 20.0          # deg, center body taper to the throat (team, preliminary)
+BOLT_CLOCK = 22.5     # deg, first bolt
+IP_PORT_CLOCK = 45.0  # deg, IPA port
+
+n = int(dim["hole_count"])
+L = dim["chamber_L"]
+bore, cb, throat = dim["bore_D"] / 2, dim["cb_D"] / 2, dim["throat_D"] / 2
+pilot, web, t_hp, t_man = dim["pilot_t"], dim["web_t"], dim["holeplate_t"], dim["manifold_t"]
+plate = dim["plate_OD"] / 2
+r_ox, r_ip = dim["ox_circle_D"] / 2, dim["ip_circle_D"] / 2
+d_ox, d_ip, tilt = dim["hole_ox_d"], dim["hole_ip_d"], math.radians(dim["ip_tilt"])
+ox_in, ox_out = dim["plen_ox_ID"] / 2, dim["plen_ox_OD"] / 2
+ip_in, ip_out = dim["plen_ip_ID"] / 2, dim["plen_ip_OD"] / 2
+relief = t_hp - web   # the plenum pocket in the back of the hole plate
+depth, g_depth = dim["plen_depth"], dim["groove_depth"]
+taper_len = (throat - cb) / math.tan(math.radians(TAPER))
+
+
+def ring(r_in, r_out, z0, z1):
+    s = Cylinder(r_out, z1 - z0).moved(Location((0, 0, (z0 + z1) / 2)))
+    if r_in > 0:
+        s -= Cylinder(r_in, z1 - z0).moved(Location((0, 0, (z0 + z1) / 2)))
+    return s
+
+
+# ---- hole plate: z from -t_hp to 0
+hole_plate = ring(0, plate, -t_hp, 0)
+hole_plate -= ring(0, cb, -pilot, 0)                      # seat of the center body
+hole_plate -= ring(bore, bore + TUBE_WALL, -pilot, 0)     # seat of the tube
+hole_plate -= ring(ox_in, ox_out, -t_hp, -t_hp + relief)  # N2O plenum pocket
+# the IPA hole edge lands exactly on this wall, so the model moves the wall by 5 um to stay a valid solid
+hole_plate -= ring(ip_in - 0.005, ip_out, -t_hp, -t_hp + relief)  # IPA plenum pocket
+tools = []
+for k in range(n):
+    a = 2 * math.pi * k / n
+    c, s = math.cos(a), math.sin(a)
+    tools.append(Solid.make_cylinder(d_ox / 2, web, Plane(origin=(r_ox * c, r_ox * s, -web),
+                                                          z_dir=(0, 0, 1))))
+    # IPA: enters from the back, further out, and points in at the tilt angle
+    d = (-math.sin(tilt) * c, -math.sin(tilt) * s, math.cos(tilt))
+    top = (r_ip * c, r_ip * s, 0.0)
+    back, over = web / math.cos(tilt), 1.0
+    start = tuple(p - (back + over) * q for p, q in zip(top, d))
+    tools.append(Solid.make_cylinder(d_ip / 2, back + 2 * over, Plane(origin=start, z_dir=d)))
+hole_plate = hole_plate - tools
+
+# ---- manifold plate: below the hole plate
+z1, z0 = -t_hp, -t_hp - t_man
+manifold = ring(0, plate, z0, z1)
+manifold -= ring(ox_in, ox_out, z1 - depth, z1)
+manifold -= ring(ip_in, ip_out, z1 - depth, z1)
+for key in ("in", "mid", "out"):
+    manifold -= ring(dim[f"seal_{key}_ID"] / 2, dim[f"seal_{key}_OD"] / 2, z1 - g_depth, z1)
+
+
+def drill(r, clock, dia, za, zb):
+    a = math.radians(clock)
+    return Cylinder(dia / 2, zb - za).moved(Location((r * math.cos(a), r * math.sin(a), (za + zb) / 2)))
+
+
+port = dim["port_tap_d"]
+for k in range(int(dim["port_ox_n"])):
+    manifold -= drill((ox_in + ox_out) / 2, k * 360 / dim["port_ox_n"], port, z0, z1 - depth)
+manifold -= drill((ip_in + ip_out) / 2, IP_PORT_CLOCK, port, z0, z1 - depth)
+for k in range(int(dim["bolt_n"])):
+    clock = BOLT_CLOCK + k * 360 / dim["bolt_n"]
+    manifold -= drill(dim["bolt_circle_D"] / 2, clock, dim["bolt_clear_d"], z0, z1)
+    hole_plate -= drill(dim["bolt_circle_D"] / 2, clock, dim["bolt_clear_d"], -t_hp, 0)
+
+# ---- tube and center body
+tube = ring(bore, bore + TUBE_WALL, -pilot, L)
+profile = [(0, 0, -pilot), (cb, 0, -pilot), (cb, 0, L - taper_len), (throat, 0, L), (0, 0, L),
+           (0, 0, -pilot)]
+center_body = revolve(make_face(Polyline(*profile)), axis=Axis.Z)
+
+parts = []
+for name, shape in (("hole_plate", hole_plate), ("manifold_plate", manifold), ("outer_tube", tube),
+                    ("center_body", center_body)):
+    solid = shape if not isinstance(shape, list) else Compound(children=shape)
+    solid.label = name
+    print(f"{name:15s} solids={len(solid.solids())} volume={solid.volume / 1000:8.1f} cm3 valid={solid.is_valid}")
+    parts.append(solid)
+export_step(Compound(label="rde_injector_chamber", children=parts), str(ROOT / "cad" / "rde_mockup.step"))
+
+# ---- half section drawing (r to the right, z up)
+fig, (ax, zoom) = plt.subplots(1, 2, figsize=(14, 9), gridspec_kw={"width_ratios": [1.15, 1]})
+COL = {"hole": "#b9c7da", "man": "#d9d9d9", "tube": "#c9dcc4", "cb": "#e8d8b8"}
+
+
+def box(a, r0, r1, za, zb, color, edge="black"):
+    a.add_patch(plt.Rectangle((r0, za), r1 - r0, zb - za, fc=color, ec=edge, lw=0.6))
+
+
+for a in (ax, zoom):
+    box(a, 0, plate, -t_hp, 0, COL["hole"])
+    box(a, 0, plate, z0, z1, COL["man"])
+    box(a, 0, cb, -pilot, 0, "white", "none")
+    box(a, bore, bore + TUBE_WALL, -pilot, L, COL["tube"])
+    a.add_patch(plt.Polygon([(0, -pilot), (cb, -pilot), (cb, L - taper_len), (throat, L), (0, L)],
+                            fc=COL["cb"], ec="black", lw=0.6))
+    for lo, hi in ((ox_in, ox_out), (ip_in, ip_out)):
+        box(a, lo, hi, -t_hp, -t_hp + relief, "white")
+        box(a, lo, hi, z1 - depth, z1, "white")
+    for key in ("in", "mid", "out"):
+        for r0_, r1_ in ((dim[f"seal_{key}_ID"] / 2, dim[f"seal_{key}_OD"] / 2),):
+            box(a, r0_, r1_, z1 - g_depth, z1, "#444444")
+    a.add_patch(plt.Rectangle((r_ox - d_ox / 2, -web), d_ox, web, fc="#2b63b8", ec="none"))
+    a.plot([r_ip, r_ip + web * math.tan(tilt)], [0, -web], color="#d2382a", lw=1.6)
+    r_bolt = dim["bolt_circle_D"] / 2
+    box(a, r_bolt - dim["bolt_clear_d"] / 2, r_bolt + dim["bolt_clear_d"] / 2, z0, 0, "white")
+    a.set_aspect("equal")
+    a.set_xlabel("radius, mm")
+ax.set_xlim(0, plate + 4)
+ax.set_ylim(z0 - 4, L + 4)
+ax.set_ylabel("z, mm (0 = injector face)")
+ax.set_title("Half section (bolt and holes drawn in one plane)")
+zoom.set_xlim(52, 78)
+zoom.set_ylim(-22, 6)
+zoom.set_title("Injector face detail: N2O blue, IPA red")
+note = dict(fontsize=8.5, arrowprops=dict(arrowstyle="->", lw=0.6))
+zoom.annotate(f"gap {bore - cb:.2f}", ((bore + cb) / 2, 2.5), (53, 4.2), **note)
+zoom.annotate(f"N2O {d_ox:.3f} dia on {2 * r_ox:.2f} circle", (r_ox, -2.5), (52.5, 1.5), **note)
+zoom.annotate(f"IPA {d_ip:.3f} dia at {dim['ip_tilt']:.0f} deg\nexit on {2 * r_ip:.2f} circle",
+              (r_ip + 2.5, -2.5), (68.5, 2.2), **note)
+zoom.annotate(f"web {web:.2f}", (r_ox - 0.85, -web), (52.5, -5), **note)
+zoom.annotate(f"N2O plenum {2 * ox_in:.2f} / {2 * ox_out:.2f}", (58, -14), (52.5, -21), **note)
+zoom.annotate(f"IPA plenum {2 * ip_in:.2f} / {2 * ip_out:.2f}", (73, -14), (66, -21), **note)
+ax.annotate(f"tube ID {2 * bore:.2f}, wall {TUBE_WALL}\n(wall assumed)", (bore + 3, 60), (12, 70), **note)
+ax.annotate(f"center body {2 * cb}\ntaper {TAPER:.0f} deg to {2 * throat:.2f}", (throat, L - 0.5), (8, 82), **note)
+ax.annotate(f"chamber {L:.0f}", (cb + 1.7, 45), (20, 45), **note)
+ax.annotate(f"plate OD {2 * plate:.2f}", (plate, z0 + 6), (100 - 72, -46 + 14), **note)
+fig.tight_layout()
+fig.savefig(ROOT / "cad" / "rde_section.png", dpi=170)

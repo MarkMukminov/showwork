@@ -309,6 +309,24 @@ def cad_table(practice=False):
     found = load_all(practice)
     run = new_run()
     body = []
+    # A page with a CAD list (sheet.fusion) names the final dimensions of its folder. Then
+    # only those start marked, and the rest of that folder starts unmarked.
+    listed = [(sid, s) for sid, s, _ in found if s and getattr(s, "fusion", None) and not run.status_of(sid)]
+    folders = {sid.rsplit("/", 1)[0] for sid, _ in listed}
+    for sid, sheet in listed:
+        rows = ""
+        for name, v, unit, meaning in sheet.fusion:
+            if v.dims == LENGTH:
+                mm = f"{v.si * 1e3:.3f}".rstrip("0").rstrip(".")
+                inch = f"{v.si / 0.0254:.4f}".rstrip("0").rstrip(".")
+                number = f'<td class="n" data-mm="{mm}" data-in="{inch}">{mm}</td><td class="n">{inch}</td>'
+            else:
+                number = f'<td class="n" colspan="2" data-plain="{page.esc(v.text)}">{page.esc(v.text)}</td>'
+            rows += (f'<tr data-cad="{page.esc(sid)}:fusion:{page.esc(name)}" data-default="1">'
+                     f'<td><input type="checkbox" aria-label="Dimension"></td>'
+                     f"<td>{page.esc(meaning)}</td><td>{page.esc(name)}</td>{number}</tr>")
+        body.append(f'<tbody><tr class="cad-script"><th colspan="5"><a href="#/s/{page.esc(sid)}">'
+                    f"Final dimensions: {page.esc(sheet.title)}</a></th></tr>{rows}</tbody>")
     for sid, sheet, _ in sorted(found, key=lambda f: f[0]):
         if not sheet or run.status_of(sid):
             continue
@@ -316,7 +334,7 @@ def cad_table(practice=False):
         for v in sheet.values:
             if v.link:
                 continue  # the page that computes it lists it
-            mark = is_dimension(v)
+            mark = is_dimension(v) and sid.rsplit("/", 1)[0] not in folders
             if v.dims == LENGTH:
                 mm = f"{v.si * 1e3:.4f}".rstrip("0").rstrip(".")
                 inch = f"{v.si / 0.0254:.5f}".rstrip("0").rstrip(".")
@@ -334,7 +352,7 @@ def cad_table(practice=False):
                     f"{page.esc(sheet.title)}</a></th></tr>{''.join(r[2] for r in rows)}</tbody>")
     return (
         '<div class="cad"><div class="crumbs"><a href="#/diagram">← Diagram</a></div>'
-        '<h1>CAD table</h1><p class="sub">Every length starts marked as a dimension. '
+        '<h1>CAD table</h1><p class="sub">The final dimensions start marked. '
         "Mark or unmark a value with its box. Your choice stays on this computer.</p>"
         '<div class="dtools"><label class="check-line"><input type="checkbox" data-cad-only checked> '
         'Show only dimensions</label><button class="small" data-cad-copy>Copy for CAD</button>'

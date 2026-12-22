@@ -972,47 +972,77 @@ for name, field, end, unit, label in SPREAD:
 
 # ================================================================ CAD list
 
+t_tube = sheet.input("t_tube", 6.35, "mm", "Outer tube wall",
+                     why="First idea, a quarter inch. The thermal page passes it for 1 s. "
+                         "The detonation pressure stress is not checked.", trivial=False)
+taper = sheet.input("taper", 20, "deg", "Center body taper to the throat",
+                    why="Team preliminary choice of 22 Dec 2026: easy to make and shallow.",
+                    trivial=False)
+A_t = sheet.use("rde_sizing", "A_t", why="Throat area.")
+
+sheet.section("Diameters for CAD", "The numbers to type into Fusion, as diameters.")
+D_tube = sheet.step(Equation("D_tube = D_o + 2 * t_tube", "Outer tube outside diameter", TEAM),
+                    "D_tube", "mm", "Tube outside diameter", why="For the stock.",
+                    D_o=D_o, t_tube=t_tube)
+D_t = sheet.step(Equation("D_t = sqrt(D_o**2 - 4 * A_t / pi)", "Center body at the throat", TEAM),
+                 "D_t", "mm", "Center body diameter at the throat",
+                 why="The bore stays straight and the center body tapers out.", D_o=D_o, A_t=A_t)
+D_oxc = sheet.step(Equation("D_oxc = 2 * r_mid + x_ox_in + x_ox_out", "N2O hole circle", TEAM),
+                   "D_oxc", "mm", "N2O hole circle diameter", why="Centers of the N2O holes.",
+                   r_mid=r_mid, x_ox_in=x_ox_in, x_ox_out=x_ox_out)
+D_ipc = sheet.step(Equation("D_ipc = 2 * r_mid + 2 * x_ip_ex", "IPA hole circle", TEAM),
+                   "D_ipc", "mm", "IPA hole circle diameter at the face",
+                   why="Centers of the IPA holes where they leave the face.", r_mid=r_mid,
+                   x_ip_ex=x_ip_ex)
+
+
+def diameter(symbol, radius, label):
+    return sheet.step(Equation(f"{symbol} = 2 * r", label, TEAM), symbol, "mm", label,
+                      why="As a diameter.", r=radius)
+
+
+D_pa = diameter("D_pa", r_pi, "N2O plenum inside diameter")
+D_pb = diameter("D_pb", r_rib_in, "N2O plenum outside diameter")
+D_pc = diameter("D_pc", r_rib_out, "IPA plenum inside diameter")
+D_pd = diameter("D_pd", r_po, "IPA plenum outside diameter")
+
+# Final dimensions only: what gets typed into CAD. Nothing derived from them.
 FUSION = [
     ("bore_D", D_o, "mm", "Tube bore"),
-    ("cb_D", D_i, "mm", "Center body outer diameter"),
-    ("gap_w", w, "mm", "Annulus gap"),
-    ("ring_Dmean", D_mean, "mm", "Middle diameter of the annulus"),
+    ("tube_OD", D_tube, "mm", "Tube outside diameter"),
     ("chamber_L", L_c, "mm", "Chamber length"),
-    ("stack_L", L_stack, "mm", "Stack length, manifold back to throat"),
-    ("throat_gap", t_exit, "mm", "Throat gap"),
-    ("hole_ox_d", d_ox, "mm", "N2O hole diameter"),
-    ("hole_ip_d", d_fuel, "mm", "IPA hole diameter"),
+    ("cb_D", D_i, "mm", "Center body diameter"),
+    ("throat_D", D_t, "mm", "Center body diameter at the throat"),
+    ("taper_deg", taper, "deg", "Center body taper angle"),
     ("hole_count", N, "", "Pairs of holes"),
-    ("ip_tilt", theta_fuel, "deg", "IPA tilt from straight, radial plane"),
-    ("web_t", t_web, "mm", "Web under the holes"),
-    ("pilot_t", t_pilot, "mm", "Pilot depth"),
+    ("hole_ox_d", d_ox, "mm", "N2O hole diameter"),
+    ("ox_circle_D", D_oxc, "mm", "N2O hole circle"),
+    ("hole_ip_d", d_fuel, "mm", "IPA hole diameter"),
+    ("ip_circle_D", D_ipc, "mm", "IPA hole circle at the face"),
+    ("ip_tilt", theta_fuel, "deg", "IPA tilt toward the N2O"),
+    ("web_t", t_web, "mm", "Metal under the holes"),
     ("holeplate_t", t_op, "mm", "Hole plate thickness"),
+    ("pilot_t", t_pilot, "mm", "Depth of the tube and center body seats"),
     ("manifold_t", t_mp, "mm", "Manifold plate thickness"),
-    ("ox_in_x", x_ox_in, "mm", "N2O hole inboard edge from the gap middle"),
-    ("ox_out_x", x_ox_out, "mm", "N2O hole outboard edge from the gap middle"),
-    ("ip_exit_x", x_ip_ex, "mm", "IPA hole middle at the face, from the gap middle"),
-    ("ip_entry_x", x_ip_in, "mm", "IPA hole middle at the entry, from the gap middle"),
-    ("rib_in_r", r_rib_in, "mm", "Rib inner radius"),
-    ("rib_out_r", r_rib_out, "mm", "Rib outer radius"),
-    ("plen_ox_in_r", r_pi, "mm", "N2O plenum inner wall radius"),
-    ("plen_ip_out_r", r_po, "mm", "IPA plenum outer wall radius"),
+    ("plate_OD", D_plate, "mm", "Plate outside diameter"),
+    ("plen_ox_ID", D_pa, "mm", "N2O plenum inside diameter"),
+    ("plen_ox_OD", D_pb, "mm", "N2O plenum outside diameter"),
+    ("plen_ip_ID", D_pc, "mm", "IPA plenum inside diameter"),
+    ("plen_ip_OD", D_pd, "mm", "IPA plenum outside diameter"),
     ("plen_depth", depth_plen, "mm", "Plenum depth"),
-    ("seal_in_gi", SEALS["in"]["gi"], "mm", "Inner groove, inner wall diameter"),
-    ("seal_in_go", SEALS["in"]["go"], "mm", "Inner groove, outer wall diameter"),
-    ("seal_mid_gi", SEALS["mid"]["gi"], "mm", "Middle groove, inner wall diameter"),
-    ("seal_mid_go", SEALS["mid"]["go"], "mm", "Middle groove, outer wall diameter"),
-    ("seal_out_gi", SEALS["out"]["gi"], "mm", "Outer groove, inner wall diameter"),
-    ("seal_out_go", SEALS["out"]["go"], "mm", "Outer groove, outer wall diameter"),
-    ("groove_depth_mid", L_g, "mm", "Middle groove depth"),
+    ("seal_in_ID", SEALS["in"]["gi"], "mm", "Inner O-ring groove, inside"),
+    ("seal_in_OD", SEALS["in"]["go"], "mm", "Inner O-ring groove, outside"),
+    ("seal_mid_ID", SEALS["mid"]["gi"], "mm", "Middle O-ring groove, inside"),
+    ("seal_mid_OD", SEALS["mid"]["go"], "mm", "Middle O-ring groove, outside"),
+    ("seal_out_ID", SEALS["out"]["gi"], "mm", "Outer O-ring groove, inside"),
+    ("seal_out_OD", SEALS["out"]["go"], "mm", "Outer O-ring groove, outside"),
+    ("groove_depth", L_g, "mm", "O-ring groove depth"),
     ("bolt_n", n_bolts, "", "Number of bolts"),
-    ("bolt_d", d_bolt, "mm", "Bolt diameter"),
     ("bolt_clear_d", d_clear, "mm", "Bolt clearance hole"),
-    ("bolt_circle_D", D_bc, "mm", "Bolt circle diameter"),
-    ("plate_OD", D_plate, "mm", "Plate outer diameter"),
-    ("port_ox_tap", npt_tap_ox, "mm", "N2O port thread drill"),
-    ("port_ox_n", n_ports_ox, "", "Number of N2O ports"),
-    ("port_ip_tap", npt_tap_ip, "mm", "IPA port thread drill"),
-    ("port_ip_n", n_ports_ip, "", "Number of IPA ports"),
+    ("bolt_circle_D", D_bc, "mm", "Bolt circle"),
+    ("port_tap_d", npt_tap_ox, "mm", "Port thread drill (N2O and IPA)"),
+    ("port_ox_n", n_ports_ox, "", "N2O ports"),
+    ("port_ip_n", n_ports_ip, "", "IPA ports"),
 ]
 sheet.fusion = FUSION  # the export script reads this list
 
