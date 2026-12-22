@@ -809,8 +809,10 @@ body.ondiagram header h1,body.ondiagram header p{margin:0}
 .dbox.fudge{border-color:#8e44ad;background:#f0e3fa}
 .dbox.minor{border-style:dotted;border-color:#aaa;background:#fff}
 .dbox.minor small,.dbox.minor b{color:#999}
-/* yellow fill: nobody checked this value yet. Only when the key asks for it. */
-.diagram.show-unverified .dbox.unverified.unverified,.dkeys i.dbox.unverified{background:#fffae0}
+/* orange: nobody checked this value yet. Only when the checkbox asks for it. */
+.diagram.show-unverified .dbox.unverified.unverified,.dtools i.dbox.unverified{background:#ffd3a1;border-color:#e8731a}
+.dtools i.dbox{position:static;display:inline-block;width:22px;height:13px;padding:0;margin-right:5px;
+  vertical-align:-2px;border-width:1px;border-style:solid;border-radius:4px}
 .dbox.has-quest{border-width:4px}
 .dbox.choice.backed.has-quest{border-width:4px}  /* the quest border wins */
 .dbox.picked{box-shadow:0 0 0 3px #f2c230}

@@ -698,6 +698,20 @@ class NotVerified(unittest.TestCase):
         self.assertRegex(page, r'class="dbox choice unverified')
 
 
+class HidePassedChecks(unittest.TestCase):
+    def test_met_checks_go_and_warned_or_failed_checks_stay(self):
+        def checks(page):
+            found = re.findall(r'<div class="dbox (rule[^"]*)"[^>]*data-tip="([^"]*)"', page)
+            met = {tip for kind, tip in found if not ({"warn", "fail"} & set(kind.split()))}
+            other = {tip for kind, tip in found if {"warn", "fail"} & set(kind.split())}
+            return met, other
+        met, other = checks(showwork_site.diagram(True))
+        self.assertTrue(met and other)
+        hidden_met, hidden_other = checks(showwork_site.diagram(True, hide_passed=True))
+        self.assertFalse(hidden_met)
+        self.assertEqual(hidden_other, other)
+
+
 class Drafts(unittest.TestCase):
     def test_a_saved_draft_does_not_set_a_file_box(self):
         # A browser throws when a script sets a file box. The dialog then never opens.

@@ -351,11 +351,13 @@ MAX_UPLOAD_MB = 10  # the biggest file that a person can add to the Sources tab
 UPLOAD_TYPES = ("pdf", "csv", "txt", "png", "jpg", "jpeg")
 
 
-def diagram(show_all=False, practice=False):
+def diagram(show_all=False, practice=False, hide_passed=False):
     """What feeds what, value by value: one band for each script.
 
     The short view shows the starting values, the answers and the checks. An
     arrow goes past the steps between them. show_all shows each step.
+    hide_passed takes away the checks that are met. A warned or failed check
+    always shows.
     """
     found = load_all(practice)
     run = new_run()
@@ -418,15 +420,37 @@ def diagram(show_all=False, practice=False):
 
         # Boxes that differ only by a number in the label become one box. So do
         # many plain inputs that feed the same boxes.
-        def real(v):
+        def checked(v):
             """The checks of a value, without the "not verified" warnings."""
             return [c for c in v.checks if not c.unverified]
+
+        def passed(v):
+            """True: v has checks, and each one is met."""
+            return not v.link and bool(checked(v)) and all(c.ok for c in checked(v))
+
+        def real(v):
+            """The checks that the diagram shows for a value."""
+            return [] if hide_passed and passed(v) else checked(v)
 
         def unsure(v):
             return [c for c in v.checks if c.unverified and not c.ok and not c.accepted]
 
         def title_of(v):
             return real(v)[0].label if real(v) else v.label
+
+        # A met check that nothing uses goes away. A value that other boxes
+        # use stays, as a plain value box.
+        while hide_passed:
+            gone = {v for v in nodes if v not in needed and not users[v] and (
+                not feeds[v] or (passed(v) and not unsure(v) and v not in answers))}
+            if not gone:
+                break
+            nodes = [v for v in nodes if v not in gone]
+            for v in nodes:
+                users[v] = [w for w in users[v] if w not in gone]
+                feeds[v] = [u for u in feeds[v] if u not in gone]
+        if not nodes:
+            continue
 
         merged, groups = {}, {}
         if not show_all:
@@ -568,7 +592,7 @@ def diagram(show_all=False, practice=False):
             return label, words, f"{kind} has-quest", tip + "\n" + "\n".join(lines)
 
         def with_warning(v, described):
-            """Yellow: nobody checked a value that this box stands for."""
+            """Orange, on request: nobody checked a value that this box stands for."""
             label, words, kind, tip = described
             found = [c for u in groups.get(v, [v]) for c in unsure(u.link or u)]
             if not found:
@@ -654,7 +678,7 @@ def diagram(show_all=False, practice=False):
     checked = " checked" if show_all else ""
     keys = "".join(
         '<button type="button" class="dkey" aria-pressed="false" '
-        f'{f"data-dkey={chr(34)}{pick}{chr(34)}" if pick else "data-dunverified"}>'
+        f'data-dkey="{pick}">'
         f'<i class="dbox {look}"></i>{words}</button>' for look, words, pick in (
         ("choice", "Team choice, no source", ".dbox.choice:not(.backed)"),
         ("choice backed", "Team choice with a source", ".dbox.choice.backed"),
@@ -664,7 +688,6 @@ def diagram(show_all=False, practice=False):
         ("calc answer", "Answer", ".dbox.answer"),
         ("rule", "Check", ".dbox.rule:not(.warn):not(.fail)"),
         ("rule warn", "Warned check", ".dbox.rule.warn"),
-        ("choice unverified", "Highlight unverified values", ""),
         ("rule fail", "Failed check", ".dbox.rule.fail"),
         ("has-quest", "Bold border: a quest to find it", ".dbox.has-quest"),
         ("fudge", "Fudge factor", ".dbox.fudge"),
@@ -684,7 +707,12 @@ def diagram(show_all=False, practice=False):
             '<button class="small" data-dzip title="Save one sharp PNG for each script, in a ZIP file. The text is easiest to read here">Save PNG per script</button>'
             '<a class="button small" href="#/cad">CAD table</a>'
             f'<label class="check-line"><input type="checkbox" data-every-step{checked}> '
-            f'Show every step</label></div><p class="dkeys">{keys}</p></header>')
+            f'Show every step</label>'
+            '<label class="check-line"><input type="checkbox" data-hide-passed'
+            f'{" checked" if hide_passed else ""}> Hide passed checks</label>'
+            '<label class="check-line"><input type="checkbox" data-show-unverified> '
+            '<i class="dbox unverified"></i>Highlight unverified values</label>'
+            f'</div><p class="dkeys">{keys}</p></header>')
     marker = ('<svg width="0" height="0" style="position:absolute"><marker id="tip" '
               'viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" '
               'orient="auto"><path d="M0,0 L8,4 L0,8 z"/></marker></svg>')

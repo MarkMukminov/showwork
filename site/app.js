@@ -159,7 +159,7 @@ addEventListener('click', e => {
 });
 
 // The diagram: click a box to light each value before and after it.
-let everyStep = false;
+let everyStep = false, hidePassed = false;
 function lightChain(box) {
   const all = view.querySelector('.diagram');
   const again = box && box.classList.contains('picked');
@@ -207,8 +207,9 @@ document.addEventListener('click', e => {  // a plain click shares. Shift or Cmd
   quickShare();
 });
 addEventListener('change', e => {
-  if (!e.target.matches('[data-every-step]')) return;
-  everyStep = e.target.checked;
+  if (e.target.matches('[data-every-step]')) everyStep = e.target.checked;
+  else if (e.target.matches('[data-hide-passed]')) hidePassed = e.target.checked;
+  else return;
   showDiagram();
 });
 
@@ -233,7 +234,7 @@ addEventListener('keydown', e => {
 });
 
 function showDiagram() {
-  view.innerHTML = site.diagram(everyStep);
+  view.innerHTML = site.diagram(everyStep, false, hidePassed);
   const box = view.querySelector('.dview'), world = view.querySelector('.dworld');
   if (!box) return;
   const input = view.querySelector('[data-dsearch]');
@@ -363,14 +364,15 @@ function placeDiagram() {
 
 // The key is a filter: the kinds that are on stay, all other boxes turn gray.
 const dshown = new Set();  // the selectors of the keys that are on
-let dunverified = false;   // yellow fill on the values that nobody verified
+let dunverified = false;   // orange fill on the values that nobody verified
 function filterDiagram() {
   const all = view.querySelector('.diagram');
   if (!all) return;
   for (const key of all.querySelectorAll('[data-dkey]'))
     key.setAttribute('aria-pressed', String(dshown.has(key.dataset.dkey)));
   all.classList.toggle('show-unverified', dunverified);
-  all.querySelector('[data-dunverified]')?.setAttribute('aria-pressed', String(dunverified));
+  const box = all.querySelector('[data-show-unverified]');
+  if (box) box.checked = dunverified;
   const pick = [...dshown].join(',');
   const boxes = [...all.querySelectorAll('.dbox[data-id]')];
   for (const b of boxes) b.classList.toggle('keep', !!pick && b.matches(pick));
@@ -378,11 +380,10 @@ function filterDiagram() {
   const count = all.querySelector('[data-dcount]');
   if (!dquery) count.textContent = pick ? `${boxes.filter(b => b.classList.contains('keep')).length} shown` : '';
 }
-addEventListener('click', e => {
-  if (e.target.closest('[data-dunverified]')) {
-    dunverified = !dunverified;
-    filterDiagram();
-  }
+addEventListener('change', e => {
+  if (!e.target.matches('[data-show-unverified]')) return;
+  dunverified = e.target.checked;
+  filterDiagram();
 });
 addEventListener('click', e => {
   const key = e.target.closest('[data-dkey]');
