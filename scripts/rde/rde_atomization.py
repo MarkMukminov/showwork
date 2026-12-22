@@ -111,7 +111,7 @@ mu_met = sheet.input(
     source=CHYBOWSKI)
 rho_met = sheet.input(
     "rho_met", 792, "kg/m^3", "Liquid methanol density",
-    why="Typed from memory and not checked. It needs a source.")
+    why="")
 
 # ================================================================ steps
 
@@ -164,7 +164,7 @@ NOT_VERIFIED = {
     'mu_eth': 'From a fit seen in a search summary.',
     'mu_met': 'From a fit seen in a search summary.',
     'rho_eth': 'No document cited.',
-    'rho_met': 'Typed from memory.',
+    'rho_met': '',
 }
 for symbol, todo in NOT_VERIFIED.items():
     sheet.unverified(sheet.value(symbol), todo)

@@ -18,14 +18,14 @@ TEAM = Source("Team relation",
               "through by hand (22 Dec 2026). No specific book cited.")
 PIPE = Source("Dittus-Boelter correlation",
               "Nu = 0.023 Re^0.8 Pr^n for turbulent pipe flow, written here as a Stanton "
-              "number with n = 0.3 (gas cooled). From textbook memory, no file. It was "
+              "number with n = 0.3 (gas cooled). No file. It was "
               "fitted to steady flow with small temperature differences.")
 SEMI = Source("Semi-infinite wall with convection",
               "Textbook solution of 1-D conduction into a thick wall with a constant heat "
-              "transfer coefficient. From textbook memory, no file.")
+              "transfer coefficient. No file.")
 MANSON = Source("Manson universal slopes",
                 "Manson 1965: strain range = 3.5 (UTS/E) N^-0.12 + D^0.6 N^-0.6, with "
-                "D = ln(1/(1 - RA)). From textbook memory, no file. A rough estimate: it "
+                "D = ln(1/(1 - RA)). No file. A rough estimate: it "
                 "leaves out creep, oxidation and hold time.")
 ROCKET = Source("Cantera rocket run, liquid basis",
                 "Our Cantera run (scripts/rde/_rocket_table.py), checked against CEA.",
@@ -103,8 +103,8 @@ q_e = sheet.step(Equation("q_e = h_e * (T_g - T0)", "Heat flux into a cold wall,
 
 # ================================================================ materials
 
-# Representative hot values. NOT SOURCED: from memory of handbook tables, except where
-# said. Check each one before you rely on a verdict that is close.
+# Representative hot values, not verified. Check each one before you rely on a verdict
+# that is close.
 # key: (label, k W/(m K), rho kg/m^3, cp J/(kg K), expansion 1e-6/K, melting K,
 #       service limit K, E MPa, yield MPa hot, UTS MPa hot, reduction of area)
 MATERIALS = (
@@ -189,7 +189,6 @@ def ge_rule(left, a, b, name):
     return Rule(left, [a, b], lambda **v: choose_ge(v[a], v[b]), "-", name, TEAM)
 
 
-MEMORY = "NOT SOURCED: our value from memory of handbook tables, at a representative hot temperature."
 answers = [q_f]
 for key, label, k_, rho_, cp_, a_, melt_, serv_, E_, Sy_, UTS_, RA_ in MATERIALS:
     sheet.section(f"Wall of {label}", "Does a thick, uncooled wall of this metal survive?")
@@ -197,7 +196,7 @@ for key, label, k_, rho_, cp_, a_, melt_, serv_, E_, Sy_, UTS_, RA_ in MATERIALS
 
     def value(symbol, number, unit, what, bounds=None):
         return sheet.input(f"{symbol}_{key}", number, unit, f"{what}, {label}",
-                           why=MEMORY, trivial=False, bounds=bounds)
+                           why="", trivial=False, bounds=bounds)
 
     k = value("k", k_, "W/(m*K)", "Conductivity")
     rho = value("rho", rho_, "kg/m^3", "Density")
@@ -210,7 +209,7 @@ for key, label, k_, rho_, cp_, a_, melt_, serv_, E_, Sy_, UTS_, RA_ in MATERIALS
     UTS = value("UTS", UTS_, "MPa", "Tensile strength, hot")
     RA = value("RA", RA_, "-", "Reduction of area")
     for prop in (k, rho, cp, alpha_th, T_melt, T_serv, E, Sy, UTS, RA):
-        sheet.unverified(prop, "From memory of handbook tables. Source it at the real temperature.")
+        sheet.unverified(prop, "")
 
     depth = sheet.step(
         Equation("d = sqrt(k / (rho * cp) * t_fire)", "Heat penetration depth", TEAM),

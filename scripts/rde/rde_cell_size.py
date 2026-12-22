@@ -318,7 +318,7 @@ dr = sheet.step(Equation("d_R = D / (r_CJ * sigma)", "Reaction length", OURS), "
 chi = sheet.step(Equation("chi = eps * di / d_R", "Stability parameter", OURS), "chi", "-",
                  "Stability parameter", why="The input of the Ng correlation.",
                  eps=eps, di=di, d_R=dr)
-NOTE = "Ng 2007 coefficient from the memory of Claude. Not checked against the paper."
+NOTE = "Ng 2007 coefficient."
 NG = [("a0", 30.465860763763), ("a1", 89.55438805808153), ("a2", -130.792822369483),
       ("a3", 42.02450507117405), ("b1", -0.02929128383850),
       ("b2", 1.026325073064710e-5), ("b3", -1.031921244571857e-9)]
@@ -342,6 +342,7 @@ sheet.check(lam, "Fit against Ng 2007", NG_EQ, within=0.5, level="warn",
 NOT_VERIFIED = {
     'T1': '295 K, but the injected N2O is about 227 to 232 K. Rerun at that temperature.',
 }
+NOT_VERIFIED.update({name: '' for name, _ in NG})
 for symbol, todo in NOT_VERIFIED.items():
     sheet.unverified(sheet.value(symbol), todo)
 

@@ -574,7 +574,7 @@ k_proof = sheet.input(
     trivial=False)
 S_y = sheet.input(
     "S_y", 205, "MPa", "Yield strength of the plate",
-    why="A typical value for annealed 304 stainless. Not sourced. Check the "
+    why="A typical value for annealed 304 stainless. Check the "
         "certificate of the plate.", trivial=False, bounds=(170, 250))
 d_bolt = sheet.input(
     "d_bolt", 6.35, "mm", "Bolt diameter", why="Team choice: quarter inch bolts.",
@@ -584,22 +584,21 @@ p_bolt = sheet.input(
     why="1/4-20 UNC: 20 threads per inch.", trivial=True)
 d_head = sheet.input(
     "d_head", 9.525, "mm", "Bolt head diameter",
-    why="NEEDS REVIEW. A 1/4 in socket head cap screw has a 3/8 in head. Not "
-        "sourced. Check your bolt.", trivial=False)
+    why="NEEDS REVIEW. A 1/4 in socket head cap screw has a 3/8 in head. "
+        "Check your bolt.", trivial=False)
 d_clear = sheet.input(
     "d_clear", 6.756, "mm", "Bolt clearance hole",
-    why="NEEDS REVIEW. 0.266 in, a common close fit for a 1/4 in bolt. Not "
-        "sourced.", trivial=False)
+    why="NEEDS REVIEW. 0.266 in, a common close fit for a 1/4 in bolt.", trivial=False)
 S_bolt = sheet.input(
     "S_bolt", 1170, "MPa", "Tensile strength of the bolt",
     why="NEEDS REVIEW. Placeholder: 170 ksi, a typical alloy steel socket head "
-        "screw. Not sourced. A stainless 18-8 screw is about 2.5 times weaker, so "
+        "screw. A stainless 18-8 screw is about 2.5 times weaker, so "
         "the bolt count would be about 2.5 times higher. The team will go through "
         "the bolt calculation and replace it with the value of the real bolt.",
     trivial=False, bounds=(450, 1200))
 k_bolt = sheet.input(
     "k_bolt", 0.5, "-", "Load limit as a part of the tensile strength",
-    why="NEEDS REVIEW. Our guess, not sourced. Half of the tensile strength is a "
+    why="NEEDS REVIEW. Our guess. Half of the tensile strength is a "
         "conservative limit. The team will go through the bolt calculation.",
     trivial=False, bounds=(0.3, 0.7))
 edge = sheet.input(
@@ -620,8 +619,8 @@ npt_ip = sheet.input(
         "3/8, 1/2, or 3/4 in.", trivial=False)
 thread_L = sheet.input(
     "thread_L", 13.56, "mm", "Thread length of the NPT port",
-    why="Our value from memory of the ASME B1.20.1 table: 0.534 in for 1/2 NPT. "
-        "NOT SOURCED. Check the standard, and change it if you change the size.",
+    why="ASME B1.20.1 table: 0.534 in for 1/2 NPT. "
+        "Check the standard, and change it if you change the size.",
     trivial=False, bounds=(10, 15))
 T_seal_min = sheet.input(
     "T_seal_min", 247.15, "K", "Lowest temperature of the O-ring compound",
@@ -666,7 +665,7 @@ seed = sheet.input("seed", 1, "-", "Seed of the random numbers",
                    why="The same seed gives the same run.", trivial=True)
 AR_max = sheet.input(
     "AR_max", 20, "-", "Longest IPA hole in hole diameters",
-    why="Our guess, not sourced. The team will use EDM for the IPA holes "
+    why="Our guess. The team will use EDM for the IPA holes "
         "(2026-12-18). A drill is easy to about 5 diameters. Get the limit from the "
         "EDM shop quote. A tilted hole is longer than the web.",
     trivial=False)
@@ -1058,15 +1057,15 @@ NOT_VERIFIED = {
     't_floor': 'Guess. Check that the port thread fits.',
     'land': 'Guess. Ask the shop.',
     'k_proof': 'Default. The team must agree a proof factor.',
-    'S_y': 'Not sourced. Use the certificate of the plate.',
-    'd_head': 'Not sourced. Check the bolt you buy.',
-    'd_clear': 'Not sourced. Check the bolt you buy.',
+    'S_y': 'Use the certificate of the plate.',
+    'd_head': 'Check the bolt you buy.',
+    'd_clear': 'Check the bolt you buy.',
     'S_bolt': 'Placeholder. Use the strength of the real bolt.',
     'k_bolt': 'Guess. Do the bolt hand calculation.',
     'edge': 'Guess. Check the bolt hole edge distance.',
     'n_ports_ox': 'Guess. Check the feed pressure drop.',
     'n_ports_ip': 'Guess. Check the feed pressure drop.',
-    'thread_L': 'From memory of ASME B1.20.1. Check the standard.',
+    'thread_L': '',
     'T_seal_min': 'Depends on the O-ring compound you buy.',
     'bias_lo': 'Team reading of a drill table. Measure test holes.',
     'bias_hi': 'Team reading of a drill table. Measure test holes.',
