@@ -1,0 +1,374 @@
+{
+ "type": "bundle",
+ "records": [
+  {
+   "type": "trade",
+   "id": "20261221-193138-f4ba",
+   "script": "",
+   "date": "2026-12-21",
+   "name": "Mark",
+   "title": "Thrust: 1.0 kN as is, or 1.7 kN with more cells in the fill height",
+   "options": [
+    "Current, 1.0 kN",
+    "Higher thrust, 1.7 kN"
+   ],
+   "rows": [
+    {
+     "label": "Thrust target",
+     "cells": [
+      {
+       "text": "1.0 kN",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "1.7 kN",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Chamber pressure (the tube sets it)",
+     "cells": [
+      {
+       "text": "7.45 bar",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "12.90 bar",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Total mass flow (limit 1 kg/s)",
+     "cells": [
+      {
+       "text": "0.585 kg/s",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "0.938 kg/s",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Annulus gap",
+     "cells": [
+      {
+       "text": "3.4 mm",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "3.2 mm",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Fill height of fresh mixture",
+     "cells": [
+      {
+       "text": "1.768 mm",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "1.565 mm",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Cells the fill height holds, if the cell shrinks as 1/P (assumed)",
+     "cells": [
+      {
+       "text": "5.03 cells",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "7.71 cells",
+       "source": "MY ASSUMPTION, not a result: cell 0.3515 mm * 7.45/12.90 = 0.203 mm. At the page's cell size it is 4.45 cells. Rerun rde_cell_size at 12.9 bar.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Number of hole pairs",
+     "cells": [
+      {
+       "text": "105",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "83",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "IPA drill",
+     "cells": [
+      {
+       "text": "#78 (16 thou)",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "#76 (20 thou)",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "N2O drill",
+     "cells": [
+      {
+       "text": "#51 (67 thou)",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "#50 (70 thou)",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "N2O feed temperature (O-ring limit 247.15 K)",
+     "cells": [
+      {
+       "text": "231.8 K",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "248.2 K",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Ideal Isp, sea level",
+     "cells": [
+      {
+       "text": "175.7 s",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "184.9 s",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Largest intact drop, worst case (limit 35 um)",
+     "cells": [
+      {
+       "text": "3.56 um",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "2.78 um",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+       "url": ""
+      }
+     ]
+    },
+    {
+     "label": "Checks that fail",
+     "cells": [
+      {
+       "text": "IPA drill 16 < 20 thou; EDM 22.62 > 20; fill height",
+       "source": "Pages at their saved values on 2026-12-21 (rde_sizing, rde_holes, rde_assembly): liquid-basis c* 1568.3 (Cantera, checked against CEA), chamber length 90 mm.",
+       "url": ""
+      },
+      {
+       "text": "Fill height only (1.565 < 2.46 mm)",
+       "source": "Trial run, not saved, 2026-12-21: rde_sizing F 1.7 kN, gap 3.2 mm, margin 1.1; rde_holes IPA drill at least 20 thou, wall 8 thou; P1 typed as P1_need; liquid-basis c*.",
+       "url": ""
+      }
+     ]
+    }
+   ],
+   "at": "128999",
+   "trade": "20261221-190412-5c1e"
+  },
+  {
+   "type": "claim",
+   "id": "20261221-193156-fba7",
+   "script": "rde/rde_acoustics",
+   "date": "2026-12-21",
+   "name": "Mark",
+   "quest": "range:a_s",
+   "title": "Speed of sound of the burned gas"
+  },
+  {
+   "type": "found",
+   "id": "20261221-193244-5720",
+   "script": "rde/rde_acoustics",
+   "date": "2026-12-21",
+   "name": "Mark Mukminov",
+   "quest": "range:a_s",
+   "item": "a_s",
+   "label": "Speed of sound of the burned gas",
+   "got": "1065 m/s",
+   "number": 1065,
+   "how": "sim",
+   "text": "sources/cantera_rocket_ipa_liquid_2026-12-21.out for a chamber pressure of 7.45 bar"
+  },
+  {
+   "type": "claim",
+   "id": "20261221-193257-021b",
+   "script": "rde/rde_sizing",
+   "date": "2026-12-21",
+   "name": "Mark",
+   "quest": "20261213-180015-14dd",
+   "title": "Cells that the gap must hold"
+  },
+  {
+   "type": "found",
+   "id": "20261221-193703-6c37",
+   "script": "rde/rde_sizing",
+   "date": "2026-12-21",
+   "name": "Mark",
+   "quest": "20261213-180015-14dd",
+   "item": "n_min",
+   "label": "Cells that the gap must hold",
+   "got": "2.4",
+   "number": 2.4,
+   "how": "paper",
+   "text": "Thomas Ebnother CFD thesis"
+  },
+  {
+   "type": "close",
+   "id": "20261221-193708-80fe",
+   "script": "rde/rde_acoustics",
+   "date": "2026-12-21",
+   "name": "Mark",
+   "target": "20261221-193244-5720",
+   "text": ""
+  },
+  {
+   "type": "found",
+   "id": "20261221-193729-f85f",
+   "script": "rde/rde_acoustics",
+   "date": "2026-12-21",
+   "name": "Mark",
+   "quest": "range:a_s",
+   "item": "a_s",
+   "label": "Speed of sound of the burned gas",
+   "got": "1065 m/s",
+   "number": 1065,
+   "how": "test",
+   "text": "For 7.45 bar, see sources/cantera_rocket_ipa_liquid_2026-12-21.out"
+  },
+  {
+   "type": "close",
+   "id": "20261221-193735-f230",
+   "script": "rde/rde_acoustics",
+   "date": "2026-12-21",
+   "name": "Mark",
+   "target": "20261221-193729-f85f",
+   "text": ""
+  },
+  {
+   "type": "found",
+   "id": "20261221-193749-2f4e",
+   "script": "rde/rde_acoustics",
+   "date": "2026-12-21",
+   "name": "Mark",
+   "quest": "range:a_s",
+   "item": "a_s",
+   "label": "Speed of sound of the burned gas",
+   "got": "1065 m/s",
+   "number": 1065,
+   "how": "sim",
+   "text": "sources/cantera_rocket_ipa_liquid_2026-12-21.out for 7.45 bar pressure"
+  },
+  {
+   "type": "claim",
+   "id": "20261221-193811-31b8",
+   "script": "rde/rde_holes",
+   "date": "2026-12-21",
+   "name": "Mark",
+   "quest": "range:d_drop",
+   "title": "Largest IPA drop diameter"
+  },
+  {
+   "type": "close",
+   "id": "20261221-195240-5ece",
+   "script": "rde/rde_acoustics",
+   "date": "2026-12-21",
+   "name": "Mark",
+   "target": "20261221-193749-2f4e",
+   "text": ""
+  },
+  {
+   "type": "close",
+   "id": "20261221-195242-d123",
+   "script": "rde/rde_sizing",
+   "date": "2026-12-21",
+   "name": "Mark",
+   "target": "20261221-193703-6c37",
+   "text": ""
+  },
+  {
+   "type": "qedit",
+   "id": "20261221-195428-a95b",
+   "script": "rde/rde_cell_size",
+   "date": "2026-12-21",
+   "name": "Mark",
+   "quest": "20261217-070728-713d",
+   "title": "See if anyone agrees with Ng / verify our calc",
+   "how": "paper",
+   "priority": "",
+   "text": "no idea if cell size is accurate rn, especially because IPA/N2O has no data. Would be nice if other papers supported Ng's fit",
+   "at": "420000"
+  },
+  {
+   "type": "qedit",
+   "id": "20261221-195447-f127",
+   "script": "rde/rde_holes",
+   "date": "2026-12-21",
+   "name": "Mark",
+   "quest": "range:n_fill",
+   "title": "Cells that the fill height must hold",
+   "how": "test",
+   "priority": "",
+   "text": "We use 7 now. It could be 7 to 17. Get a response from Pegasus on their propane / Lox fill height.",
+   "at": "886000"
+  },
+  {
+   "type": "qedit",
+   "id": "20261221-195513-8028",
+   "script": "rde/rde_holes",
+   "date": "2026-12-21",
+   "name": "Mark",
+   "quest": "range:We_lo",
+   "title": "Critical Weber number, low end",
+   "how": "test",
+   "priority": "",
+   "text": "We use 9 now (more conservative). It could be 9 to 12. Dictates droplet breakup and final droplet size for our injection/atomization.",
+   "at": "272000"
+  }
+ ]
+}
