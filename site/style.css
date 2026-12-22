@@ -150,12 +150,12 @@ summary::-webkit-details-marker{display:none}
 details[open]>summary>.chev{transform:rotate(90deg)}
 .groups{border-bottom:1px solid #ebebeb}
 .group{border-top:1px solid #ebebeb}
-.group>summary{display:grid;grid-template-columns:14px 18px 1fr auto;gap:10px;
+.group>summary{display:grid;grid-template-columns:14px 18px minmax(12em,1fr) minmax(0,2fr);gap:10px;
   align-items:center;padding:14px 0}
 .title{display:block;font-weight:600;font-size:16px}
 .q{display:block;font-size:13.5px;color:#777}
 .num{color:#999;font-size:13px;font-variant-numeric:tabular-nums}
-.side{font-size:13.5px;text-align:right;color:#555}
+.side{font-size:13.5px;text-align:right;color:#555;min-width:0;overflow-wrap:anywhere}
 .side b{color:#161616;font-weight:600}
 .rows{padding:0 0 14px 24px}
 .step{border-top:1px solid #f2f2f2}
@@ -881,3 +881,22 @@ a.card .snum{top:12px;right:12px;height:22px;line-height:20px;min-width:22px;bor
 .srch-list li.cite{padding:6px 8px}
 .srch-list button{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 8px;font:inherit;cursor:pointer}
 .srch-list button:hover,.srch-list button:focus{background:#f2f2f2}
+
+/* checks that are the same for many subjects stand in one table */
+.ctable-wrap{overflow-x:auto;margin:8px 0}
+.ctable{border-collapse:collapse;width:100%;font-size:14px}
+.ctable th,.ctable td{border:1px solid rgba(0,0,0,.1);padding:6px 8px;vertical-align:top;text-align:left}
+.ctable th{font-weight:600}
+.ctable tbody th{font-weight:400;min-width:12em}
+.ctable td{background:rgba(255,255,255,.45)}
+.ctable td[data-go],.ctable td[data-open]{cursor:pointer}
+.ctable td.warn{background:#ffeeb8}
+.ctable td.fail{background:#fbdcd8}
+.ctable td.none{color:#999;text-align:center}
+.ctable .mark{font-style:normal;font-weight:700}
+.ctable .now{font-weight:600;white-space:nowrap}
+.ctable .rule{display:block;color:#666;font-size:12.5px}
+.ctable .rowacts{display:flex;gap:4px;margin-top:4px;visibility:hidden}
+.ctable td:hover .rowacts,.ctable td:focus-within .rowacts{visibility:visible}
+.ctable .rowacts button{margin:0;font-size:11.5px;padding:1px 6px}
+@media(hover:none){.ctable .rowacts{visibility:visible}}

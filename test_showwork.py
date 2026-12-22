@@ -576,6 +576,23 @@ class Callouts(Folder):
                                       "name": "Ana", "low": low, "high": high})
 
 
+class CheckTable(unittest.TestCase):
+    def test_checks_that_subjects_share_stand_in_a_table(self):
+        import showwork_page as pg
+        entries = [("304: melts", 1), ("316: melts", 2), ("304: fatigue", 3),
+                   ("316: fatigue", 4), ("Plate is thick", 5), ("Pipe: rated", 6)]
+        (subjects, whats, cells), = pg.same_kind(entries)
+        self.assertEqual(subjects, ["304", "316"])
+        self.assertEqual(whats, ["melts", "fatigue"])
+        self.assertEqual(cells[("316", "melts")], 2)
+        self.assertEqual(pg.same_kind([("304: melts", 1), ("316: melts", 2)]), [])
+
+    def test_the_thermal_page_shows_the_table(self):
+        page = showwork_site.script("rde/rde_thermal")
+        self.assertIn('<table class="ctable">', page)
+        self.assertIn("<th>Copper C101</th>", page)
+
+
 class Quests(Folder):
     QUEST = {"quest": "range:lam", "name": "Ana"}
 

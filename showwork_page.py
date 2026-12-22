@@ -981,16 +981,62 @@ def check_buttons(v, c, script_id):
             f"<button data-check-drop {about}>Delete</button>")
 
 
+def same_kind(entries):
+    """Checks with a title "<subject>: <what>" that other subjects have too.
+
+    entries: (title, anything). Returns [(subjects, whats, {(subject, what): anything})],
+    one table for each set of subjects that share a check. It needs two subjects
+    and three checks, so a single pair stays in the list.
+    """
+    parts = []
+    for title, item in entries:
+        subject, mark, what = str(title).partition(": ")
+        if mark and subject and what:
+            parts.append((subject, what, item))
+    shared = {}
+    for subject, what, _ in parts:
+        shared.setdefault(what, set()).add(subject)
+    groups = []  # sets of subjects, joined when two sets have a subject in common
+    for subjects in (s for s in shared.values() if len(s) > 1):
+        joined = set(subjects)
+        for g in [g for g in groups if g & joined]:
+            joined |= g
+            groups.remove(g)
+        groups.append(joined)
+    tables = []
+    for g in groups:
+        mine = [p for p in parts if p[0] in g]
+        subjects = list(dict.fromkeys(p[0] for p in mine))
+        whats = list(dict.fromkeys(p[1] for p in mine))
+        cells = {(s, w): item for s, w, item in mine}
+        if len(cells) >= 3 and len(cells) == len(mine):
+            tables.append((subjects, whats, cells))
+    return tables
+
+
+def check_table(subjects, whats, cells):
+    """One table: a row for each check, a column for each subject."""
+    head = "".join(f"<th>{esc(s)}</th>" for s in subjects)
+    body = ""
+    for w in whats:
+        row = f"<th>{esc(w[:1].upper() + w[1:])}</th>"
+        for s in subjects:
+            row += cells.get((s, w), '<td class="none">—</td>')
+        body += f"<tr>{row}</tr>"
+    return (f'<div class="ctable-wrap"><table class="ctable"><thead><tr><th></th>{head}</tr></thead>'
+            f"<tbody>{body}</tbody></table></div>")
+
+
 def check_list(sheet, web=False, page_id=""):
     """Every check of a script in one list: the problems first.
 
     page_id: give it on a page that is not the script, so a row opens the script.
     """
     rank = list(MARKS)
-    rows = ""
+    listed = []  # (title, the row, the cell of a table)
     practice = sheet.id.startswith("tutorial/")  # the story needs its checks
-    for v, c in sorted(sheet.every_check(),
-                       key=lambda pair: rank.index(check_state(pair[1]))):
+    found = list(enumerate(sheet.every_check()))  # the number is the place in the script
+    for place, (v, c) in sorted(found, key=lambda f: rank.index(check_state(f[1][1]))):
         kind = check_state(c)
         edit = web and not page_id  # on the Checks page a name is a link
         what, now, rule = headline(c, edit), "", ""
@@ -1025,12 +1071,25 @@ def check_list(sheet, web=False, page_id=""):
             acts = require_buttons(c, sheet.id, v is not None, "small")
         if acts:
             acts = f'<span class="rowacts">{acts}</span>'
-        rows += (f'<li class="{kind}"{go}><i class="mark {kind}" data-tip="{words}">{mark}</i>'
-                 f'<span class="what">{name} {risk}</span>'
-                 f'<span class="now">{esc(now)}</span>'
-                 f'<span class="rule">{esc(rule)}</span>{acts}</li>')
+        row = (f'<li class="{kind}"{go}><i class="mark {kind}" data-tip="{words}">{mark}</i>'
+               f'<span class="what">{name} {risk}</span>'
+               f'<span class="now">{esc(now)}</span>'
+               f'<span class="rule">{esc(rule)}</span>{acts}</li>')
+        cell = (f'<td class="{kind}"{go}><i class="mark {kind}" data-tip="{words}">{mark}</i> '
+                f'<span class="now">{esc(now)}</span> {risk}'
+                + (f'<span class="rule">{esc(rule)}</span>' if rule else "")
+                + (f'<em class="tag">edited</em>' if c.edited else "") + f"{acts}</td>")
+        title = "" if c.requirement else (c.title or c.label)
+        listed.append((title, (row, cell), place))
+    # a table keeps the order of the script, so its columns do not move when a check fails
+    tables = same_kind([(title, pair) for title, pair, _ in sorted(listed, key=lambda e: e[2])])
+    grid, taken = "", set()
+    for subjects, whats, cells in tables:
+        grid += check_table(subjects, whats, {k: pair[1] for k, pair in cells.items()})
+        taken |= {id(pair) for pair in cells.values()}
+    rows = "".join(pair[0] for _, pair, _ in listed if id(pair) not in taken)
     editable = " editable" if web and (page_id or "rowacts" in rows) else ""
-    return f'<ul class="checklist{editable}">{rows}</ul>' if rows else ""
+    return grid + (f'<ul class="checklist{editable}">{rows}</ul>' if rows else "")
 
 
 def verdict(sheet, web=False):
