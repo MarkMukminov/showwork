@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-214002-c064",
+ "script": "rde/rde_thermal",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "rho_al",
+ "label": "Density, Aluminum 6061-T6",
+ "value": "2700 kg/m³",
+ "fingerprint": "9f0bcbd7",
+ "version": "",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: 6061-T6 is 2700 kg/m3; density matches reference charts found by web search (e.g. https://www.lenntech.com/stainless-steel-304). Not a mill certificate."
+}

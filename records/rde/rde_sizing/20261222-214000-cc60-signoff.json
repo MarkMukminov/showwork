@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-214000-cc60",
+ "script": "rde/rde_sizing",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "p_a",
+ "label": "Air pressure at the test stand",
+ "value": "1.01325 bar",
+ "fingerprint": "7aa82ff3",
+ "version": "20261217-065717-de5b",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: standard atmosphere, 101325 Pa by definition."
+}

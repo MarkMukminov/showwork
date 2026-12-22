@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-214002-a6c0",
+ "script": "rde/rde_assembly",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "S_y",
+ "label": "Yield strength of the plate",
+ "value": "205 MPa",
+ "fingerprint": "5905c3a7",
+ "version": "",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: 205 MPa is the ASTM A240 minimum yield for annealed 304 plate, as listed by data sheets found by web search."
+}

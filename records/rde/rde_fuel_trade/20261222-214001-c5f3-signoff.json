@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-214001-c5f3",
+ "script": "rde/rde_fuel_trade",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "n_met",
+ "label": "Moles of N2O for 1 mole of methanol at phi = 1",
+ "value": "3",
+ "fingerprint": "4501f987",
+ "version": "",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: atom balance by count, fuel + N2O to N2, CO2 and H2O."
+}

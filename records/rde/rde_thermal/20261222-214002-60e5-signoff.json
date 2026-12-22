@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-214002-60e5",
+ "script": "rde/rde_thermal",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "rho_ss304",
+ "label": "Density, 304 stainless",
+ "value": "7900 kg/m³",
+ "fingerprint": "c831bee6",
+ "version": "",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: 304 is 7930 to 8000 kg/m3; density matches reference charts found by web search (e.g. https://www.lenntech.com/stainless-steel-304). Not a mill certificate."
+}

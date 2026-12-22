@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-214002-da1d",
+ "script": "rde/rde_thermal",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "Tm_al",
+ "label": "Melting starts, Aluminum 6061-T6",
+ "value": "855 K",
+ "fingerprint": "dfb5f83d",
+ "version": "",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: 6061: solidus 582 C, liquidus 652 C, the value is the solidus; melting range found by web search (e.g. https://www.onlinemetals.com/en/melting-points)."
+}

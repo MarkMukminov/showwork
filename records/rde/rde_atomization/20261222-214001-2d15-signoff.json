@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-214001-2d15",
+ "script": "rde/rde_atomization",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "rho_met",
+ "label": "Liquid methanol density",
+ "value": "792 kg/m³",
+ "fingerprint": "f0e7f187",
+ "version": "",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: NIST WebBook fluid data, methanol liquid at 293.15 K and 1.013 bar: 791.0 kg/m3 (https://webbook.nist.gov/cgi/cbook.cgi?ID=C67561)."
+}

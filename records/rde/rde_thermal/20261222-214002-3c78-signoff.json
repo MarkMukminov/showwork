@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-214002-3c78",
+ "script": "rde/rde_thermal",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "a_ss304",
+ "label": "Thermal expansion, 304 stainless",
+ "value": "18.7 um/(m·K)",
+ "fingerprint": "e9959320",
+ "version": "",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: mean 18.7e-6 /K from 0 to 649 C, AK Steel 304 data bulletin (https://www.scribd.com/document/46076653/304-304L-Data-Bulletin)."
+}

@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-214001-8b04",
+ "script": "rde/rde_holes",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "rho_fuel",
+ "label": "Liquid IPA density",
+ "value": "785 kg/m³",
+ "fingerprint": "bd33861a",
+ "version": "20261217-071449-eecb",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: 2-propanol is 786 kg/m3 at 20 C (https://wikipedia.com/wiki/2-propanol) and 785 at 25 C (Fisher table)."
+}

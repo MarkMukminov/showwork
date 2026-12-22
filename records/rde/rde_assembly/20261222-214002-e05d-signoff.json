@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-214002-e05d",
+ "script": "rde/rde_assembly",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "thread_L",
+ "label": "Thread length of the NPT port",
+ "value": "13.56 mm (0.5339 in)",
+ "fingerprint": "6dff140d",
+ "version": "",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: L2 = 0.5337 in for 1/2-14 NPT, secondary reference https://www.machiningdoctor.com/charts/thread-npt-charts/. Not the ASME standard itself."
+}

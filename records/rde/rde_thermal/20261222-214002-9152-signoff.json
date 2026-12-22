@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-214002-9152",
+ "script": "rde/rde_thermal",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "Tm_ss316",
+ "label": "Melting starts, 316 stainless",
+ "value": "1648 K",
+ "fingerprint": "ee6cb72c",
+ "version": "",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: 316: 1375 to 1400 C, the value is the lower end; melting range found by web search (e.g. https://www.onlinemetals.com/en/melting-points)."
+}

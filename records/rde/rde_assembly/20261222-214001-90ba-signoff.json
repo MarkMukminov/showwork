@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-214001-90ba",
+ "script": "rde/rde_assembly",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "p_bolt",
+ "label": "Bolt thread pitch",
+ "value": "1.27 mm (0.05 in)",
+ "fingerprint": "12260336",
+ "version": "",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: 1/4-20 is 20 threads per inch: 25.4 / 20 = 1.27 mm."
+}

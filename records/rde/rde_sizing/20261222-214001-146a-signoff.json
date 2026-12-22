@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-214001-146a",
+ "script": "rde/rde_sizing",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "n_ox",
+ "label": "Moles of N2O for 1 mole of fuel at phi = 1",
+ "value": "9",
+ "fingerprint": "d45063de",
+ "version": "20261217-065717-de5b",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: atom balance by count, fuel + N2O to N2, CO2 and H2O."
+}

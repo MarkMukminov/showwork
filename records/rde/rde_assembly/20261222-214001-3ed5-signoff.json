@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-214001-3ed5",
+ "script": "rde/rde_assembly",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "d_head",
+ "label": "Bolt head diameter",
+ "value": "9.525 mm (0.375 in)",
+ "fingerprint": "21a8a336",
+ "version": "",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: 0.375 in for a 1/4 in socket head cap screw, ASME B18.3 as listed by https://www.mcmaster.com/product/92196A540/"
+}
