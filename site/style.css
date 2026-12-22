@@ -809,6 +809,8 @@ body.ondiagram header h1,body.ondiagram header p{margin:0}
 .dbox.fudge{border-color:#8e44ad;background:#f0e3fa}
 .dbox.minor{border-style:dotted;border-color:#aaa;background:#fff}
 .dbox.minor small,.dbox.minor b{color:#999}
+/* yellow fill: nobody checked this value yet */
+.dbox.unverified.unverified{background:#fff4bf}
 /* orange: this value still needs a source */
 .dbox.choice:not(.backed){border-color:#e8731a}
 .dbox.has-quest{border-width:4px;border-color:#e8731a}

@@ -431,6 +431,7 @@ class Check:
         self.verdict = None         # the same rule as text: "19 mm/s < 102 mm/s"
         self.flag = None            # the record, if a person raised this
         self.accepted = None        # the record, if a person passed this
+        self.unverified = False     # True: it says that nobody checked the value
         self.expired_accept = None  # the record, if the numbers changed since
         self.requirement = None     # the record, if a person set a limit here
         self.risk = None            # (low, high) if the uncertain range misses it
@@ -1507,6 +1508,7 @@ class Sheet(Figures):
         """
         result = Check(f"Not verified: {value.label}", False, "warn", got=value.text,
                        expected="a measured or sourced value", if_not=todo)
+        result.unverified = True
         result.line = sys._getframe(1).f_lineno
         value.checks.append(result)
 

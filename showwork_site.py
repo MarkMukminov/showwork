@@ -418,8 +418,15 @@ def diagram(show_all=False, practice=False):
 
         # Boxes that differ only by a number in the label become one box. So do
         # many plain inputs that feed the same boxes.
+        def real(v):
+            """The checks of a value, without the "not verified" warnings."""
+            return [c for c in v.checks if not c.unverified]
+
+        def unsure(v):
+            return [c for c in v.checks if c.unverified and not c.ok and not c.accepted]
+
         def title_of(v):
-            return v.checks[0].label if v.checks else v.label
+            return real(v)[0].label if real(v) else v.label
 
         merged, groups = {}, {}
         if not show_all:
@@ -487,7 +494,8 @@ def diagram(show_all=False, practice=False):
             """(a check mark or not, the people) for the corner of a box."""
             values = groups.get(v, [v])
             people = list(dict.fromkeys(n for u in values for n in signers(u)))
-            ticked = kind.startswith("choice") and all(backed(u) or signers(u) for u in values)
+            ticked = kind.startswith("choice") and all(
+                signers(u) or (backed(u) and not unsure(u)) for u in values)
             return ticked, people
 
         def describe(v):
@@ -496,10 +504,10 @@ def diagram(show_all=False, practice=False):
             if v in groups:
                 group = groups[v]
                 tip = ", ".join(f"{u.label}: {number(u)}" for u in group)
-                if v.checks:
-                    bad = sum(any(not c.ok and c.level == "fail" for c in u.checks)
+                if real(v):
+                    bad = sum(any(not c.ok and c.level == "fail" for c in real(u))
                               for u in group)
-                    warned = sum(any(not c.ok for c in u.checks) for u in group) - bad
+                    warned = sum(any(not c.ok for c in real(u)) for u in group) - bad
                     kind = "rule fail" if bad else "rule warn" if warned else "rule"
                     label = f"{len(group)} checks: {re.sub(r'[#0-9.]+', '', title_of(v)).strip(' ,')}"
                     met = len(group) - bad - warned
@@ -512,11 +520,11 @@ def diagram(show_all=False, practice=False):
             elif v.link:
                 kind = "borrowed"
                 tip = f"{v.label}: from {v.link.sheet.title}"
-            elif v.checks:
-                failed = any(not c.ok and c.level == "fail" for c in v.checks)
-                warned = not failed and any(not c.ok for c in v.checks)
+            elif real(v):
+                failed = any(not c.ok and c.level == "fail" for c in real(v))
+                warned = not failed and any(not c.ok for c in real(v))
                 kind = "rule fail" if failed else "rule warn" if warned else "rule"
-                label = v.checks[0].label
+                label = real(v)[0].label
                 words = ("✗ " if failed else "" if warned else "✓ ") + words
             elif v.equation or v.code:
                 kind = "calc answer" if v in answers else "calc"
@@ -537,7 +545,7 @@ def diagram(show_all=False, practice=False):
             """A value that the team does not look for has its own look."""
             label, words, kind, tip = described
             own = v.link or v
-            if not own.tag or v.checks:
+            if not own.tag or real(v):
                 return described
             name = "Fudge factor" if own.tag == "fudge" else "Unimportant"
             said = f". {own.tagged.get('text')}" if own.tagged.get("text") else ""
@@ -559,7 +567,16 @@ def diagram(show_all=False, practice=False):
                 lines.append(said)
             return label, words, f"{kind} has-quest", tip + "\n" + "\n".join(lines)
 
-        info = {v: with_quest(v, with_tag(v, describe(v))) for v in nodes}
+        def with_warning(v, described):
+            """Yellow: nobody checked a value that this box stands for."""
+            label, words, kind, tip = described
+            found = [c for u in groups.get(v, [v]) for c in unsure(u.link or u)]
+            if not found:
+                return described
+            said = "\n".join(dict.fromkeys(f"Not verified. {c.if_not}" for c in found))
+            return label, words, f"{kind} unverified", f"{tip}\n{said}"
+
+        info = {v: with_quest(v, with_warning(v, with_tag(v, describe(v)))) for v in nodes}
         corner = {v: marks_of(v, info[v][2]) for v in nodes}
         tall = max([base_tall] + [box_height(info[v][0], info[v][1]) + 12 * any(corner[v]) for v in nodes])
         spot = {}
@@ -645,7 +662,7 @@ def diagram(show_all=False, practice=False):
         ("calc", "Computed", ".dbox.calc:not(.answer)"),
         ("calc answer", "Answer", ".dbox.answer"),
         ("rule", "Check", ".dbox.rule:not(.warn):not(.fail)"),
-        ("rule warn", "Warned check", ".dbox.rule.warn"),
+        ("rule warn", "Warned check or not verified", ".dbox.rule.warn,.dbox.unverified"),
         ("rule fail", "Failed check", ".dbox.rule.fail"),
         ("has-quest", "Bold border: a quest to find it", ".dbox.has-quest"),
         ("fudge", "Fudge factor", ".dbox.fudge"),

@@ -691,6 +691,13 @@ class DiagramEdit(Folder):
         self.assertEqual(showwork_site.load(CHAMBER).value(v.symbol).given, number)
 
 
+class NotVerified(unittest.TestCase):
+    def test_a_not_verified_value_keeps_its_kind_and_turns_yellow(self):
+        page = showwork_site.diagram()
+        self.assertNotIn("<small>Not verified", page)
+        self.assertRegex(page, r'class="dbox choice unverified')
+
+
 class Drafts(unittest.TestCase):
     def test_a_saved_draft_does_not_set_a_file_box(self):
         # A browser throws when a script sets a file box. The dialog then never opens.
@@ -2451,7 +2458,7 @@ class YesOrNoRules(unittest.TestCase):
 
     def test_a_value_with_an_open_quest_has_a_bold_border_and_shows_it(self):
         css = open("site/style.css", encoding="utf-8").read()
-        self.assertIn(".dbox.has-quest{border-width:4px}", css)
+        self.assertIn(".dbox.has-quest{border-width:4px", css)
         html = showwork_site.diagram(show_all=True)
         tips = re.findall(r'class="dbox [^"]*has-quest"[^>]*data-tip="([^"]*)"', html)
         self.assertTrue(tips)
