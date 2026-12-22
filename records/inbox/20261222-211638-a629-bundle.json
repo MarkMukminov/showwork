@@ -1,0 +1,528 @@
+{
+ "type": "bundle",
+ "records": [
+  {
+   "type": "found",
+   "id": "20261222-204355-2334",
+   "script": "rde/rde_acoustics",
+   "date": "2026-12-22",
+   "name": "Mark",
+   "quest": "range:a_s",
+   "item": "a_s",
+   "label": "Speed of sound of the burned gas",
+   "got": "",
+   "number": null,
+   "how": "test",
+   "text": "Calculated in Cantera",
+   "file": "cantera_rocket_liquid_2026-12-20.out",
+   "ref": "rde/rde_acoustics:a_s",
+   "quote": "",
+   "page": 0,
+   "url": "",
+   "src": ""
+  },
+  {
+   "type": "fedit",
+   "id": "20261222-204412-95cc",
+   "script": "rde/rde_acoustics",
+   "date": "2026-12-22",
+   "name": "Mark",
+   "result": "20261222-204355-2334",
+   "quest": "range:a_s",
+   "item": "a_s",
+   "label": "Speed of sound of the burned gas",
+   "got": "",
+   "number": null,
+   "how": "sim",
+   "text": "Calculated in Cantera",
+   "file": "cantera_rocket_liquid_2026-12-20.out",
+   "ref": "rde/rde_acoustics:a_s",
+   "quote": "",
+   "page": 0,
+   "url": "",
+   "src": "",
+   "at": "084999"
+  },
+  {
+   "type": "found",
+   "id": "20261222-204458-34c2",
+   "script": "rde/rde_sizing",
+   "date": "2026-12-22",
+   "name": "Mark",
+   "quest": "20261213-180015-14dd",
+   "item": "n_min",
+   "label": "Cells that the gap must hold",
+   "got": "",
+   "number": null,
+   "how": "paper",
+   "text": "2.4 cells according to Ebnother",
+   "file": "ebnoether_thesis.pdf",
+   "ref": "rde/rde_sizing:n_min",
+   "quote": "",
+   "page": 0,
+   "url": "",
+   "src": ""
+  },
+  {
+   "type": "claim",
+   "id": "20261222-204544-14a1",
+   "script": "rde/rde_sizing",
+   "date": "2026-12-22",
+   "name": "Mark",
+   "quest": "20261213-175938-6f6b",
+   "title": "Detonation cell size"
+  },
+  {
+   "type": "claim",
+   "id": "20261222-205108-01c3",
+   "script": "rde/rde_holes",
+   "date": "2026-12-22",
+   "name": "Mark",
+   "quest": "range:n_fill",
+   "title": "Cells that the fill height must hold"
+  },
+  {
+   "type": "found",
+   "id": "20261222-205209-cb15",
+   "script": "rde/rde_holes",
+   "date": "2026-12-22",
+   "name": "Mark",
+   "quest": "range:n_fill",
+   "item": "n_fill",
+   "label": "Cells that the fill height must hold",
+   "got": "",
+   "number": null,
+   "how": "paper",
+   "text": "12 +- 5 is the general guidance. We're aiming for anything within that range 7 and above. Large fill height is very hard to achieve.",
+   "file": "bykovskii_2006.pdf",
+   "ref": "rde/rde_holes:n_fill",
+   "quote": "",
+   "page": 0,
+   "url": "",
+   "src": ""
+  },
+  {
+   "type": "fedit",
+   "id": "20261222-205226-d5a7",
+   "script": "rde/rde_acoustics",
+   "date": "2026-12-22",
+   "name": "Mark",
+   "result": "20261222-204355-2334",
+   "quest": "range:a_s",
+   "item": "a_s",
+   "label": "Speed of sound of the burned gas",
+   "got": "",
+   "number": null,
+   "how": "sim",
+   "text": "Calculated in Cantera using Liquid N2O and Liquid IPA",
+   "file": "cantera_rocket_liquid_2026-12-20.out",
+   "ref": "rde/rde_acoustics:a_s",
+   "quote": "",
+   "page": 0,
+   "url": "",
+   "src": "",
+   "at": "159000"
+  },
+  {
+   "type": "claim",
+   "id": "20261222-205249-2085",
+   "script": "rde/rde_holes",
+   "date": "2026-12-22",
+   "name": "Mark",
+   "quest": "range:T_tank",
+   "title": "N2O tank temperature"
+  },
+  {
+   "type": "qedit",
+   "id": "20261222-210206-3214",
+   "script": "rde/rde_sizing",
+   "date": "2026-12-22",
+   "name": "Mark",
+   "quest": "range:k_D",
+   "title": "Wave speed factor",
+   "how": "test",
+   "priority": "medium",
+   "text": "We use 0.8 now. It could be 0.8 to 0.95. It changes: expected wave speed.",
+   "at": "304000"
+  },
+  {
+   "type": "trade",
+   "id": "20261222-211204-573f",
+   "script": "",
+   "date": "2026-12-22",
+   "name": "Mark",
+   "title": "Uncooled wall metal: 304, 316, copper or aluminum",
+   "options": [
+    "304 stainless",
+    "316 stainless",
+    "Copper C101",
+    "Aluminum 6061-T6"
+   ],
+   "rows": [
+    {
+     "label": "Margin to melting after one firing, expected (K)",
+     "cells": [
+      {
+       "ref": "rde/rde_thermal:M_ss304"
+      },
+      {
+       "ref": "rde/rde_thermal:M_ss316"
+      },
+      {
+       "ref": "rde/rde_thermal:M_cu"
+      },
+      {
+       "ref": "rde/rde_thermal:M_al"
+      }
+     ]
+    },
+    {
+     "label": "Margin to melting, conservative (K)",
+     "cells": [
+      {
+       "ref": "rde/rde_thermal:Mc_ss304"
+      },
+      {
+       "ref": "rde/rde_thermal:Mc_ss316"
+      },
+      {
+       "ref": "rde/rde_thermal:Mc_cu"
+      },
+      {
+       "ref": "rde/rde_thermal:Mc_al"
+      }
+     ]
+    },
+    {
+     "label": "Service limit (unsourced)",
+     "cells": [
+      {
+       "ref": "rde/rde_thermal:Ts_ss304"
+      },
+      {
+       "ref": "rde/rde_thermal:Ts_ss316"
+      },
+      {
+       "ref": "rde/rde_thermal:Ts_cu"
+      },
+      {
+       "ref": "rde/rde_thermal:Ts_al"
+      }
+     ]
+    },
+    {
+     "label": "Longest firing under the service limit",
+     "cells": [
+      {
+       "ref": "rde/rde_thermal:tmax_ss304"
+      },
+      {
+       "ref": "rde/rde_thermal:tmax_ss316"
+      },
+      {
+       "ref": "rde/rde_thermal:tmax_cu"
+      },
+      {
+       "ref": "rde/rde_thermal:tmax_al"
+      }
+     ]
+    },
+    {
+     "label": "Time until melting, expected",
+     "cells": [
+      {
+       "ref": "rde/rde_thermal:tm_ss304"
+      },
+      {
+       "ref": "rde/rde_thermal:tm_ss316"
+      },
+      {
+       "ref": "rde/rde_thermal:tm_cu"
+      },
+      {
+       "ref": "rde/rde_thermal:tm_al"
+      }
+     ]
+    },
+    {
+     "label": "Thermal strain over yield strain",
+     "cells": [
+      {
+       "ref": "rde/rde_thermal:R_ss304"
+      },
+      {
+       "ref": "rde/rde_thermal:R_ss316"
+      },
+      {
+       "ref": "rde/rde_thermal:R_cu"
+      },
+      {
+       "ref": "rde/rde_thermal:R_al"
+      }
+     ]
+    },
+    {
+     "label": "Firings to a crack (50 needed)",
+     "cells": [
+      {
+       "ref": "rde/rde_thermal:N_ss304"
+      },
+      {
+       "ref": "rde/rde_thermal:N_ss316"
+      },
+      {
+       "ref": "rde/rde_thermal:N_cu"
+      },
+      {
+       "ref": "rde/rde_thermal:N_al"
+      }
+     ]
+    },
+    {
+     "label": "Heat depth in one firing",
+     "cells": [
+      {
+       "ref": "rde/rde_thermal:d_ss304"
+      },
+      {
+       "ref": "rde/rde_thermal:d_ss316"
+      },
+      {
+       "ref": "rde/rde_thermal:d_cu"
+      },
+      {
+       "ref": "rde/rde_thermal:d_al"
+      }
+     ]
+    },
+    {
+     "label": "Wall that counts as thick",
+     "cells": [
+      {
+       "ref": "rde/rde_thermal:t_ss304"
+      },
+      {
+       "ref": "rde/rde_thermal:t_ss316"
+      },
+      {
+       "ref": "rde/rde_thermal:t_cu"
+      },
+      {
+       "ref": "rde/rde_thermal:t_al"
+      }
+     ]
+    },
+    {
+     "label": "Outer tube mass at that wall",
+     "cells": [
+      {
+       "ref": "rde/rde_thermal:m_ss304"
+      },
+      {
+       "ref": "rde/rde_thermal:m_ss316"
+      },
+      {
+       "ref": "rde/rde_thermal:m_cu"
+      },
+      {
+       "ref": "rde/rde_thermal:m_al"
+      }
+     ]
+    }
+   ],
+   "at": "683000",
+   "trade": "20261222-193934-9c2b"
+  },
+  {
+   "type": "trade",
+   "id": "20261222-211342-1872",
+   "script": "",
+   "date": "2026-12-22",
+   "name": "Mark",
+   "title": "Uncooled wall metal: 304, 316, copper or aluminum",
+   "options": [
+    "304 stainless",
+    "316 stainless",
+    "Copper C101",
+    "Aluminum 6061-T6"
+   ],
+   "rows": [
+    {
+     "label": "Margin to melting after one firing, expected (K)",
+     "cells": [
+      {
+       "ref": "rde/rde_thermal:M_ss304"
+      },
+      {
+       "ref": "rde/rde_thermal:M_ss316"
+      },
+      {
+       "ref": "rde/rde_thermal:M_cu"
+      },
+      {
+       "ref": "rde/rde_thermal:M_al"
+      }
+     ]
+    },
+    {
+     "label": "Margin to melting, conservative (K)",
+     "cells": [
+      {
+       "ref": "rde/rde_thermal:Mc_ss304"
+      },
+      {
+       "ref": "rde/rde_thermal:Mc_ss316"
+      },
+      {
+       "ref": "rde/rde_thermal:Mc_cu"
+      },
+      {
+       "ref": "rde/rde_thermal:Mc_al"
+      }
+     ],
+     "decided": true
+    },
+    {
+     "label": "Service limit (unsourced)",
+     "cells": [
+      {
+       "ref": "rde/rde_thermal:Ts_ss304"
+      },
+      {
+       "ref": "rde/rde_thermal:Ts_ss316"
+      },
+      {
+       "ref": "rde/rde_thermal:Ts_cu"
+      },
+      {
+       "ref": "rde/rde_thermal:Ts_al"
+      }
+     ]
+    },
+    {
+     "label": "Longest firing under the service limit",
+     "cells": [
+      {
+       "ref": "rde/rde_thermal:tmax_ss304"
+      },
+      {
+       "ref": "rde/rde_thermal:tmax_ss316"
+      },
+      {
+       "ref": "rde/rde_thermal:tmax_cu"
+      },
+      {
+       "ref": "rde/rde_thermal:tmax_al"
+      }
+     ]
+    },
+    {
+     "label": "Time until melting, expected",
+     "cells": [
+      {
+       "ref": "rde/rde_thermal:tm_ss304"
+      },
+      {
+       "ref": "rde/rde_thermal:tm_ss316"
+      },
+      {
+       "ref": "rde/rde_thermal:tm_cu"
+      },
+      {
+       "ref": "rde/rde_thermal:tm_al"
+      }
+     ]
+    },
+    {
+     "label": "Thermal strain over yield strain",
+     "cells": [
+      {
+       "ref": "rde/rde_thermal:R_ss304"
+      },
+      {
+       "ref": "rde/rde_thermal:R_ss316"
+      },
+      {
+       "ref": "rde/rde_thermal:R_cu"
+      },
+      {
+       "ref": "rde/rde_thermal:R_al"
+      }
+     ]
+    },
+    {
+     "label": "Firings to a crack (50 needed)",
+     "cells": [
+      {
+       "ref": "rde/rde_thermal:N_ss304"
+      },
+      {
+       "ref": "rde/rde_thermal:N_ss316"
+      },
+      {
+       "ref": "rde/rde_thermal:N_cu"
+      },
+      {
+       "ref": "rde/rde_thermal:N_al"
+      }
+     ]
+    },
+    {
+     "label": "Heat depth in one firing",
+     "cells": [
+      {
+       "ref": "rde/rde_thermal:d_ss304"
+      },
+      {
+       "ref": "rde/rde_thermal:d_ss316"
+      },
+      {
+       "ref": "rde/rde_thermal:d_cu"
+      },
+      {
+       "ref": "rde/rde_thermal:d_al"
+      }
+     ]
+    },
+    {
+     "label": "Wall that counts as thick",
+     "cells": [
+      {
+       "ref": "rde/rde_thermal:t_ss304"
+      },
+      {
+       "ref": "rde/rde_thermal:t_ss316"
+      },
+      {
+       "ref": "rde/rde_thermal:t_cu"
+      },
+      {
+       "ref": "rde/rde_thermal:t_al"
+      }
+     ]
+    },
+    {
+     "label": "Outer tube mass at that wall",
+     "cells": [
+      {
+       "ref": "rde/rde_thermal:m_ss304"
+      },
+      {
+       "ref": "rde/rde_thermal:m_ss316"
+      },
+      {
+       "ref": "rde/rde_thermal:m_cu"
+      },
+      {
+       "ref": "rde/rde_thermal:m_al"
+      }
+     ]
+    }
+   ],
+   "winner": 0,
+   "why": "Cheap, wont melt instantly",
+   "at": "521999",
+   "trade": "20261222-193934-9c2b"
+  }
+ ]
+}
