@@ -93,6 +93,12 @@ ICONS = {
         '<g transform="rotate(35 16.500 12)"><rect x="13.300" y="4" width="6.400" height="16" rx="3.200" '
         'fill="#2563d9" stroke="#111" stroke-width="1.2"/><path d="M13.300 12h6.400" stroke="#111" '
         'stroke-width="1"/><path d="M15.300 7v3" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></g>'),
+    # Good Will Hunting: the math on the chalkboard
+    "calc": (
+        '<rect x="2" y="3.500" width="20" height="15" rx="1.500" fill="#2f6b4f" stroke="#7a5229" '
+        'stroke-width="2"/><path d="M5.500 8h5M8 5.800v4.400M13.500 8h5M6 13.500h4M13.500 12.500h5'
+        'M13.500 15h5" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>'
+        '<path d="M4 21.500h16" stroke="#7a5229" stroke-width="1.8" stroke-linecap="round"/>'),
     # Indiana Jones: the hat of a researcher
     "paper": (
         '<path d="M6 15.500c.500-6 1.800-11 3.500-11 1 0 1.500 1.200 2.500 1.200s1.500-1.200 2.500-1.200'
@@ -126,6 +132,7 @@ CALLOUTS = ("sus", "check", "question")
 HOW = {
     "test": ("Test", "MythBuster"),
     "sim": ("Simulation", "Neo"),
+    "calc": ("Hand calculation", "Good Will Hunting"),
     "paper": ("Paper or datasheet", "Indiana Jones"),
     "other": ("Something else", "Golden Snitch"),
 }
@@ -152,6 +159,7 @@ TIPS = {
     "claimed": "Claimed quest (World of Warcraft ?): someone works on this value.",
     "test": "MythBuster trophy: got a value by test.",
     "sim": "Neo trophy (The Matrix pills): got a value by simulation.",
+    "calc": "Good Will Hunting trophy: got a value by hand calculation.",
     "paper": "Indiana Jones trophy: got a value from research.",
     "other": "Golden Snitch trophy: got a value some other way.",
 }

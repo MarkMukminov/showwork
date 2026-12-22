@@ -709,6 +709,14 @@ class Quests(Folder):
             with self.assertRaisesRegex(ValueError, words):
                 self.save("srcfile", {**ok, **bad}, script="")
 
+    def test_a_value_can_come_from_a_hand_calculation(self):
+        self.save("claim", self.QUEST)
+        self.turn_in(how="calc")
+        page = showwork_site.quests()
+        self.assertIn("Good Will Hunting trophy", page)
+        self.assertIn("hand calculation", page)
+        self.assertIn("calc", [c["key"] for c in json.loads(showwork_site.marks())["how"]])
+
     def test_the_same_person_cannot_claim_twice(self):
         self.save("claim", self.QUEST)
         with self.assertRaisesRegex(ValueError, "already"):
