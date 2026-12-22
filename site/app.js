@@ -212,6 +212,21 @@ addEventListener('change', e => {
 let dview = null, dquery = '', dturn = -1;  // dview: {x, y, k}, the canvas position
 const DZOOM = [0.1, 3];
 
+// Escape shows every box again: no key filter, highlight, chain or search.
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || pageName() !== 'diagram' || document.querySelector('dialog[open]')) return;
+  const all = view.querySelector('.diagram');
+  if (!all) return;
+  dshown.clear();
+  dunverified = false;
+  dquery = '';
+  const input = all.querySelector('[data-dsearch]');
+  if (input) input.value = '';
+  lightChain(null);
+  searchDiagram(false);
+  filterDiagram();
+});
+
 function showDiagram() {
   view.innerHTML = site.diagram(everyStep);
   const box = view.querySelector('.dview'), world = view.querySelector('.dworld');
@@ -343,11 +358,14 @@ function placeDiagram() {
 
 // The key is a filter: the kinds that are on stay, all other boxes turn gray.
 const dshown = new Set();  // the selectors of the keys that are on
+let dunverified = false;   // yellow fill on the values that nobody verified
 function filterDiagram() {
   const all = view.querySelector('.diagram');
   if (!all) return;
   for (const key of all.querySelectorAll('[data-dkey]'))
     key.setAttribute('aria-pressed', String(dshown.has(key.dataset.dkey)));
+  all.classList.toggle('show-unverified', dunverified);
+  all.querySelector('[data-dunverified]')?.setAttribute('aria-pressed', String(dunverified));
   const pick = [...dshown].join(',');
   const boxes = [...all.querySelectorAll('.dbox[data-id]')];
   for (const b of boxes) b.classList.toggle('keep', !!pick && b.matches(pick));
@@ -355,6 +373,12 @@ function filterDiagram() {
   const count = all.querySelector('[data-dcount]');
   if (!dquery) count.textContent = pick ? `${boxes.filter(b => b.classList.contains('keep')).length} shown` : '';
 }
+addEventListener('click', e => {
+  if (e.target.closest('[data-dunverified]')) {
+    dunverified = !dunverified;
+    filterDiagram();
+  }
+});
 addEventListener('click', e => {
   const key = e.target.closest('[data-dkey]');
   if (!key) return;

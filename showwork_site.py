@@ -653,7 +653,8 @@ def diagram(show_all=False, practice=False):
 
     checked = " checked" if show_all else ""
     keys = "".join(
-        f'<button type="button" class="dkey" data-dkey="{pick}" aria-pressed="false">'
+        '<button type="button" class="dkey" aria-pressed="false" '
+        f'{f"data-dkey={chr(34)}{pick}{chr(34)}" if pick else "data-dunverified"}>'
         f'<i class="dbox {look}"></i>{words}</button>' for look, words, pick in (
         ("choice", "Team choice, no source", ".dbox.choice:not(.backed)"),
         ("choice backed", "Team choice with a source", ".dbox.choice.backed"),
@@ -663,7 +664,7 @@ def diagram(show_all=False, practice=False):
         ("calc answer", "Answer", ".dbox.answer"),
         ("rule", "Check", ".dbox.rule:not(.warn):not(.fail)"),
         ("rule warn", "Warned check", ".dbox.rule.warn"),
-        ("choice unverified", "Not verified: needs a source or a test", ".dbox.unverified"),
+        ("choice unverified", "Highlight unverified values", ""),
         ("rule fail", "Failed check", ".dbox.rule.fail"),
         ("has-quest", "Bold border: a quest to find it", ".dbox.has-quest"),
         ("fudge", "Fudge factor", ".dbox.fudge"),
