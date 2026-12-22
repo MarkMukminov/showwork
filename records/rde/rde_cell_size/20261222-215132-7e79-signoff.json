@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-215132-7e79",
+ "script": "rde/rde_cell_size",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "b1",
+ "label": "Ng coefficient b1",
+ "value": "-0.0292912838385",
+ "fingerprint": "63ff0077",
+ "version": "20261217-065733-a449",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: matches the Ng coefficients in two public implementations (github.com/Naikless/SDtoolbox.jl src/correlations.jl and github.com/cartemic/DetResearch funcs/simulation/cell_size.py). Not read in the Ng paper."
+}

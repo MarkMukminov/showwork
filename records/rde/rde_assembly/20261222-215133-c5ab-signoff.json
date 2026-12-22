@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-215133-c5ab",
+ "script": "rde/rde_assembly",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "T_seal_min",
+ "label": "Lowest temperature of the O-ring compound",
+ "value": "247.15 K",
+ "fingerprint": "b4c463aa",
+ "version": "",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: Parker: static FKM is limited to about -26 C (247.15 K) (https://parker.com/promotionsite/oring-ehandbook/us/en/ehome/Fluorocarbon-(FKM))."
+}

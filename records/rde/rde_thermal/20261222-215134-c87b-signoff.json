@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-215134-c87b",
+ "script": "rde/rde_thermal",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "a_cu",
+ "label": "Thermal expansion, Copper C101",
+ "value": "18 um/(m·K)",
+ "fingerprint": "9e8e3141",
+ "version": "",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: KME C10100 data sheet: 17.7e-6 /K, 20 to 300 C (https://www.kme.com/fileadmin/DOWNLOADCENTER/COPPER%20DIVISON/4%20Industrial%20Rolled/3_Datasheets/07_2023_C10100_Cu-OFE_e.pdf)."
+}

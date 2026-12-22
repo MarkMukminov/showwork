@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-215134-3221",
+ "script": "rde/rde_atomization",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "rho_eth",
+ "label": "Liquid ethanol density",
+ "value": "789 kg/m³",
+ "fingerprint": "f94601c9",
+ "version": "",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: pure ethanol 789.3 kg/m3 (web search of data tables, https://en.wikipedia.com/wiki/Ethanol_(data_page))."
+}

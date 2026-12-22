@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-215133-52b9",
+ "script": "rde/rde_assembly",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "cs_mid",
+ "label": "O-ring cross section, middle seal",
+ "value": "0.07 inch",
+ "fingerprint": "c3054fb7",
+ "version": "",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: 0.070 and 0.103 in are AS568 standard cross sections (size guides found by web search, e.g. https://www.fst.com/-/media/files/brochures/en/fst-o-ring-as568-size-guide_a4-online.pdf)."
+}

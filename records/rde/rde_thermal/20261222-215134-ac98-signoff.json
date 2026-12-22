@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-215134-ac98",
+ "script": "rde/rde_thermal",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "cp_ss316",
+ "label": "Specific heat, 316 stainless",
+ "value": "560 J/(kg·K)",
+ "fingerprint": "644007f1",
+ "version": "",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: ORNL 316L fit cp = 0.1816 T + 428.46 gives 574 J/(kg K) at 800 K (https://info.ornl.gov/sites/publications/Files/Pub130002.pdf)."
+}

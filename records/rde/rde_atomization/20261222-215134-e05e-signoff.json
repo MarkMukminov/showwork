@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-215134-e05e",
+ "script": "rde/rde_atomization",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "mu_met",
+ "label": "Viscosity of methanol at 290 K",
+ "value": "0.00062 Pa·s",
+ "fingerprint": "fa84467d",
+ "version": "",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: methanol is 0.593 mPa s at 20 C (https://EN.wikipedia.com/wiki/Methanol_(data_page)); NIST WebBook gives 0.585 at 20 C."
+}

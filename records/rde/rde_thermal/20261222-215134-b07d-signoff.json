@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-215134-b07d",
+ "script": "rde/rde_thermal",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "k_al",
+ "label": "Conductivity, Aluminum 6061-T6",
+ "value": "170 W/(m·K)",
+ "fingerprint": "74f7d8b4",
+ "version": "",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: 6061-T6 is about 167 W/(m K) at room temperature (https://www.techsteel.net/alloy/aluminum/6061/). Not checked hot."
+}

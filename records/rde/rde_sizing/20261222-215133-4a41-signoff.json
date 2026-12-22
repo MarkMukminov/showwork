@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-215133-4a41",
+ "script": "rde/rde_sizing",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "n_len",
+ "label": "Cells that the chamber length must hold",
+ "value": "24",
+ "fingerprint": "db46e6ca",
+ "version": "20261217-065717-de5b",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: the number matches the quote filed in sources/. Whether the rule fits N2O and isopropanol is NOT checked."
+}

@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-215133-1698",
+ "script": "rde/rde_assembly",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "d_bolt",
+ "label": "Bolt diameter",
+ "value": "6.35 mm (0.25 in)",
+ "fingerprint": "1e7583ce",
+ "version": "",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: 1/4 in = 6.35 mm exactly."
+}

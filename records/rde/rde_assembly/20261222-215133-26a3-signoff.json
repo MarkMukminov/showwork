@@ -1,0 +1,13 @@
+{
+ "type": "signoff",
+ "id": "20261222-215133-26a3",
+ "script": "rde/rde_assembly",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "cs_end",
+ "label": "O-ring cross section, inner and outer seals",
+ "value": "0.103 inch",
+ "fingerprint": "0ee6c541",
+ "version": "",
+ "note": "Checked by Claude for Mark, 22 Dec 2026: 0.070 and 0.103 in are AS568 standard cross sections (size guides found by web search, e.g. https://www.fst.com/-/media/files/brochures/en/fst-o-ring-as568-size-guide_a4-online.pdf)."
+}
