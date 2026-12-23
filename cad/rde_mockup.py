@@ -95,13 +95,13 @@ def drill(r, clock, dia, za, zb):
     return Cylinder(dia / 2, zb - za).moved(Location((r * math.cos(a), r * math.sin(a), (za + zb) / 2)))
 
 
-port, thread = dim["port_tap_d"], dim["port_thread_depth"]
+thread = dim["port_thread_depth"]
 floor_ox = z1 - depth
 floor_ip = z1 - dim["plen_ip_depth"]     # with no IPA groove, the passage runs up to the plate joint
 ports = [(dim["port_ox_circle_D"], dim["port_ox_angle"] + k * 360 / dim["port_ox_n"],
-          dim["port_ox_pass_d"], floor_ox) for k in range(int(dim["port_ox_n"]))]
-ports.append((dim["port_ip_circle_D"], dim["port_ip_angle"], dim["port_ip_pass_d"], floor_ip))
-for circle, clock, bore_d, floor in ports:
+          dim["port_ox_tap_d"], dim["port_ox_pass_d"], floor_ox) for k in range(int(dim["port_ox_n"]))]
+ports.append((dim["port_ip_circle_D"], dim["port_ip_angle"], dim["port_ip_tap_d"], dim["port_ip_pass_d"], floor_ip))
+for circle, clock, port, bore_d, floor in ports:
     manifold -= drill(circle / 2, clock, port, z0, z0 + thread)       # tap drill, threaded
     manifold -= drill(circle / 2, clock, bore_d, z0 + thread, floor)  # passage into the plenum
 for k in range(int(dim["bolt_n"])):
@@ -112,7 +112,7 @@ for k in range(int(dim["bolt_n"])):
 baffle = ring(ci + 0.05, co - 0.05, z1 - ring_t, z1)
 n_ports, n_holes = int(dim["port_ox_n"]), int(dim["ring_hole_n"])
 per_arc = n_holes // n_ports
-blank = math.degrees(math.asin(min(1.0, (port / 2 + dim["ring_hole_d"]) / ((ox_in + ox_out) / 2))))
+blank = math.degrees(math.asin(min(1.0, (dim["port_ox_tap_d"] / 2 + dim["ring_hole_d"]) / ((ox_in + ox_out) / 2))))
 for p_ in range(n_ports):
     start, arc = p_ * 360 / n_ports + blank, 360 / n_ports - 2 * blank
     for h_ in range(per_arc):

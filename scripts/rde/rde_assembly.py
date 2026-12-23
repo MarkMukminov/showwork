@@ -616,8 +616,8 @@ n_ports_ox = sheet.input(
     why="Team decision 2026-12-23: two ports, opposite each other, fed by one tee.",
     trivial=False)
 npt_ip = sheet.input(
-    "npt_ip", 0.375, "inch", "NPT size of each IPA port",
-    why="Team decision 2026-12-23: 3/8 NPT, one fitting size for both feeds. Choose "
+    "npt_ip", 0.25, "inch", "NPT size of each IPA port",
+    why="Team decision 2026-12-23: 1/4 NPT, so less fuel stays in the pipes. Choose "
         "1/4, 3/8, 1/2, or 3/4 in.", trivial=False)
 thread_L = sheet.input(
     "thread_L", 13.56, "mm", "Thread length of the NPT port",
@@ -1184,7 +1184,8 @@ FUSION = [
     ("bolt_n", n_bolts, "", "Number of bolts"),
     ("bolt_clear_d", d_clear, "mm", "Bolt clearance hole"),
     ("bolt_circle_D", D_bc, "mm", "Bolt circle"),
-    ("port_tap_d", npt_tap_ox, "mm", "Port thread drill (N2O and IPA)"),
+    ("port_ox_tap_d", npt_tap_ox, "mm", "N2O port thread drill"),
+    ("port_ip_tap_d", npt_tap_ip, "mm", "IPA port thread drill"),
     ("port_thread_depth", thread_L, "mm", "Tap drill and thread depth from the back"),
     ("port_ox_pass_d", d_pass_ox2, "mm", "N2O passage from the thread into the plenum"),
     ("port_ip_pass_d", d_pass_ip2, "mm", "IPA passage from the thread into the plenum"),

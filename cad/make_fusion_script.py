@@ -34,7 +34,7 @@ NAMES = {
     "seal_tube_OD": "seal_tube_OD", "seal_tube_depth": "seal_tube_depth", "plate_OD": "plate_OD",
     "ring_seat_ID": "ring_seat_ID", "ring_seat_OD": "ring_seat_OD", "ring_t": "ring_t",
     "ring_hole_n": "ring_hole_N", "ring_hole_d": "ring_hole_D", "groove_depth": "seal_groove_depth",
-    "bolt_n": "bolt_N", "port_tap_d": "port_tap_D", "port_ox_n": "ox_port_N",
+    "bolt_n": "bolt_N", "port_ox_tap_d": "ox_port_tap_D", "port_ip_tap_d": "fuel_port_tap_D", "port_ox_n": "ox_port_N",
     "port_ox_angle": "ox_port_angle", "port_ip_angle": "fuel_port_angle",
     "port_thread_depth": "port_thread_depth", "port_ox_pass_d": "ox_port_pass_D",
     "port_ip_pass_d": "fuel_port_pass_D", "port_ip_n": "fuel_port_N", "bolt_angle": "bolt_angle",
