@@ -95,10 +95,15 @@ def drill(r, clock, dia, za, zb):
     return Cylinder(dia / 2, zb - za).moved(Location((r * math.cos(a), r * math.sin(a), (za + zb) / 2)))
 
 
-port = dim["port_tap_d"]
-for k in range(int(dim["port_ox_n"])):
-    manifold -= drill(dim["port_ox_circle_D"] / 2, dim["port_ox_angle"] + k * 360 / dim["port_ox_n"], port, z0, z1 - depth)
-manifold -= drill(dim["port_ip_circle_D"] / 2, dim["port_ip_angle"], port, z0, z1 - depth)
+port, thread = dim["port_tap_d"], dim["port_thread_depth"]
+floor_ox = z1 - depth
+floor_ip = z1 - dim["plen_ip_depth"]     # with no IPA groove, the passage runs up to the plate joint
+ports = [(dim["port_ox_circle_D"], dim["port_ox_angle"] + k * 360 / dim["port_ox_n"],
+          dim["port_ox_pass_d"], floor_ox) for k in range(int(dim["port_ox_n"]))]
+ports.append((dim["port_ip_circle_D"], dim["port_ip_angle"], dim["port_ip_pass_d"], floor_ip))
+for circle, clock, bore_d, floor in ports:
+    manifold -= drill(circle / 2, clock, port, z0, z0 + thread)       # tap drill, threaded
+    manifold -= drill(circle / 2, clock, bore_d, z0 + thread, floor)  # passage into the plenum
 for k in range(int(dim["bolt_n"])):
     clock = dim["bolt_angle"] + k * 360 / dim["bolt_n"]
     manifold -= drill(dim["bolt_circle_D"] / 2, clock, dim["bolt_clear_d"], z0, z1)
