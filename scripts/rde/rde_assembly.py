@@ -537,9 +537,9 @@ cone = sheet.input(
         "wall of its plenum. It was zero, which put the hole edge on the wall.",
     trivial=False)
 b_ox = sheet.input(
-    "b_ox", 8, "mm", "Width of the N2O plenum",
-    why="Our guess. A wide plenum feeds the holes better, but a wide span needs a "
-        "thicker web at proof pressure.", trivial=False)
+    "b_ox", 13, "mm", "Width of the N2O plenum",
+    why="Team decision 2026-12-23: 13 mm, so two ports are enough. At 8 mm the port "
+        "passage was 7.5 mm and four ports were needed.", trivial=False)
 b_ip = sheet.input(
     "b_ip", 6, "mm", "Width of the IPA plenum",
     why="Our guess. It must hold the entry of the IPA holes.", trivial=False)
@@ -607,17 +607,18 @@ edge = sheet.input(
     why="Our guess.", trivial=False)
 
 npt_ox = sheet.input(
-    "npt_ox", 0.5, "inch", "NPT size of each N2O port",
-    why="Team decision 2026-12-18: half inch NPT on the N2O feed. The passage "
-        "into the plenum is limited by the plenum width. Choose 1/4, 3/8, 1/2, or "
-        "3/4 in.", trivial=False)
+    "npt_ox", 0.375, "inch", "NPT size of each N2O port",
+    why="Team decision 2026-12-23: 3/8 NPT. The passage into the plenum is limited by "
+        "the plenum width, and a 3/8 tap drill is already wider. Choose 1/4, 3/8, 1/2, "
+        "or 3/4 in.", trivial=False)
 n_ports_ox = sheet.input(
-    "n_ports_ox", 4, "-", "Number of N2O ports",
-    why="Our guess. The ports are spaced evenly around the plenum.", trivial=False)
+    "n_ports_ox", 2, "-", "Number of N2O ports",
+    why="Team decision 2026-12-23: two ports, opposite each other, fed by one tee.",
+    trivial=False)
 npt_ip = sheet.input(
-    "npt_ip", 0.5, "inch", "NPT size of each IPA port",
-    why="Team decision 2026-12-18: half inch NPT on the IPA feed. Choose 1/4, "
-        "3/8, 1/2, or 3/4 in.", trivial=False)
+    "npt_ip", 0.375, "inch", "NPT size of each IPA port",
+    why="Team decision 2026-12-23: 3/8 NPT, one fitting size for both feeds. Choose "
+        "1/4, 3/8, 1/2, or 3/4 in.", trivial=False)
 thread_L = sheet.input(
     "thread_L", 13.56, "mm", "Thread length of the NPT port",
     why="ASME B1.20.1 table: 0.534 in for 1/2 NPT. "
@@ -773,17 +774,34 @@ L_stack = sheet.step(L_STACK, "L_stack", "mm", "Stack length",
                      why="For the stock and the bolt length.", key=True, L_c=L_c,
                      t_op=t_op, t_mp=t_mp)
 
+sheet.section("Baffle ring", "A drilled ring over the N2O ports spreads the port jet.")
+ring_ledge = sheet.input("ring_ledge", 1.0, "mm", "Ledge that carries the baffle ring",
+                         why="Each side of the plenum. The hole plate clamps the ring on it.",
+                         trivial=False)
+ring_t = sheet.input("ring_t", 1.5, "mm", "Baffle ring thickness", why="Our guess.", trivial=False)
+ring_n = sheet.input("ring_n", 40, "-", "Holes in the baffle ring",
+                     why="Our estimate: about 0.5 bar of drop, to spread the port jet. No "
+                         "holes over the ports. Check with a water flow test.", trivial=False)
+ring_d = sheet.input("ring_d", 3.0, "mm", "Baffle ring hole diameter", why="Our estimate.",
+                     trivial=False)
+r_ci = sheet.step(Equation("r_ci = r_pi - ring_ledge", "Ring seat, inner radius", TEAM), "r_ci", "mm",
+                  "Baffle ring seat, inner radius", why="The seat is wider than the plenum.",
+                  r_pi=r_pi, ring_ledge=ring_ledge)
+r_co = sheet.step(Equation("r_co = r_rib_in + ring_ledge", "Ring seat, outer radius", TEAM), "r_co", "mm",
+                  "Baffle ring seat, outer radius", why="It takes this much from the rib.",
+                  r_rib_in=r_rib_in, ring_ledge=ring_ledge)
+
 sheet.section("O-ring seals", "Which standard rings, and where do the grooves go?")
 SEALS = {}
-for kind, low, high, label in (("in", None, "r_pi", "inner seal"),
-                               ("mid", "r_rib_in", "r_rib_out", "middle seal"),
+for kind, low, high, label in (("in", None, "r_ci", "inner seal"),
+                               ("mid", "r_co", "r_rib_out", "middle seal"),
                                ("out", "r_po", None, "outer seal")):
     given = {"cs_mid" if kind == "mid" else "cs_end": cs_mid if kind == "mid" else cs_end,
              "land": land}
     if low:
-        given[low] = {"r_rib_in": r_rib_in, "r_po": r_po}[low]
+        given[low] = {"r_co": r_co, "r_po": r_po}[low]
     if high:
-        given[high] = {"r_pi": r_pi, "r_rib_out": r_rib_out}[high]
+        given[high] = {"r_ci": r_ci, "r_rib_out": r_rib_out}[high]
     SEALS[kind] = {}
     for field, unit, what in (("dash", "-", "O-ring"), ("id", "mm", "Ring inside diameter"),
                               ("gi", "mm", "Groove inner wall diameter"),
@@ -1083,6 +1101,8 @@ def diameter(symbol, radius, label):
 
 
 D_pa = diameter("D_pa", r_pi, "N2O plenum inside diameter")
+D_ci = diameter("D_ci", r_ci, "Baffle ring seat inside diameter")
+D_co = diameter("D_co", r_co, "Baffle ring seat outside diameter")
 D_pb = diameter("D_pb", r_rib_in, "N2O plenum outside diameter")
 D_pc = diameter("D_pc", r_rib_out, "IPA plenum inside diameter")
 D_pd = diameter("D_pd", r_po, "IPA plenum outside diameter")
@@ -1124,6 +1144,11 @@ FUSION = [
     ("plen_ox_OD", D_pb, "mm", "N2O plenum outside diameter"),
     ("plen_ip_ID", D_pc, "mm", "IPA plenum inside diameter"),
     ("plen_ip_OD", D_pd, "mm", "IPA plenum outside diameter"),
+    ("ring_seat_ID", D_ci, "mm", "Baffle ring seat in the manifold plate, inside"),
+    ("ring_seat_OD", D_co, "mm", "Baffle ring seat in the manifold plate, outside"),
+    ("ring_t", ring_t, "mm", "Baffle ring thickness and seat depth"),
+    ("ring_hole_n", ring_n, "", "Holes in the baffle ring"),
+    ("ring_hole_d", ring_d, "mm", "Baffle ring hole diameter"),
     ("plen_depth", depth_plen, "mm", "Plenum depth in the MANIFOLD plate"),
     ("holeplate_pocket", t_pocket, "mm", "Plenum pocket in the back of the HOLE plate"),
     ("seal_in_ID", SEALS["in"]["gi"], "mm", "Inner O-ring groove, inside"),

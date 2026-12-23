@@ -86,6 +86,11 @@ for key in ("in", "mid", "out"):
     manifold -= ring(dim[f"seal_{key}_ID"] / 2, dim[f"seal_{key}_OD"] / 2, z1 - g_depth, z1)
 
 
+# the baffle ring seat, and the ring that sits in it
+ci, co, ring_t = dim["ring_seat_ID"] / 2, dim["ring_seat_OD"] / 2, dim["ring_t"]
+manifold -= ring(ci, co, z1 - ring_t, z1)
+
+
 def drill(r, clock, dia, za, zb):
     a = math.radians(clock)
     return Cylinder(dia / 2, zb - za).moved(Location((r * math.cos(a), r * math.sin(a), (za + zb) / 2)))
@@ -100,6 +105,16 @@ for k in range(int(dim["bolt_n"])):
     manifold -= drill(dim["bolt_circle_D"] / 2, clock, dim["bolt_clear_d"], z0, z1)
     hole_plate -= drill(dim["bolt_circle_D"] / 2, clock, dim["bolt_clear_d"], -t_hp, 0)
 
+baffle = ring(ci + 0.05, co - 0.05, z1 - ring_t, z1)
+n_ports, n_holes = int(dim["port_ox_n"]), int(dim["ring_hole_n"])
+per_arc = n_holes // n_ports
+blank = math.degrees(math.asin(min(1.0, (port / 2 + dim["ring_hole_d"]) / ((ox_in + ox_out) / 2))))
+for p_ in range(n_ports):
+    start, arc = p_ * 360 / n_ports + blank, 360 / n_ports - 2 * blank
+    for h_ in range(per_arc):
+        baffle -= drill((ox_in + ox_out) / 2, start + arc * h_ / (per_arc - 1), dim["ring_hole_d"],
+                        z1 - ring_t, z1)
+
 # ---- tube and center body
 tube = ring(bore, bore + TUBE_WALL, 0, L) + ring(mn1, mn2, -dim["tongue_h"], 0)
 # nothing of the tube or its grooves may cut an IPA hole
@@ -113,7 +128,7 @@ center_body = revolve(make_face(Polyline(*profile)), axis=Axis.Z)
 
 parts = []
 for name, shape in (("hole_plate", hole_plate), ("manifold_plate", manifold), ("outer_tube", tube),
-                    ("center_body", center_body)):
+                    ("center_body", center_body), ("baffle_ring", baffle)):
     solid = shape if not isinstance(shape, list) else Compound(children=shape)
     solid.label = name
     print(f"{name:15s} solids={len(solid.solids())} volume={solid.volume / 1000:8.1f} cm3 valid={solid.is_valid}")
@@ -142,6 +157,7 @@ for a in (ax, zoom):
     for lo, hi in ((ox_in, ox_out), (ip_in, ip_out)):
         box(a, lo, hi, -t_hp, -t_hp + relief, "white")
         box(a, lo, hi, z1 - depth, z1, "white")
+    box(a, ci, co, z1 - ring_t, z1, "#c9a227")
     for key in ("in", "mid", "out"):
         for r0_, r1_ in ((dim[f"seal_{key}_ID"] / 2, dim[f"seal_{key}_OD"] / 2),):
             box(a, r0_, r1_, z1 - g_depth, z1, "#444444")
@@ -155,7 +171,7 @@ ax.set_xlim(0, plate + 4)
 ax.set_ylim(z0 - 4, L + 4)
 ax.set_ylabel("z, mm (0 = injector face)")
 ax.set_title("Half section (bolt and holes drawn in one plane)")
-zoom.set_xlim(52, 78)
+zoom.set_xlim(46, 78)
 zoom.set_ylim(-22, 6)
 zoom.set_title("Injector face detail: N2O blue, IPA red")
 note = dict(fontsize=8.5, arrowprops=dict(arrowstyle="->", lw=0.6))
