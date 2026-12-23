@@ -1233,13 +1233,17 @@ V_ip = sheet.step(Equation("V_ip = pi / 4 * (D_pd**2 - D_pc**2) * (t_pocket + de
                   "V_ip", "cm^3", "Volume of the IPA plenum", why="Fuel that is left after a firing.",
                   key=True, D_pd=D_pd, D_pc=D_pc, t_pocket=t_pocket, depth_ip=depth_ip)
 
+w_taper = sheet.step(Equation("w_taper = (D_t - D_i) / 2", "Radial width of the taper", TEAM),
+                     "w_taper", "mm", "Radial width of the center body taper",
+                     why="How far the taper stands out from the center body.", D_t=D_t, D_i=D_i)
+
 # Final dimensions only: what gets typed into CAD. Nothing derived from them.
 FUSION = [
     ("bore_D", D_o, "mm", "Tube bore"),
     ("tube_OD", D_tube, "mm", "Tube outside diameter"),
     ("chamber_L", L_c, "mm", "Chamber length"),
     ("cb_D", D_i, "mm", "Center body diameter"),
-    ("throat_D", D_t, "mm", "Center body diameter at the throat"),
+    ("taper_w", w_taper, "mm", "Radial width of the center body taper"),
     ("taper_deg", taper, "deg", "Center body taper angle"),
     ("hole_count", N, "", "Pairs of holes"),
     ("hole_ox_d", d_ox, "mm", "N2O hole diameter"),

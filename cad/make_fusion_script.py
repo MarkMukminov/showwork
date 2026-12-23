@@ -26,7 +26,7 @@ NAMES = {
     "manifold_t": "manifold_t", "plen_depth": "man_plen_depth", "plen_ip_depth": "man_fuel_plen_depth", "port_ip_circle_D": "fuel_port_D",
     "port_ox_circle_D": "ox_port_circle_D",
     # new names, in the same style
-    "throat_D": "throat_D", "taper_deg": "taper_angle", "ip_tilt": "fuel_hole_tilt",
+    "taper_w": "taper_w", "taper_deg": "taper_angle", "ip_tilt": "fuel_hole_tilt",
     "web_t": "web_t", "holeplate_t": "holeplate_t", "pilot_t": "center_seat_depth",
     "tongue_groove_ID": "tongue_groove_ID", "tongue_groove_OD": "tongue_groove_OD",
     "tongue_groove_depth": "tongue_groove_depth", "tongue_ID": "tongue_ID",

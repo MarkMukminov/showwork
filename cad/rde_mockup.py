@@ -31,7 +31,7 @@ TAPER = 20.0          # deg, center body taper to the throat (team, preliminary)
 
 n = int(dim["hole_count"])
 L = dim["chamber_L"]
-bore, cb, throat = dim["bore_D"] / 2, dim["cb_D"] / 2, dim["throat_D"] / 2
+bore, cb, throat = dim["bore_D"] / 2, dim["cb_D"] / 2, dim["cb_D"] / 2 + dim["taper_w"]
 TUBE_WALL = dim["tube_OD"] / 2 - bore
 pilot, web, t_hp, t_man = dim["pilot_t"], dim["web_t"], dim["holeplate_t"], dim["manifold_t"]
 plate = dim["plate_OD"] / 2

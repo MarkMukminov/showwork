@@ -13,7 +13,7 @@ VALUES = [
     ('wall_OD', 6.0, 'in', 'Tube outside diameter'),
     ('chamber_length', 3.5433, 'in', 'Chamber length'),
     ('centerbody_D', 4.7823, 'in', 'Center body diameter'),
-    ('throat_D', 4.8052, 'in', 'Center body diameter at the throat'),
+    ('taper_w', 0.0115, 'in', 'Radial width of the center body taper'),
     ('taper_angle', 20.0, 'deg', 'Center body taper angle'),
     ('Npairs', 105.0, '', 'Pairs of holes'),
     ('hole_ox_D', 0.067, 'in', 'N2O hole diameter'),
