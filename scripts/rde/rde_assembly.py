@@ -993,10 +993,9 @@ for name, field, end, unit, label in SPREAD:
 sheet.section("Tube to plate joint",
               "The tube sits on the face. A tongue on the tube drops into a groove in the "
               "plate, and a face O-ring sits outboard of it.")
-t_tube = sheet.input("t_tube", 9.5, "mm", "Outer tube wall",
-                     why="Team change 2026-12-23: the face now holds a tongue groove and an "
-                         "O-ring groove under the tube end, so the wall is 3/8 in. The "
-                         "thermal page counts 8.8 mm as thick.", trivial=False)
+t_tube = sheet.input("t_tube", 0.475, "inch", "Outer tube wall",
+                     why="Team decision 2026-12-23: 6 in OD tube stock, left as bought, with "
+                         "the bore opened to the engine bore.", trivial=False)
 notch_w = sheet.input("notch_w", 1.3, "mm", "Tongue width on the tube",
                       why="Our guess.", trivial=False)
 notch_h = sheet.input("notch_h", 1.0, "mm", "Tongue height on the tube",
@@ -1071,6 +1070,106 @@ D_mn1 = sheet.step(Equation("D_mn1 = D_fn1 + 2 * notch_c", "Tongue inside diamet
 D_mn2 = sheet.step(Equation("D_mn2 = D_fn2 - 2 * notch_c", "Tongue outside diameter", TEAM),
                    "D_mn2", "mm", "Tongue outside diameter", why="On the tube.",
                    D_fn2=D_fn2, notch_c=notch_c)
+
+# ================================================================ hold-down
+
+sheet.section("Tube hold-down: split collar",
+              "Two half collars sit in a groove in the tube. A clamp ring caps them and "
+              "the plate bolts, as threaded rod, pull it down. A nut on the face still "
+              "clamps the two plates to each other.")
+
+
+def hin(symbol, number, unit, label, why="Our estimate."):
+    return sheet.input(symbol, number, unit, label, why=why, trivial=False)
+
+
+col_g = hin("col_g", 1.6, "mm", "Collar groove depth in the tube")
+col_h = hin("col_h", 6, "mm", "Collar and groove height")
+col_z = hin("col_z", 7, "mm", "Height of the collar above the face", "The face nut passes under the ring.")
+col_p = hin("col_p", 3, "mm", "Collar outside the tube")
+cring_t = hin("cring_t", 0.5, "inch", "Clamp ring thickness", "Half inch plate.")
+cring_c = hin("cring_c", 0.2, "mm", "Clamp ring clearance, each side")
+nut_h = hin("nut_h", 5.6, "mm", "Nut height", "A 1/4-20 hex nut.")
+nut_w = hin("nut_w", 12.83, "mm", "Nut width across corners", "A 1/4-20 hex nut.")
+
+
+def hstep(symbol, expr, unit, label, **values):
+    return sheet.step(Equation(f"{symbol} = {expr}", label, TEAM), symbol, unit, label,
+                      why="From the parts above.", **values)
+
+
+def hcheck(symbol, names, test, shown, label, if_not, **values):
+    rule = Rule(symbol, names, lambda **v: 1.0 if test(v) else 0.0, "-", label, TEAM,
+                said=lambda u, met: shown(u, "" if met else "NOT "))
+    ok = sheet.step(rule, symbol, "-", label, why="A hard rule.", **values)
+    sheet.check(ok, label, 1, within=0, unit="-", if_not=if_not)
+
+
+D_tube2 = hstep("D_tube2", "D_o + 2 * t_tube", "mm", "Tube outside diameter", D_o=D_o, t_tube=t_tube)
+D_grv = hstep("D_grv", "D_tube2 - 2 * col_g", "mm", "Collar groove diameter", D_tube2=D_tube2, col_g=col_g)
+D_col = hstep("D_col", "D_tube2 + 2 * col_p", "mm", "Collar outside diameter", D_tube2=D_tube2, col_p=col_p)
+D_cri = hstep("D_cri", "D_tube2 + 2 * cring_c", "mm", "Clamp ring inside diameter", D_tube2=D_tube2, cring_c=cring_c)
+D_crc = hstep("D_crc", "D_col + 2 * cring_c", "mm", "Clamp ring counterbore diameter", D_col=D_col, cring_c=cring_c)
+L_rod = hstep("L_rod", "t_mp + t_op + col_z + cring_t + 3 * nut_h", "mm", "Rod length, shortest",
+              t_mp=t_mp, t_op=t_op, col_z=col_z, cring_t=cring_t, nut_h=nut_h)
+F_lift = hstep("F_lift", "P_proof * pi * (((gi_t + go_t) / 4)**2 - (D_o / 2)**2)", "kN",
+               "Force that lifts the tube, at proof pressure", P_proof=P_proof,
+               gi_t=T_SEAL["gi"], go_t=T_SEAL["go"], D_o=D_o)
+F_rods = hstep("F_rods", "n_bolts * F_bolt", "kN", "Load that all the rods may carry",
+               n_bolts=n_bolts, F_bolt=F_bolt)
+s_col = hstep("s_col", "F_lift / (pi / 4 * (D_tube2**2 - D_grv**2))", "MPa",
+              "Bearing stress of the collar in its groove", F_lift=F_lift, D_tube2=D_tube2, D_grv=D_grv)
+hcheck("ok_lift", ["F_lift", "F_rods"], lambda v: v["F_lift"] <= v["F_rods"],
+       lambda u, no: f"{u['F_lift'].plain} {'>' if no else '≤'} {u['F_rods'].plain}",
+       "The rods hold the tube", "Use more or larger rods.", F_lift=F_lift, F_rods=F_rods)
+hcheck("ok_ringwall", ["r_bc", "d_clear", "D_crc", "land"],
+       lambda v: v["r_bc"] - v["d_clear"] / 2 - v["D_crc"] / 2 >= v["land"],
+       lambda u, no: (f"{u['r_bc'].plain} - {u['d_clear'].plain} / 2 - {u['D_crc'].plain} / 2 "
+                      f"{'<' if no else '≥'} {u['land'].plain}"),
+       "Metal between the counterbore and the rod holes", "Make the collar narrower.",
+       r_bc=r_bc, d_clear=d_clear, D_crc=D_crc, land=land)
+hcheck("ok_nut", ["r_bc", "nut_w", "D_tube2"], lambda v: v["r_bc"] - v["nut_w"] / 2 >= v["D_tube2"] / 2,
+       lambda u, no: f"{u['r_bc'].plain} - {u['nut_w'].plain} / 2 {'<' if no else '≥'} {u['D_tube2'].plain} / 2",
+       "The face nuts clear the tube", "Move the bolt circle out, or use a smaller tube.",
+       r_bc=r_bc, nut_w=nut_w, D_tube2=D_tube2)
+hcheck("ok_under", ["nut_h", "col_z"], lambda v: v["nut_h"] < v["col_z"],
+       lambda u, no: f"{u['nut_h'].plain} {'≥' if no else '<'} {u['col_z'].plain}",
+       "The face nut fits under the clamp ring", "Raise the collar.", nut_h=nut_h, col_z=col_z)
+
+sheet.section("Center body from tube stock",
+              "A small lip inside the bottom of the tube. A disc drops onto it, and four "
+              "bolts from the back, inboard of the inner seal, pull the disc down.")
+D_cbi = hin("D_cbi", 4.0, "inch", "Inside diameter of the center body stock", "5 in tube with 1/2 in wall.")
+D_cbb = hin("D_cbb", 4.16, "inch", "Bore above the lip")
+h_lip = hin("h_lip", 5, "mm", "Height of the lip")
+disc_t = hin("disc_t", 0.5, "inch", "Disc thickness", "Half inch plate.")
+D_cbc = hin("D_cbc", 2.5, "inch", "Center bolt circle")
+n_cb = hin("n_cb", 4, "-", "Center bolts")
+d_vent = hin("d_vent", 8, "mm", "Vent hole in the disc", "So no pressure builds under the disc.")
+d_cb = hin("d_cb", 11.2, "mm", "Center bolt counterbore", "For a 1/4 in socket head.")
+h_cb = hin("h_cb", 6.5, "mm", "Center bolt counterbore depth", "For a 1/4 in socket head.")
+L_cbolt = hin("L_cbolt", 1.75, "inch", "Center bolt length")
+d_tap = hin("d_tap", 0.201, "inch", "Tap drill in the disc", "1/4-20.")
+D_disc = hstep("D_disc", "D_cbb - 2 * cring_c", "mm", "Disc diameter", D_cbb=D_cbb, cring_c=cring_c)
+w_cb = hstep("w_cb", "(D_i - D_cbb) / 2", "mm", "Center body wall above the lip", D_i=D_i, D_cbb=D_cbb)
+z_disc = hstep("z_disc", "h_lip - t_pilot", "mm", "Disc underside, above the face", h_lip=h_lip, t_pilot=t_pilot)
+l_eng = hstep("l_eng", "L_cbolt - (t_mp + t_op - h_cb + z_disc)", "mm", "Center bolt thread in the disc",
+              L_cbolt=L_cbolt, t_mp=t_mp, t_op=t_op, h_cb=h_cb, z_disc=z_disc)
+F_cb = hstep("F_cb", "P_proof * pi / 4 * (D_i**2 - D_cbi**2)", "kN",
+             "Force under the center body wall, at proof pressure", P_proof=P_proof, D_i=D_i, D_cbi=D_cbi)
+F_cbs = hstep("F_cbs", "n_cb * F_bolt", "kN", "Load that the center bolts may carry", n_cb=n_cb, F_bolt=F_bolt)
+hcheck("ok_cbload", ["F_cb", "F_cbs"], lambda v: v["F_cb"] <= v["F_cbs"],
+       lambda u, no: f"{u['F_cb'].plain} {'>' if no else '≤'} {u['F_cbs'].plain}",
+       "The center bolts hold the center body", "Use more or larger bolts.", F_cb=F_cb, F_cbs=F_cbs)
+hcheck("ok_eng", ["l_eng", "d_bolt"], lambda v: v["l_eng"] >= 1.5 * v["d_bolt"],
+       lambda u, no: f"{u['l_eng'].plain} {'<' if no else '≥'} 1.5 × {u['d_bolt'].plain}",
+       "Enough thread in the disc", "Use a longer bolt.", l_eng=l_eng, d_bolt=d_bolt)
+hcheck("ok_inboard", ["D_cbc", "d_cb", "land", "gi_in"],
+       lambda v: (v["D_cbc"] + v["d_cb"]) / 2 + v["land"] <= v["gi_in"] / 2,
+       lambda u, no: (f"({u['D_cbc'].plain} + {u['d_cb'].plain}) / 2 + {u['land'].plain} "
+                      f"{'>' if no else '≤'} {u['gi_in'].plain} / 2"),
+       "The center bolts are inboard of the inner seal", "Use a smaller bolt circle.",
+       D_cbc=D_cbc, d_cb=d_cb, land=land, gi_in=SEALS["in"]["gi"])
 
 # ================================================================ CAD list
 
@@ -1171,6 +1270,28 @@ FUSION = [
     ("ring_t", ring_t, "mm", "Baffle ring thickness and seat depth"),
     ("ring_hole_n", ring_n, "", "Holes in the baffle ring"),
     ("ring_hole_d", ring_d, "mm", "Baffle ring hole diameter"),
+    ("collar_groove_D", D_grv, "mm", "Collar groove diameter in the tube"),
+    ("collar_OD", D_col, "mm", "Split collar outside diameter"),
+    ("collar_h", col_h, "mm", "Collar and groove height"),
+    ("collar_z", col_z, "mm", "Collar underside above the face"),
+    ("clamp_ring_ID", D_cri, "mm", "Clamp ring inside diameter"),
+    ("clamp_ring_t", cring_t, "mm", "Clamp ring thickness"),
+    ("clamp_cbore_D", D_crc, "mm", "Counterbore under the clamp ring, depth is collar_h"),
+    ("rod_L", L_rod, "mm", "Threaded rod length, shortest"),
+    ("cb_stock_ID", D_cbi, "mm", "Center body stock inside diameter, the lip"),
+    ("cb_bore_D", D_cbb, "mm", "Center body bore above the lip"),
+    ("cb_lip_h", h_lip, "mm", "Lip height from the bottom end"),
+    ("disc_D", D_disc, "mm", "Center body disc diameter"),
+    ("disc_t", disc_t, "mm", "Center body disc thickness"),
+    ("disc_vent_D", d_vent, "mm", "Vent hole in the disc"),
+    ("disc_tap_D", d_tap, "mm", "1/4-20 tap drill in the disc"),
+    ("center_bolt_circle_D", D_cbc, "mm", "Center bolt circle"),
+    ("center_bolt_n", n_cb, "", "Center bolts"),
+    ("center_cbore_D", d_cb, "mm", "Center bolt counterbore in the manifold back"),
+    ("center_cbore_depth", h_cb, "mm", "Center bolt counterbore depth"),
+    ("center_bolt_L", L_cbolt, "mm", "Center bolt length"),
+    ("nut_h", nut_h, "mm", "Nut height"),
+    ("nut_w", nut_w, "mm", "Nut width across corners"),
     ("plen_depth", depth_plen, "mm", "N2O plenum depth in the MANIFOLD plate"),
     ("plen_ip_depth", depth_ip, "mm", "IPA groove depth in the MANIFOLD plate, 0 is none"),
     ("holeplate_pocket", t_pocket, "mm", "Plenum pocket in the back of the HOLE plate"),

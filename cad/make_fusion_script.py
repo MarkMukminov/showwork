@@ -36,6 +36,11 @@ NAMES = {
     "ring_hole_n": "ring_hole_N", "ring_hole_d": "ring_hole_D", "groove_depth": "seal_groove_depth",
     "bolt_n": "bolt_N", "port_ox_tap_d": "ox_port_tap_D", "port_ip_tap_d": "fuel_port_tap_D", "port_ox_n": "ox_port_N",
     "port_ox_angle": "ox_port_angle", "port_ip_angle": "fuel_port_angle",
+    **{k: k for k in (
+        "collar_groove_D", "collar_OD", "collar_h", "collar_z", "clamp_ring_ID", "clamp_ring_t",
+        "clamp_cbore_D", "rod_L", "cb_stock_ID", "cb_bore_D", "cb_lip_h", "disc_D", "disc_t",
+        "disc_vent_D", "disc_tap_D", "center_bolt_circle_D", "center_bolt_n", "center_cbore_D",
+        "center_cbore_depth", "center_bolt_L", "nut_h", "nut_w")},
     "port_thread_depth": "port_thread_depth", "port_ox_pass_d": "ox_port_pass_D",
     "port_ip_pass_d": "fuel_port_pass_D", "port_ip_n": "fuel_port_N", "bolt_angle": "bolt_angle",
 }

@@ -15,7 +15,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from build123d import (Compound, Cylinder, Location, Solid, Axis, Plane, Polyline, make_face,
+from build123d import (Box, Compound, Cylinder, Location, Solid, Axis, Plane, Polyline, make_face,
                        revolve, export_step)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -121,6 +121,9 @@ for p_ in range(n_ports):
 
 # ---- tube and center body
 tube = ring(bore, bore + TUBE_WALL, 0, L) + ring(mn1, mn2, -dim["tongue_h"], 0)
+col_z, col_h = dim["collar_z"], dim["collar_h"]
+r_od = bore + TUBE_WALL
+tube -= ring(dim["collar_groove_D"] / 2, r_od + 1, col_z, col_z + col_h)
 # nothing of the tube or its grooves may cut an IPA hole
 for name, cut in (("tube", tube), ("tongue groove", ring(fn1, fn2, -dim["tongue_groove_depth"], 0)),
                   ("O-ring groove", ring(tg1, tg2, -dim["seal_tube_depth"], 0))):
@@ -129,14 +132,56 @@ for name, cut in (("tube", tube), ("tongue groove", ring(fn1, fn2, -dim["tongue_
 profile = [(0, 0, -pilot), (cb, 0, -pilot), (cb, 0, L - taper_len), (throat, 0, L), (0, 0, L),
            (0, 0, -pilot)]
 center_body = revolve(make_face(Polyline(*profile)), axis=Axis.Z)
+lip_r, up_r, z_lip = dim["cb_stock_ID"] / 2, dim["cb_bore_D"] / 2, -pilot + dim["cb_lip_h"]
+center_body -= ring(0, lip_r, -pilot - 1, L + 1)
+center_body -= ring(0, up_r, z_lip, L + 1)
+
+# ---- center body disc and its bolts, from the back
+disc = ring(dim["disc_vent_D"] / 2, dim["disc_D"] / 2, z_lip, z_lip + dim["disc_t"])
+head_z = z0 + dim["center_cbore_depth"]
+center_bolts = []
+for k in range(int(dim["center_bolt_n"])):
+    r_c, clock = dim["center_bolt_circle_D"] / 2, dim["bolt_angle"] + k * 360 / dim["center_bolt_n"]
+    disc -= drill(r_c, clock, 6.35, z_lip - 1, z_lip + dim["disc_t"] + 1)
+    manifold -= drill(r_c, clock, dim["bolt_clear_d"], z0, z1)
+    manifold -= drill(r_c, clock, dim["center_cbore_D"], z0, head_z)
+    hole_plate -= drill(r_c, clock, dim["bolt_clear_d"], -t_hp, 0)
+    center_bolts.append(drill(r_c, clock, 6.35, head_z, head_z + dim["center_bolt_L"])
+                        + drill(r_c, clock, 9.5, head_z - 6.35, head_z))
+
+# ---- split collar, clamp ring, rods and nuts
+collar = ring(dim["collar_groove_D"] / 2, dim["collar_OD"] / 2, col_z, col_z + col_h)
+cut = Box(4 * plate, 0.6, col_h + 2).moved(Location((0, 0, col_z + col_h / 2)))
+halves = sorted((collar - cut).solids(), key=lambda q: q.center().Y)
+ring_top = col_z + dim["clamp_ring_t"]
+clamp = ring(dim["clamp_ring_ID"] / 2, plate, col_z, ring_top) - ring(0, dim["clamp_cbore_D"] / 2, col_z, col_z + col_h)
+rods = []
+nh, nw = dim["nut_h"], dim["nut_w"]
+for k in range(int(dim["bolt_n"])):
+    r_b, clock = dim["bolt_circle_D"] / 2, dim["bolt_angle"] + k * 360 / dim["bolt_n"]
+    clamp -= drill(r_b, clock, dim["bolt_clear_d"], col_z - 1, ring_top + 1)
+    rod = drill(r_b, clock, 6.35, z0 - nh - 2, ring_top + nh + 2)
+    for za in (z0 - nh, 0, ring_top):
+        rod += drill(r_b, clock, nw, za, za + nh)
+    rods.append(rod)
 
 parts = []
 for name, shape in (("hole_plate", hole_plate), ("manifold_plate", manifold), ("outer_tube", tube),
-                    ("center_body", center_body), ("baffle_ring", baffle)):
+                    ("center_body", center_body), ("baffle_ring", baffle), ("center_disc", disc),
+                    ("collar_half_1", halves[0]), ("collar_half_2", halves[1]), ("clamp_ring", clamp),
+                    *[(f"center_bolt_{i + 1}", q) for i, q in enumerate(center_bolts)],
+                    *[(f"rod_{i + 1}", q) for i, q in enumerate(rods)]):
     solid = shape if not isinstance(shape, list) else Compound(children=shape)
     solid.label = name
     print(f"{name:15s} solids={len(solid.solids())} volume={solid.volume / 1000:8.1f} cm3 valid={solid.is_valid}")
     parts.append(solid)
+# no two parts may share volume
+for i, a_ in enumerate(parts):
+    for b_ in parts[i + 1:]:
+        hit = a_ & b_
+        volume = 0 if hit is None else sum(q.volume for q in hit.solids())
+        if volume > 0.5:
+            print(f"CLASH {a_.label} / {b_.label}: {volume:.1f} mm3")
 export_step(Compound(label="rde_injector_chamber", children=parts), str(ROOT / "cad" / "rde_mockup.step"))
 
 # ---- half section drawing (r to the right, z up)
@@ -156,8 +201,11 @@ for a in (ax, zoom):
     box(a, tg1, tg2, -dim["seal_tube_depth"], 0, "#444444")
     box(a, bore, bore + TUBE_WALL, 0, L, COL["tube"])
     box(a, mn1, mn2, -dim["tongue_h"], 0, COL["tube"])
-    a.add_patch(plt.Polygon([(0, -pilot), (cb, -pilot), (cb, L - taper_len), (throat, L), (0, L)],
-                            fc=COL["cb"], ec="black", lw=0.6))
+    a.add_patch(plt.Polygon([(lip_r, -pilot), (cb, -pilot), (cb, L - taper_len), (throat, L),
+                             (up_r, L), (up_r, z_lip), (lip_r, z_lip)], fc=COL["cb"], ec="black", lw=0.6))
+    box(a, dim["disc_vent_D"] / 2, dim["disc_D"] / 2, z_lip, z_lip + dim["disc_t"], "#c8a870")
+    box(a, dim["collar_groove_D"] / 2, dim["collar_OD"] / 2, col_z, col_z + col_h, "#d9534f")
+    box(a, dim["collar_OD"] / 2 + 0.2, plate, col_z, ring_top, "#b39ddb")
     for lo, hi in ((ox_in, ox_out), (ip_in, ip_out)):
         box(a, lo, hi, -t_hp, -t_hp + relief, "white")
         d_ = depth if lo == ox_in else dim["plen_ip_depth"]
