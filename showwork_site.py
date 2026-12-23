@@ -53,13 +53,13 @@ def _script_for_quests(script_id):
 quest_list.sheet_of = _script_for_quests
 
 
-def load_all(practice=False, deleted=False):
+def load_all(practice=False, deleted=False, trial=None):
     """(id, sheet, error) for each script. A broken script stops only itself.
 
     practice: True gives the tutorial scripts, False gives the real ones.
     deleted: True also gives the pages that a person deleted.
     """
-    run = new_run()
+    run = new_run(trial)
     found = []
     for script_id in run.scripts():
         if script_id.startswith(PRACTICE) != practice:
@@ -369,7 +369,7 @@ MAX_UPLOAD_MB = 10  # the biggest file that a person can add to the Sources tab
 UPLOAD_TYPES = ("pdf", "csv", "txt", "png", "jpg", "jpeg")
 
 
-def diagram(show_all=False, practice=False, hide_passed=False):
+def diagram(show_all=False, practice=False, hide_passed=False, trial="{}"):
     """What feeds what, value by value: one band for each script.
 
     The short view shows the starting values, the answers and the checks. An
@@ -377,7 +377,7 @@ def diagram(show_all=False, practice=False, hide_passed=False):
     hide_passed takes away the checks that are met. A warned or failed check
     always shows.
     """
-    found = load_all(practice)
+    found = load_all(practice, trial=json.loads(trial))
     run = new_run()
     sheets = {sid: s for sid, s, _ in found if s and not run.status_of(sid)}
     wanted = [v for s in sheets.values() for v in s.inputs if v.link]
@@ -589,9 +589,9 @@ def diagram(show_all=False, practice=False, hide_passed=False):
             own = v.link or v
             if not own.tag or real(v):
                 return described
-            name = "Fudge factor" if own.tag == "fudge" else "Unimportant"
+            name = "Fudge factor"
             said = f". {own.tagged.get('text')}" if own.tagged.get("text") else ""
-            return (label, words, "fudge" if own.tag == "fudge" else "minor",
+            return (label, words, "fudge",
                     f"{tip}\n{name}, marked by {own.tagged.get('name', '')}{said}")
 
         def with_quest(v, described):
@@ -678,7 +678,10 @@ def diagram(show_all=False, practice=False, hide_passed=False):
                 members.append({
                     "script": own.sheet.id, "item": own.symbol, "label": own.label,
                     "value": number(own), "key": own.key, "unit": own.unit_text,
-                    "input": not (own.equation or own.code), "tag": own.tag})
+                    "input": not (own.equation or own.code), "tag": own.tag,
+                    "number": own.given, "official": own.official if own.trial else own.given})
+                if own.trial:
+                    kind += " trial"
             more += f' data-edit="{page.esc(json.dumps(members))}"'
             boxes.append(
                 f'<div class="dbox {kind}" data-id="{ident(v)}"{more} tabindex="0" '
@@ -709,7 +712,6 @@ def diagram(show_all=False, practice=False, hide_passed=False):
         ("rule fail", "Failed check", ".dbox.rule.fail"),
         ("has-quest", "Bold border: a quest to find it", ".dbox.has-quest"),
         ("fudge", "Fudge factor", ".dbox.fudge"),
-        ("minor", "Unimportant", ".dbox.minor"),
         ("ticked", "✓ Team choice that is sourced or signed off", ".dbox:has(.dtick)")))
     head = ('<header><h1>Diagram</h1><p class="sub">What feeds what. Read each band '
             'from left to right. Click a box to light everything before and after it. '
@@ -1586,7 +1588,7 @@ def new_record(kind, script_id, fields, trial="{}"):
 
     kind: signoff, comment, flag, accept, close, version, quest, claim,
     found, person, report, fix, upload, link, status, mark, reason, require, tune, words,
-    or tag (drop a quest, or mark a value as unimportant or a fudge factor).
+    or tag (drop a quest, or mark a value as a fudge factor).
     script_id ""
     is for a person, a report, or a quest with no script.
     Returns JSON: {"path": ..., "content": ..., "record": ...}.
@@ -1848,7 +1850,7 @@ def new_record(kind, script_id, fields, trial="{}"):
     elif kind == "tag":
         need("name", "Type your name.")
         tag = str(fields.get("tag") or "")
-        if tag not in ("", "dropped", "unimportant", "fudge"):
+        if tag not in ("", "dropped", "fudge"):
             raise ValueError("Pick a mark from the list.")
         quest = str(fields.get("quest") or "")
         if quest:  # drop a quest, or bring it back

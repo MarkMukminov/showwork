@@ -823,7 +823,7 @@ def input_row(v, sheet, script, web):
     manage = value_actions(v) if web and not sheet.id.startswith("tutorial/") else ""
     if v.tagged:
         said = f' {esc(v.tagged.get("text", ""))}' if v.tagged.get("text") else ""
-        notes += (f'<p class="note">Marked as {"a fudge factor" if v.tag == "fudge" else "unimportant"} '
+        notes += (f'<p class="note">Marked as a fudge factor '
                   f'by {esc(v.tagged.get("name", ""))} on {esc(v.tagged.get("date", ""))}.{said}</p>')
     changed = ('<em class="tag test">test</em>' if v.trial else
                '<em class="tag">changed</em>' if v.replaced else "")

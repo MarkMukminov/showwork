@@ -27,7 +27,6 @@ dim = {name: value.si * {"mm": 1e3, "deg": 180 / math.pi, "": 1.0}[unit]
        for name, value, unit, _ in page.fusion}
 
 # ASSUMED: not on any page.
-TUBE_WALL = 6.35      # quarter inch, the first idea for the tube
 TAPER = 20.0          # deg, center body taper to the throat (team, preliminary)
 BOLT_CLOCK = 22.5     # deg, first bolt
 IP_PORT_CLOCK = 45.0  # deg, IPA port
@@ -35,6 +34,7 @@ IP_PORT_CLOCK = 45.0  # deg, IPA port
 n = int(dim["hole_count"])
 L = dim["chamber_L"]
 bore, cb, throat = dim["bore_D"] / 2, dim["cb_D"] / 2, dim["throat_D"] / 2
+TUBE_WALL = dim["tube_OD"] / 2 - bore
 pilot, web, t_hp, t_man = dim["pilot_t"], dim["web_t"], dim["holeplate_t"], dim["manifold_t"]
 plate = dim["plate_OD"] / 2
 r_ox, r_ip = dim["ox_circle_D"] / 2, dim["ip_circle_D"] / 2
@@ -56,10 +56,13 @@ def ring(r_in, r_out, z0, z1):
 # ---- hole plate: z from -t_hp to 0
 hole_plate = ring(0, plate, -t_hp, 0)
 hole_plate -= ring(0, cb, -pilot, 0)                      # seat of the center body
-hole_plate -= ring(bore, bore + TUBE_WALL, -pilot, 0)     # seat of the tube
+fn1, fn2 = dim["tongue_groove_ID"] / 2, dim["tongue_groove_OD"] / 2
+mn1, mn2 = dim["tongue_ID"] / 2, dim["tongue_OD"] / 2
+tg1, tg2 = dim["seal_tube_ID"] / 2, dim["seal_tube_OD"] / 2
+hole_plate -= ring(fn1, fn2, -dim["tongue_groove_depth"], 0)    # tongue groove
+hole_plate -= ring(tg1, tg2, -dim["seal_tube_depth"], 0)        # tube O-ring groove
 hole_plate -= ring(ox_in, ox_out, -t_hp, -t_hp + relief)  # N2O plenum pocket
-# the IPA hole edge lands exactly on this wall, so the model moves the wall by 5 um to stay a valid solid
-hole_plate -= ring(ip_in - 0.005, ip_out, -t_hp, -t_hp + relief)  # IPA plenum pocket
+hole_plate -= ring(ip_in, ip_out, -t_hp, -t_hp + relief)  # IPA plenum pocket
 tools = []
 for k in range(n):
     a = 2 * math.pi * k / n
@@ -98,7 +101,12 @@ for k in range(int(dim["bolt_n"])):
     hole_plate -= drill(dim["bolt_circle_D"] / 2, clock, dim["bolt_clear_d"], -t_hp, 0)
 
 # ---- tube and center body
-tube = ring(bore, bore + TUBE_WALL, -pilot, L)
+tube = ring(bore, bore + TUBE_WALL, 0, L) + ring(mn1, mn2, -dim["tongue_h"], 0)
+# nothing of the tube or its grooves may cut an IPA hole
+for name, cut in (("tube", tube), ("tongue groove", ring(fn1, fn2, -dim["tongue_groove_depth"], 0)),
+                  ("O-ring groove", ring(tg1, tg2, -dim["seal_tube_depth"], 0))):
+    worst = tools[1] & cut   # tools[1] is one IPA hole; the rings are the same all round
+    print(f"IPA hole against the {name}: {0 if worst is None else worst.volume:.6f} mm3 overlap")
 profile = [(0, 0, -pilot), (cb, 0, -pilot), (cb, 0, L - taper_len), (throat, 0, L), (0, 0, L),
            (0, 0, -pilot)]
 center_body = revolve(make_face(Polyline(*profile)), axis=Axis.Z)
@@ -125,7 +133,10 @@ for a in (ax, zoom):
     box(a, 0, plate, -t_hp, 0, COL["hole"])
     box(a, 0, plate, z0, z1, COL["man"])
     box(a, 0, cb, -pilot, 0, "white", "none")
-    box(a, bore, bore + TUBE_WALL, -pilot, L, COL["tube"])
+    box(a, fn1, fn2, -dim["tongue_groove_depth"], 0, "white")
+    box(a, tg1, tg2, -dim["seal_tube_depth"], 0, "#444444")
+    box(a, bore, bore + TUBE_WALL, 0, L, COL["tube"])
+    box(a, mn1, mn2, -dim["tongue_h"], 0, COL["tube"])
     a.add_patch(plt.Polygon([(0, -pilot), (cb, -pilot), (cb, L - taper_len), (throat, L), (0, L)],
                             fc=COL["cb"], ec="black", lw=0.6))
     for lo, hi in ((ox_in, ox_out), (ip_in, ip_out)):
@@ -155,7 +166,7 @@ zoom.annotate(f"IPA {d_ip:.3f} dia at {dim['ip_tilt']:.0f} deg\nexit on {2 * r_i
 zoom.annotate(f"web {web:.2f}", (r_ox - 0.85, -web), (52.5, -5), **note)
 zoom.annotate(f"N2O plenum {2 * ox_in:.2f} / {2 * ox_out:.2f}", (58, -14), (52.5, -21), **note)
 zoom.annotate(f"IPA plenum {2 * ip_in:.2f} / {2 * ip_out:.2f}", (73, -14), (66, -21), **note)
-ax.annotate(f"tube ID {2 * bore:.2f}, wall {TUBE_WALL}\n(wall assumed)", (bore + 3, 60), (12, 70), **note)
+ax.annotate(f"tube ID {2 * bore:.2f}, wall {TUBE_WALL}\n", (bore + 3, 60), (12, 70), **note)
 ax.annotate(f"center body {2 * cb}\ntaper {TAPER:.0f} deg to {2 * throat:.2f}", (throat, L - 0.5), (8, 82), **note)
 ax.annotate(f"chamber {L:.0f}", (cb + 1.7, 45), (20, 45), **note)
 ax.annotate(f"plate OD {2 * plate:.2f}", (plate, z0 + 6), (100 - 72, -46 + 14), **note)

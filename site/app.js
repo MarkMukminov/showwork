@@ -190,6 +190,7 @@ addEventListener('click', e => {
   const box = e.target.closest('.dbox[data-id]');
   if (e.target.closest('[data-dedit]')) return setEditing(!editing);
   if (editing && box) return editBox(box);
+  if (e.target.closest('.dtrial')) return;
   lightChain(box);
 });
 addEventListener('keydown', e => {
@@ -234,13 +235,14 @@ addEventListener('keydown', e => {
 });
 
 function showDiagram() {
-  view.innerHTML = site.diagram(everyStep, false, hidePassed);
+  view.innerHTML = site.diagram(everyStep, false, hidePassed, JSON.stringify(trial));
   const box = view.querySelector('.dview'), world = view.querySelector('.dworld');
   if (!box) return;
   const input = view.querySelector('[data-dsearch]');
   input.value = dquery;
   for (const b of world.querySelectorAll('.dbox[data-id]'))
     b.dataset.text = (b.textContent + ' ' + (b.dataset.tip || '')).toLowerCase();
+  trialBar();
   sizeDiagram();
   arrangeDiagram();
   if (!dview) fitDiagram();
@@ -276,15 +278,116 @@ function menu(title, inside, choices) {
 
 function editBox(box) {
   const members = JSON.parse(box.dataset.edit);
-  if (members.length === 1) return editValue(members[0]);
+  if (members.length === 1) return members[0].input ? inlineEdit(box, members[0]) : editValue(members[0]);
   menu('Which value?', '', members.map(m => [`${m.label} = ${m.value}`, () => editValue(m)]));
 }
+
+// Put a test value in place and draw the diagram again. A value that breaks the math is undone.
+function tryNumber(m, text) {
+  const number = text.trim() === '' ? NaN : Number(text);
+  if (!Number.isFinite(number)) return tell('Not a number', `“${text}” is not a number.`);
+  const before = JSON.stringify(trial);
+  trial[m.script] = {...trial[m.script]};
+  if (number === m.official) delete trial[m.script][m.item];
+  else trial[m.script][m.item] = number;
+  if (!Object.keys(trial[m.script]).length) delete trial[m.script];
+  try {
+    saveTrial();
+    showDiagram();
+  } catch (err) {
+    trial = JSON.parse(before);
+    saveTrial();
+    showDiagram();
+    tell('That value breaks the math', why(err));
+  }
+}
+
+// In edit mode a click turns the value of a box into a field. Enter keeps it as a test.
+function inlineEdit(box, m) {
+  if (box.querySelector('.dinput')) return;
+  const shown = box.querySelector('b');
+  const row = document.createElement('span');
+  row.className = 'dedit-row';
+  row.innerHTML = `<input class="dinput" inputmode="decimal" aria-label="${esc(m.label)}" value="${m.number}">` +
+    `<span>${esc(m.unit === '-' ? '' : m.unit)}</span>` +
+    '<button type="button" class="small" data-dmore title="Sign off, mark, or open its page">…</button>';
+  shown.hidden = true;
+  box.append(row);
+  const input = row.querySelector('input');
+  const close = () => { row.remove(); shown.hidden = false; };
+  input.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Enter') { e.preventDefault(); const text = input.value; close(); if (Number(text) !== m.number) tryNumber(m, text); }
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+  });
+  row.addEventListener('click', e => {
+    e.stopPropagation();
+    if (e.target.closest('[data-dmore]')) { close(); editValue(m); }
+  });
+  input.addEventListener('blur', () => setTimeout(() => {
+    if (!row.isConnected || row.contains(document.activeElement)) return;
+    const text = input.value;
+    close();
+    if (Number(text) !== m.number) tryNumber(m, text);
+  }, 150));
+  input.focus();
+  input.select();
+}
+
+// The test values, at the top of the diagram: save them for the team, or drop them.
+function testedValues() {
+  const found = new Map();  // "script:item" -> the box member, once
+  for (const box of view.querySelectorAll('.dbox[data-edit]'))
+    for (const m of JSON.parse(box.dataset.edit))
+      if (trial[m.script]?.[m.item] !== undefined) found.set(`${m.script}:${m.item}`, m);
+  return [...found.values()];
+}
+
+function trialBar() {
+  const all = view.querySelector('.diagram');
+  const list = all ? testedValues() : [];
+  if (!list.length) return;
+  const bar = document.createElement('div');
+  bar.className = 'dtrial';
+  bar.innerHTML = `<b>Testing ${list.length} changed value${list.length === 1 ? '' : 's'}</b> ` +
+    '<span>Only this browser sees them.</span> ' +
+    list.map(m => `<code>${esc(m.label)}: ${m.official} → ${trial[m.script][m.item]} ${esc(m.unit === '-' ? '' : m.unit)}</code>`).join(' ') +
+    ' <button type="button" class="small primary" data-dsave>Save as official…</button>' +
+    ' <button type="button" class="small" data-ddrop>Discard</button>';
+  all.querySelector('header').prepend(bar);
+}
+
+function saveTested() {
+  const list = testedValues();
+  const scripts = [...new Set(list.map(m => m.script))];
+  ask('Save as official values',
+    '<p>These replace the official values for the whole team:</p><ul>' +
+    list.map(m => `<li>${esc(m.label)}: ${m.official} → <b>${trial[m.script][m.item]}</b> ${esc(m.unit === '-' ? '' : m.unit)}</li>`).join('') +
+    '</ul><p class="cite">Each changed page starts a new version. Its sign-offs go to the archive, ' +
+    'so you sign them again.</p>' + nameBox() +
+    '<label>Why do you change it? (optional)<input name="reason"></label>',
+    'Yes, save them', f => {
+      remember(f.name);
+      const tested = JSON.stringify(trial);
+      const made = scripts.map(s => site.new_record('version', s, JSON.stringify(f), tested));
+      made.forEach(send);
+    }, false);
+}
+
+addEventListener('click', e => {
+  if (e.target.closest('[data-dsave]')) saveTested();
+  else if (e.target.closest('[data-ddrop]')) {
+    for (const m of testedValues()) delete trial[m.script];
+    saveTrial();
+    showDiagram();
+  }
+});
 
 function editValue(m) {
   menu('Edit a value', `<p><b>${esc(m.label)} = ${esc(m.value)}</b></p>`, [
     ['Sign off…', () => signDialog({item: m.item, label: m.label, value: m.value}, m.script)],
     ...(m.input ? [['Change the value…', () => changeValue(m)]] : []),
-    ['Unimportant or fudge factor…', () => tagDialog(m.script, m.item, m.tag)],
+    ['Fudge factor…', () => tagDialog(m.script, m.item, m.tag)],
     ['Open on its page', () => { location.hash = `#/s/${m.script}?go=${m.key}`; }],
   ]);
 }
@@ -988,7 +1091,7 @@ function closeDialog(target, what, script) {
 
 // ---------------------------------------------------------------- drop and mark
 
-const TAGS = {unimportant: 'The value is unimportant', fudge: 'The value is a fudge factor'};
+const TAGS = {fudge: 'The value is a fudge factor'};
 const options = list => Object.entries(list)
   .map(([value, words]) => `<option value="${value}">${words}</option>`).join('');
 const whyBox = '<label>Why (optional)<input name="text"></label>';
@@ -1020,7 +1123,7 @@ function bringBack(d) {
 // Mark a value of a script, or clear its mark.
 function tagDialog(script, item, now) {
   const list = {...TAGS, ...(now ? {'': 'No mark: it matters again'} : {})};
-  ask('Unimportant or fudge factor', `<label>Mark<select name="tag">${options(list)}</select></label>` +
+  ask('Fudge factor', `<label>Mark<select name="tag">${options(list)}</select></label>` +
     whyBox + nameBox(), 'Save', f => {
       remember(f.name);
       saveTag(script, {item, tag: f.tag, text: f.text, name: f.name});

@@ -484,7 +484,7 @@ class Value:
         self.broken_link = None  # inputs only: a link that does not work
         self.trivial = None     # inputs only: the script says standard or not
         self.marked = None      # inputs only: the team says standard or not
-        self.tag = ""           # "unimportant" or "fudge": the team does not look for it
+        self.tag = ""           # "fudge": the team does not look for it
         self.tagged = None       # the record that set the tag
         self.ranged = False     # inputs only: the script gave bounds
 
@@ -1182,7 +1182,7 @@ class Sheet(Figures):
         for r in sorted((r for r in live if r["type"] == "tag" and not r.get("quest")), key=order):
             v = values.get(r.get("item"))
             if v:
-                v.tag = r.get("tag") if r.get("tag") in ("unimportant", "fudge") else ""
+                v.tag = r.get("tag") if r.get("tag") == "fudge" else ""
                 v.tagged = r if v.tag else None
         # The newest reason wins. An empty one gives the script's text again.
         newest = {r.get("item"): r for r in sorted(

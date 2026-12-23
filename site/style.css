@@ -807,8 +807,6 @@ body.ondiagram header h1,body.ondiagram header p{margin:0}
 .dbox.rule.fail{border-color:#df7a70;background:#fce8e6}
 .dbox.calc{border-color:#c5d6ef;background:#f4f8fe}
 .dbox.fudge{border-color:#8e44ad;background:#f0e3fa}
-.dbox.minor{border-style:dotted;border-color:#aaa;background:#fff}
-.dbox.minor small,.dbox.minor b{color:#999}
 /* orange: nobody checked this value yet. Only when the checkbox asks for it. */
 .diagram.show-unverified .dbox.unverified.unverified,.dtools i.dbox.unverified{background:#ffd3a1;border-color:#e8731a}
 .dtools i.dbox{position:static;display:inline-block;width:22px;height:13px;padding:0;margin-right:5px;
@@ -944,7 +942,6 @@ a.card .snum{top:12px;right:12px;height:22px;line-height:20px;min-width:22px;bor
 .diagram.filtering .dbox[data-id]:not(.keep),.diagram.filtering path[data-a]{opacity:.13}
 
 em.tag.fudge{background:#f0e3fa;color:#5e2a75}
-em.tag.unimportant{background:#f0f0f0;color:#777}
 .droplist{margin-top:22px}
 .droplist summary{cursor:pointer;font-weight:600}
 .dropped{margin:8px 0}
@@ -964,3 +961,12 @@ dialog .menu button{text-align:left;padding:6px 10px}
 .hide-warnings .ctable td.warn{background:none}
 [data-warnings] .off,.hide-warnings [data-warnings] .on{display:none}
 .hide-warnings [data-warnings] .off{display:inline}
+
+/* diagram editing: a field in the box, and a bar for the test values */
+.dbox .dedit-row{display:flex;align-items:center;gap:3px}
+.dbox .dinput{font:inherit;font-size:12.5px;font-weight:600;width:64px;min-width:0;flex:1;padding:0 3px;border:1px solid #2b63b8;border-radius:4px}
+.dbox .dedit-row button{margin:0;padding:0 5px;font-size:11px;line-height:1.4}
+.dbox.trial{box-shadow:0 0 0 3px #e8890c}
+.dtrial{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;width:100%;margin:0 0 10px;padding:8px 12px;
+  border:1px solid #e8890c;border-radius:8px;background:#fff6ea;font-size:13px}
+.dtrial button{margin:0}

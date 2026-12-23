@@ -313,7 +313,7 @@ def card(q, sheet, web, sheets=None):
             f'{why}{who}{notes}<div class="acts">{buttons}</div></div>')
 
 
-MARKS = {"unimportant": "Unimportant", "fudge": "Fudge factor"}
+MARKS = {"fudge": "Fudge factor"}
 
 
 def dropped_row(q, sheet, web):

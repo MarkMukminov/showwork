@@ -532,10 +532,10 @@ chamfer_ox = sheet.input(
     why="Our guess. A 90 degree spot drill gives a chamfer as wide as its depth. "
         "Set it from the real depth of the cut.", trivial=False)
 cone = sheet.input(
-    "cone", 0.0, "mm", "Landing past the IPA entry",
-    why="Team decision 2026-12-18: the IPA hole may sit right on the wall of its "
-        "plenum, so the landing is zero. This gives the rib more room. Ask the "
-        "EDM shop if the hole can start at a plenum wall.", trivial=False)
+    "cone", 10, "thou", "Landing past the IPA entry",
+    why="Team decision 2026-12-23: 10 thou of clearance between the IPA hole and the "
+        "wall of its plenum. It was zero, which put the hole edge on the wall.",
+    trivial=False)
 b_ox = sheet.input(
     "b_ox", 8, "mm", "Width of the N2O plenum",
     why="Our guess. A wide plenum feeds the holes better, but a wide span needs a "
@@ -970,11 +970,92 @@ for name, field, end, unit, label in SPREAD:
                    cell, P_real, bias_lo, bias_hi, s_hole, tol_bore, tol_cb, n_lhs,
                    seed])})
 
+# ================================================================ tube joint
+
+sheet.section("Tube to plate joint",
+              "The tube sits on the face. A tongue on the tube drops into a groove in the "
+              "plate, and a face O-ring sits outboard of it.")
+t_tube = sheet.input("t_tube", 9.5, "mm", "Outer tube wall",
+                     why="Team change 2026-12-23: the face now holds a tongue groove and an "
+                         "O-ring groove under the tube end, so the wall is 3/8 in. The "
+                         "thermal page counts 8.8 mm as thick.", trivial=False)
+notch_w = sheet.input("notch_w", 1.3, "mm", "Tongue width on the tube",
+                      why="Our guess.", trivial=False)
+notch_h = sheet.input("notch_h", 1.0, "mm", "Tongue height on the tube",
+                      why="Shorter than the groove, so the tube face seats and the O-ring "
+                          "gets its full squeeze.", trivial=False)
+notch_d = sheet.input("notch_d", 1.5, "mm", "Groove depth in the plate",
+                      why="Deeper than the tongue. Shallow, so the IPA holes pass outboard "
+                          "of nothing.", trivial=False)
+notch_c = sheet.input("notch_c", 0.1, "mm", "Side clearance of the tongue",
+                      why="Each side. The groove also centers the tube.", trivial=False)
+
+
+def nrule(symbol, names, choose, label):
+    return Rule(symbol, names, choose, "mm", label, TEAM)
+
+
+r_fn1 = sheet.step(
+    nrule("r_fn1", ["r_mid", "x_ip_ex", "a_ip", "notch_d", "theta_fuel", "wall"],
+          lambda r_mid, x_ip_ex, a_ip, notch_d, theta_fuel, wall:
+          (r_mid + x_ip_ex + a_ip + notch_d * math.tan(theta_fuel) + wall) * 1e3,
+          "Tongue groove inner radius: clear of the IPA holes"),
+    "r_fn1", "mm", "Tongue groove inner radius",
+    why="The IPA holes run outward under the face. At the groove depth they end here, "
+        "and one wall more.", r_mid=r_mid, x_ip_ex=x_ip_ex, a_ip=a_ip, notch_d=notch_d,
+    theta_fuel=theta_fuel, wall=wall)
+r_fn2 = sheet.step(Equation("r_fn2 = r_fn1 + notch_w + 2 * notch_c", "Tongue groove outer radius", TEAM),
+                   "r_fn2", "mm", "Tongue groove outer radius", why="The tongue and its clearance.",
+                   r_fn1=r_fn1, notch_w=notch_w, notch_c=notch_c)
+T_SEAL = {}
+for field, unit, what in (("dash", "-", "O-ring"), ("gi", "mm", "Groove inner wall diameter"),
+                          ("go", "mm", "Groove outer wall diameter"), ("fits", "-", "Fit flag")):
+    rule = seal_rule("out", field, "r_fn2", None, unit, f"{what}, tube seal",
+                     tag=dash_name if field == "dash" else None)
+    T_SEAL[field] = sheet.step(rule, f"{field}_tube", unit, f"{what}, tube seal",
+                               why="The smallest ring whose groove clears the tongue groove.",
+                               key=(field == "dash"), cs_end=cs_end, r_fn2=r_fn2, land=land)
+L_t = sheet.step(Rule("L_t", ["cs_end"], lambda cs_end: choose_l_mid(cs_end), "mm",
+                      "Groove depth, tube seal", PARKER),
+                 "L_t", "mm", "Groove depth, tube seal", why="Parker chart.", cs_end=cs_end)
+r_tube = sheet.step(Equation("r_tube = D_o / 2 + t_tube", "Tube outside radius", TEAM),
+                    "r_tube", "mm", "Tube outside radius", why="The end face must cover the ring.",
+                    D_o=D_o, t_tube=t_tube)
+r_need = sheet.step(Equation("r_need = go_tube / 2 + land", "Radius the tube must reach", TEAM),
+                    "r_need", "mm", "Radius the tube must reach", why="One land past the ring.",
+                    go_tube=T_SEAL["go"], land=land)
+ok_tube_face = sheet.step(
+    Rule("ok_tube_face", ["r_tube", "r_need"], lambda r_tube, r_need: 1.0 if r_tube >= r_need else 0.0,
+         "-", "The tube end covers the O-ring", TEAM),
+    "ok_tube_face", "-", "The tube end covers the O-ring", why="A hard rule.",
+    r_tube=r_tube, r_need=r_need)
+sheet.check(ok_tube_face, "The tube end covers its O-ring", 1, within=0, unit="-",
+            if_not="Make the tube wall thicker, or use a narrower ring.")
+ok_tongue = sheet.step(
+    Rule("ok_tongue", ["notch_h", "notch_d"], lambda notch_h, notch_d: 1.0 if notch_h < notch_d else 0.0,
+         "-", "The tongue is shorter than the groove", TEAM),
+    "ok_tongue", "-", "The tongue is shorter than the groove", why="So the faces meet.",
+    notch_h=notch_h, notch_d=notch_d)
+sheet.check(ok_tongue, "The tongue does not bottom out", 1, within=0, unit="-",
+            if_not="Make the groove deeper than the tongue is high.")
+
+
+def diam(symbol, label, radius):
+    return sheet.step(Equation(f"{symbol} = 2 * r", label, TEAM), symbol, "mm", label,
+                      why="As a diameter.", r=radius)
+
+
+D_fn1 = diam("D_fn1", "Tongue groove inside diameter", r_fn1)
+D_fn2 = diam("D_fn2", "Tongue groove outside diameter", r_fn2)
+D_mn1 = sheet.step(Equation("D_mn1 = D_fn1 + 2 * notch_c", "Tongue inside diameter", TEAM),
+                   "D_mn1", "mm", "Tongue inside diameter", why="On the tube.",
+                   D_fn1=D_fn1, notch_c=notch_c)
+D_mn2 = sheet.step(Equation("D_mn2 = D_fn2 - 2 * notch_c", "Tongue outside diameter", TEAM),
+                   "D_mn2", "mm", "Tongue outside diameter", why="On the tube.",
+                   D_fn2=D_fn2, notch_c=notch_c)
+
 # ================================================================ CAD list
 
-t_tube = sheet.input("t_tube", 6.35, "mm", "Outer tube wall",
-                     why="First idea, a quarter inch. The thermal page passes it for 1 s. "
-                         "The detonation pressure stress is not checked.", trivial=False)
 taper = sheet.input("taper", 20, "deg", "Center body taper to the throat",
                     why="Team preliminary choice of 22 Dec 2026: easy to make and shallow.",
                     trivial=False)
@@ -1027,7 +1108,16 @@ FUSION = [
     ("ip_tilt", theta_fuel, "deg", "IPA tilt toward the N2O"),
     ("web_t", t_web, "mm", "Metal under the holes"),
     ("holeplate_t", t_op, "mm", "Hole plate thickness"),
-    ("pilot_t", t_pilot, "mm", "Depth of the tube and center body seats"),
+    ("pilot_t", t_pilot, "mm", "Depth of the center body seat"),
+    ("tongue_groove_ID", D_fn1, "mm", "Tongue groove in the plate, inside"),
+    ("tongue_groove_OD", D_fn2, "mm", "Tongue groove in the plate, outside"),
+    ("tongue_groove_depth", notch_d, "mm", "Tongue groove depth"),
+    ("tongue_ID", D_mn1, "mm", "Tongue on the tube end, inside"),
+    ("tongue_OD", D_mn2, "mm", "Tongue on the tube end, outside"),
+    ("tongue_h", notch_h, "mm", "Tongue height"),
+    ("seal_tube_ID", T_SEAL["gi"], "mm", "Tube O-ring groove, inside"),
+    ("seal_tube_OD", T_SEAL["go"], "mm", "Tube O-ring groove, outside"),
+    ("seal_tube_depth", L_t, "mm", "Tube O-ring groove depth"),
     ("manifold_t", t_mp, "mm", "Manifold plate thickness"),
     ("plate_OD", D_plate, "mm", "Plate outside diameter"),
     ("plen_ox_ID", D_pa, "mm", "N2O plenum inside diameter"),
