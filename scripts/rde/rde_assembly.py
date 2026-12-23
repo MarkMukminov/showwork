@@ -1112,6 +1112,20 @@ t_pocket = sheet.step(Equation("t_pocket = t_op - t_web", "Pocket under the hole
                       why="The hole plate is thicker than the web, so the back is relieved "
                           "over each plenum.", t_op=t_op, t_web=t_web)
 
+port_ox_clock = sheet.input("port_ox_clock", 0, "deg", "Angle of the first N2O port",
+                            why="Our pick. The second port is opposite. It sets the zero of "
+                                "all angles.", trivial=False)
+port_ip_clock = sheet.input("port_ip_clock", 45, "deg", "Angle of the IPA port",
+                            why="Our pick: between two bolts.", trivial=False)
+bolt_clock = sheet.input("bolt_clock", 22.5, "deg", "Angle of the first bolt",
+                         why="Our pick: no bolt on a port.", trivial=False)
+D_port_ox = sheet.step(Equation("D_port_ox = (D_pa + D_pb) / 2", "N2O port circle", TEAM),
+                       "D_port_ox", "mm", "N2O port circle diameter",
+                       why="The middle of the N2O plenum.", D_pa=D_pa, D_pb=D_pb)
+D_port_ip = sheet.step(Equation("D_port_ip = (D_pc + D_pd) / 2", "IPA port circle", TEAM),
+                       "D_port_ip", "mm", "IPA port circle diameter",
+                       why="The middle of the IPA plenum.", D_pc=D_pc, D_pd=D_pd)
+
 # Final dimensions only: what gets typed into CAD. Nothing derived from them.
 FUSION = [
     ("bore_D", D_o, "mm", "Tube bore"),
@@ -1163,6 +1177,11 @@ FUSION = [
     ("bolt_circle_D", D_bc, "mm", "Bolt circle"),
     ("port_tap_d", npt_tap_ox, "mm", "Port thread drill (N2O and IPA)"),
     ("port_ox_n", n_ports_ox, "", "N2O ports"),
+    ("port_ox_circle_D", D_port_ox, "mm", "N2O port circle, from the engine axis"),
+    ("port_ox_angle", port_ox_clock, "deg", "Angle of the first N2O port"),
+    ("port_ip_circle_D", D_port_ip, "mm", "IPA port circle, from the engine axis"),
+    ("port_ip_angle", port_ip_clock, "deg", "Angle of the IPA port"),
+    ("bolt_angle", bolt_clock, "deg", "Angle of the first bolt"),
     ("port_ip_n", n_ports_ip, "", "IPA ports"),
 ]
 sheet.fusion = FUSION  # the export script reads this list

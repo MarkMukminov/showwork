@@ -28,8 +28,6 @@ dim = {name: value.si * {"mm": 1e3, "deg": 180 / math.pi, "": 1.0}[unit]
 
 # ASSUMED: not on any page.
 TAPER = 20.0          # deg, center body taper to the throat (team, preliminary)
-BOLT_CLOCK = 22.5     # deg, first bolt
-IP_PORT_CLOCK = 45.0  # deg, IPA port
 
 n = int(dim["hole_count"])
 L = dim["chamber_L"]
@@ -98,10 +96,10 @@ def drill(r, clock, dia, za, zb):
 
 port = dim["port_tap_d"]
 for k in range(int(dim["port_ox_n"])):
-    manifold -= drill((ox_in + ox_out) / 2, k * 360 / dim["port_ox_n"], port, z0, z1 - depth)
-manifold -= drill((ip_in + ip_out) / 2, IP_PORT_CLOCK, port, z0, z1 - depth)
+    manifold -= drill(dim["port_ox_circle_D"] / 2, dim["port_ox_angle"] + k * 360 / dim["port_ox_n"], port, z0, z1 - depth)
+manifold -= drill(dim["port_ip_circle_D"] / 2, dim["port_ip_angle"], port, z0, z1 - depth)
 for k in range(int(dim["bolt_n"])):
-    clock = BOLT_CLOCK + k * 360 / dim["bolt_n"]
+    clock = dim["bolt_angle"] + k * 360 / dim["bolt_n"]
     manifold -= drill(dim["bolt_circle_D"] / 2, clock, dim["bolt_clear_d"], z0, z1)
     hole_plate -= drill(dim["bolt_circle_D"] / 2, clock, dim["bolt_clear_d"], -t_hp, 0)
 
