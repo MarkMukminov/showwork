@@ -79,7 +79,8 @@ hole_plate = hole_plate - tools
 z1, z0 = -t_hp, -t_hp - t_man
 manifold = ring(0, plate, z0, z1)
 manifold -= ring(ox_in, ox_out, z1 - depth, z1)
-manifold -= ring(ip_in, ip_out, z1 - depth, z1)
+if dim["plen_ip_depth"] > 0:
+    manifold -= ring(ip_in, ip_out, z1 - dim["plen_ip_depth"], z1)
 for key in ("in", "mid", "out"):
     manifold -= ring(dim[f"seal_{key}_ID"] / 2, dim[f"seal_{key}_OD"] / 2, z1 - g_depth, z1)
 
@@ -154,7 +155,9 @@ for a in (ax, zoom):
                             fc=COL["cb"], ec="black", lw=0.6))
     for lo, hi in ((ox_in, ox_out), (ip_in, ip_out)):
         box(a, lo, hi, -t_hp, -t_hp + relief, "white")
-        box(a, lo, hi, z1 - depth, z1, "white")
+        d_ = depth if lo == ox_in else dim["plen_ip_depth"]
+        if d_ > 0:
+            box(a, lo, hi, z1 - d_, z1, "white")
     box(a, ci, co, z1 - ring_t, z1, "#c9a227")
     for key in ("in", "mid", "out"):
         for r0_, r1_ in ((dim[f"seal_{key}_ID"] / 2, dim[f"seal_{key}_OD"] / 2),):

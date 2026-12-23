@@ -23,7 +23,7 @@ NAMES = {
     "seal_out_OD": "seal_out_OD", "plen_ox_ID": "plen_ox_ID", "plen_ox_OD": "plen_ox_OD",
     "plen_ip_ID": "plen_fuel_ID", "plen_ip_OD": "plen_fuel_OD", "holeplate_pocket": "plenumdepth",
     "cb_D": "centerbody_D", "bore_D": "bore_d", "tube_OD": "wall_OD", "chamber_L": "chamber_length",
-    "manifold_t": "manifold_t", "plen_depth": "man_plen_depth", "port_ip_circle_D": "fuel_port_D",
+    "manifold_t": "manifold_t", "plen_depth": "man_plen_depth", "plen_ip_depth": "man_fuel_plen_depth", "port_ip_circle_D": "fuel_port_D",
     "port_ox_circle_D": "ox_port_circle_D",
     # new names, in the same style
     "throat_D": "throat_D", "taper_deg": "taper_angle", "ip_tilt": "fuel_hole_tilt",

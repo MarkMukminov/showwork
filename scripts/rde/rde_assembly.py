@@ -1126,6 +1126,14 @@ D_port_ip = sheet.step(Equation("D_port_ip = (D_pc + D_pd) / 2", "IPA port circl
                        "D_port_ip", "mm", "IPA port circle diameter",
                        why="The middle of the IPA plenum.", D_pc=D_pc, D_pd=D_pd)
 
+depth_ip = sheet.input("depth_ip", 0, "mm", "Depth of the IPA groove in the manifold plate",
+                       why="Team decision 2026-12-23: none. The IPA plenum is only the pocket "
+                           "in the hole plate, so less fuel stays in it.", trivial=False)
+V_ip = sheet.step(Equation("V_ip = pi / 4 * (D_pd**2 - D_pc**2) * (t_pocket + depth_ip)",
+                           "IPA held in the plenum", TEAM),
+                  "V_ip", "cm^3", "Volume of the IPA plenum", why="Fuel that is left after a firing.",
+                  key=True, D_pd=D_pd, D_pc=D_pc, t_pocket=t_pocket, depth_ip=depth_ip)
+
 # Final dimensions only: what gets typed into CAD. Nothing derived from them.
 FUSION = [
     ("bore_D", D_o, "mm", "Tube bore"),
@@ -1163,7 +1171,8 @@ FUSION = [
     ("ring_t", ring_t, "mm", "Baffle ring thickness and seat depth"),
     ("ring_hole_n", ring_n, "", "Holes in the baffle ring"),
     ("ring_hole_d", ring_d, "mm", "Baffle ring hole diameter"),
-    ("plen_depth", depth_plen, "mm", "Plenum depth in the MANIFOLD plate"),
+    ("plen_depth", depth_plen, "mm", "N2O plenum depth in the MANIFOLD plate"),
+    ("plen_ip_depth", depth_ip, "mm", "IPA groove depth in the MANIFOLD plate, 0 is none"),
     ("holeplate_pocket", t_pocket, "mm", "Plenum pocket in the back of the HOLE plate"),
     ("seal_in_ID", SEALS["in"]["gi"], "mm", "Inner O-ring groove, inside"),
     ("seal_in_OD", SEALS["in"]["go"], "mm", "Inner O-ring groove, outside"),
