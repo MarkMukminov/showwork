@@ -236,7 +236,7 @@ zoom.annotate(f"IPA {d_ip:.3f} dia at {dim['ip_tilt']:.0f} deg\nexit on {2 * r_i
 zoom.annotate(f"web {web:.2f}", (r_ox - 0.85, -web), (52.5, -5), **note)
 zoom.annotate(f"N2O plenum {2 * ox_in:.2f} / {2 * ox_out:.2f}", (58, -14), (52.5, -21), **note)
 zoom.annotate(f"IPA plenum {2 * ip_in:.2f} / {2 * ip_out:.2f}", (73, -14), (66, -21), **note)
-ax.annotate(f"tube ID {2 * bore:.2f}, wall {TUBE_WALL}\n", (bore + 3, 60), (12, 70), **note)
+ax.annotate(f"tube ID {2 * bore:.2f}, wall {TUBE_WALL:.2f}\n", (bore + 3, 60), (12, 70), **note)
 ax.annotate(f"center body {2 * cb}\ntaper {TAPER:.0f} deg to {2 * throat:.2f}", (throat, L - 0.5), (8, 82), **note)
 ax.annotate(f"chamber {L:.0f}", (cb + 1.7, 45), (20, 45), **note)
 ax.annotate(f"plate OD {2 * plate:.2f}", (plate, z0 + 6), (100 - 72, -46 + 14), **note)
