@@ -1,10 +1,11 @@
-"""Write cad/rde_params_fusion.py, a Fusion script with the current CAD values.
+"""Write cad/rde_params_fusion/, a Fusion script folder with the current CAD values.
 
     python3 cad/make_fusion_script.py
 
 The values come from the assembly page. The names follow the names that are
 already in the Fusion model.
 """
+import json
 import pathlib
 import sys
 
@@ -100,7 +101,14 @@ def main():
         else:
             number, out = float(value.number_text.replace(",", "")), ("deg" if unit == "deg" else "")
         rows.append(f"    ({NAMES[name]!r}, {number!r}, {out!r}, {note!r}),\n")
-    (HERE / "rde_params_fusion.py").write_text(TEMPLATE % "".join(rows))
+    # Fusion wants a folder that holds a script and a manifest with the same name
+    folder = HERE / "rde_params_fusion"
+    folder.mkdir(exist_ok=True)
+    (folder / "rde_params_fusion.py").write_text(TEMPLATE % "".join(rows))
+    (folder / "rde_params_fusion.manifest").write_text(json.dumps({
+        "autodeskProduct": "Fusion360", "type": "script", "author": "",
+        "description": {"": "Add the missing RDE dimensions to the parameter table"},
+        "supportedOS": "windows|mac", "editEnabled": True}, indent=2) + "\n")
     print(len(rows), "values written")
 
 
