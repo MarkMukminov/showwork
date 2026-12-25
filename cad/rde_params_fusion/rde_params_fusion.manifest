@@ -3,7 +3,7 @@
   "type": "script",
   "author": "",
   "description": {
-    "": "Add the missing RDE dimensions to the parameter table"
+    "": "Add missing RDE dimensions and replace old ones after asking"
   },
   "supportedOS": "windows|mac",
   "editEnabled": true
