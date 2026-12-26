@@ -99,6 +99,7 @@ function showCount() {
   link.hidden = false;  // always there, so the hotkey has a place
   link.classList.toggle('idle', !items.length);
   link.innerHTML = fresh ? `Share <b class="count">${fresh}</b>` : 'Share';
+  globalThis.designBadge?.();  // a change can move a frozen value
 }
 
 function toast(html) {
@@ -276,14 +277,14 @@ const WORDS = {signoff: 'Sign-off', comment: 'Comment', flag: 'Flag', accept: 'A
   report: 'Bug or request', fix: 'Report update', upload: 'Script file',
   link: 'Link between scripts', status: 'Page',
   mark: 'Value moved in the list', require: 'Requirement',
-  tune: 'Check from the script', words: 'Edited words', reason: 'Reason'};
+  tune: 'Check from the script', words: 'Edited words', reason: 'Reason', freeze: 'Freeze'};
 
 function describe(item) {
   if (item.path.startsWith('scripts/'))
     return `<b>Script file</b> ${esc(item.path)}`;
   return recordsIn(item.content).map(r => {
     const state = r.state === 'active' ? 'restored' : r.state;
-    const about = [r.label || r.title || r.item, r.limit, state, r.script, r.name].filter(Boolean);
+    const about = [r.label || r.title || r.item, r.limit, r.shown, state, r.script, r.name].filter(Boolean);
     const more = r.text || r.reason || r.note || '';
     return `<b>${esc(WORDS[r.type] || r.type)}</b> ${esc(about.join(' · '))}` +
       (more ? `<span class="cite">${esc(String(more).slice(0, 140))}</span>` : '');
@@ -323,7 +324,7 @@ function unkeep(path) {
 
 // ---------------------------------------------------------------- the team
 
-const REPO_FILE = /^(scripts\/.*\.(py|audit\.json|csv)|scripts\/numbers\.json|records\/.*\.json)$/;
+const REPO_FILE = /^(scripts\/.*\.(py|audit\.json|csv)|scripts\/(numbers|design)\.json|records\/.*\.json)$/;
 
 async function teamList() {
   return JSON.parse(await get('files.json'))

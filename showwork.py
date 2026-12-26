@@ -774,10 +774,11 @@ _loading = None  # [run, script id, sheet] while a script runs
 # "reason" replaces the text that says why a value is what it is.
 # "require" sets a limit that a value of the script must keep.
 # "tune" changes or deletes a check of the script, or brings back its numbers.
+# "freeze" holds a number that a person fixed. A "close" record unfreezes it.
 RECORD_TYPES = ("signoff", "comment", "version", "flag", "accept", "close",
                 "quest", "claim", "found", "person", "report", "fix",
                 "upload", "link", "status", "mark", "reason", "require", "tune", "words",
-                "qedit", "qnote", "trade", "fedit", "srcfile", "tag")
+                "qedit", "qnote", "trade", "fedit", "srcfile", "tag", "freeze")
 
 def number_scripts(saved, ids):
     """{script id: number}. A script keeps its number. A new one gets the next."""

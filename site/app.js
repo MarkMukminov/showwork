@@ -62,7 +62,7 @@ async function boot() {
   const modules = ['showwork.py', 'showwork_figures.py', 'showwork_legacy.py', 'showwork_marks.py',
     'showwork_characters.py', 'showwork_avatar.py', 'showwork_quests.py', 'showwork_trades.py', 'showwork_page.py',
     'showwork_reports.py', 'showwork_lint.py', 'showwork_notes.py', 'showwork_values.py',
-    'showwork_map.py', 'showwork_words.py',
+    'showwork_map.py', 'showwork_words.py', 'showwork_design.py',
     'showwork_site.py'];
   const files = [...modules, ...listed];
   const [texts] = await Promise.all(
@@ -100,7 +100,8 @@ function showError(e) {
 
 const hashPath = () => decodeURIComponent(location.hash.slice(1)) || '/';
 const pageName = () => hashPath().startsWith('/s/') ? 'script'
-  : hashPath().startsWith('/source/') ? 'source' : hashPath().slice(1) || 'home';
+  : hashPath().startsWith('/source/') ? 'source'
+  : hashPath().startsWith('/design') ? 'design' : hashPath().slice(1) || 'home';
 
 function route() {
   const path = hashPath();
@@ -129,6 +130,7 @@ function route() {
     }
     else if (page === 'map') location.replace('#/diagram');  // the Diagram page took its place
     else if (page === 'diagram') { dview = null; showDiagram(); }
+    else if (page === 'design') showDesign();
     else if (page === 'cad') { view.innerHTML = site.cad_table(); drawReport(view); drawCad(view); }
     else if (page === 'checks') view.innerHTML = site.checks_page();
     else if (page === 'import' || page === 'add') showImport();
@@ -1429,7 +1431,7 @@ function replaceDialog() {
   try {
     next = JSON.parse(site.new_record('version', current, '{}', JSON.stringify(trial))).record;
   } catch (err) {
-    tell('Nothing to replace', why(err));
+    tell('Not replaced', why(err));
     return;
   }
   const changes = next.changes.map(([label, was, now]) =>

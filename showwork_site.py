@@ -13,6 +13,7 @@ from pathlib import Path
 
 import showwork
 import showwork_avatar as avatar
+import showwork_design as design_page
 import showwork_marks as callout
 import showwork_page as page
 import showwork_lint
@@ -308,6 +309,13 @@ def cad_table(practice=False):
     """
     found = load_all(practice)
     run = new_run()
+    frozen = design_page.freezes(run.records)
+
+    def lock(v):
+        v = design_page.owner(v)
+        record = frozen.get((v.sheet.id, v.symbol))
+        return design_page.lock(v, record) if record else ""
+
     body = []
     # A page with a CAD list (sheet.fusion) names the final dimensions of its folder. Then
     # only those start marked, and the rest of that folder starts unmarked.
@@ -324,7 +332,7 @@ def cad_table(practice=False):
                 number = f'<td class="n" colspan="2" data-plain="{page.esc(v.text)}">{page.esc(v.text)}</td>'
             rows += (f'<tr data-cad="{page.esc(sid)}:fusion:{page.esc(name)}" data-default="1">'
                      f'<td><input type="checkbox" aria-label="Dimension"></td>'
-                     f"<td>{page.esc(meaning)}</td><td>{page.esc(name)}</td>{number}</tr>")
+                     f"<td>{page.esc(meaning)}{lock(v)}</td><td>{page.esc(name)}</td>{number}</tr>")
         body.append(f'<tbody><tr class="cad-script"><th colspan="5"><a href="#/s/{page.esc(sid)}">'
                     f"Final dimensions: {page.esc(sheet.title)}</a></th></tr>{rows}</tbody>")
     for sid, sheet, _ in sorted(found, key=lambda f: f[0]):
@@ -345,7 +353,7 @@ def cad_table(practice=False):
             rows.append((not mark, v.line, (
                 f'<tr data-cad="{page.esc(sid)}:{page.esc(v.symbol)}" data-default="{int(mark)}">'
                 f'<td><input type="checkbox" aria-label="Dimension"></td>'
-                f'<td><a href="#/s/{page.esc(sid)}?go={v.key}">{page.esc(v.label)}</a></td>'
+                f'<td><a href="#/s/{page.esc(sid)}?go={v.key}">{page.esc(v.label)}</a>{lock(v)}</td>'
                 f"<td>{page.sym(v)}</td>{number}</tr>")))
         rows.sort(key=lambda r: r[:2])
         body.append(f'<tbody><tr class="cad-script"><th colspan="5"><a href="#/s/{page.esc(sid)}">'
@@ -360,6 +368,58 @@ def cad_table(practice=False):
         '<span class="dcount" data-cad-count></span></div>'
         '<table class="lookup cad-table"><thead><tr><th>Dimension</th><th>Name</th><th>Symbol</th>'
         f"<th>mm</th><th>in</th></tr></thead>{''.join(body)}</table></div>")
+
+
+# ---------------------------------------------------------------- design
+
+def design():
+    """The Design page, from the official values only."""
+    found = load_all()
+    run = new_run()
+    live = [(sid, s, error) for sid, s, error in found if not run.status_of(sid)]
+    model = design_page.Model({sid: s for sid, s, _ in live if s}, run.records,
+                              design_page.read_config(ROOT),
+                              {sid: error for sid, s, error in live if not s},
+                              design_page.read_links(ROOT))
+    return design_page.render(model)
+
+
+def design_moved():
+    """How many frozen values moved, for the number on the Design link."""
+    return len(design_page.moved(new_run()))
+
+
+def freeze_batch(items, fields):
+    """One file with a freeze record for each value. All of them, or none.
+
+    items: JSON [{"script", "item", "seen"}]. fields: JSON {"name", "note"}.
+    Returns JSON like new_record.
+    """
+    shared = json.loads(fields)
+    name = str(shared.get("name") or "").strip()
+    person(name)
+    if not name:
+        raise ValueError("Type your name to freeze a value.")
+    run = new_run()
+    records, taken = [], set()
+    for item in json.loads(items):
+        now = datetime.now(timezone.utc)
+        record_id = now.strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(2)
+        while record_id in taken:
+            record_id = record_id[:-4] + secrets.token_hex(2)
+        taken.add(record_id)
+        v = run.load(item["script"]).value(item["item"])
+        records.append({"type": "freeze", "id": record_id, "script": item["script"],
+                        "date": datetime.now().strftime("%Y-%m-%d"), "name": name,
+                        **design_page.freeze_part(v, {**shared, "seen": item.get("seen")}),
+                        "at": now.strftime("%f")})
+    if not records:
+        raise ValueError("Tick the values to freeze.")
+    if len(records) == 1:
+        return saved(records[0]["script"], records[0])
+    content = json.dumps({"type": "bundle", "records": records}, indent=1, ensure_ascii=False)
+    return json.dumps({"path": f"records/inbox/{records[0]['id']}-bundle.json",
+                       "content": content + "\n", "record": records[0]})
 
 
 # ---------------------------------------------------------------- diagram
@@ -1583,10 +1643,26 @@ def status_part(script_id, fields):
             "reason": str(fields.get("reason") or "").strip()[:200]}
 
 
+def person(name):
+    """Refuse the name of a program."""
+    if avatar.is_ai(name):
+        raise ValueError("A person must sign this. Type your own name, "
+                         "not the name of an AI.")
+
+
+def hold_frozen(sheet, trial):
+    """Refuse new official values that move a frozen number."""
+    wanted = trial.get(sheet.id, {})
+    changed = {v.symbol: wanted[v.symbol] for v in sheet.inputs
+               if not v.link and v.symbol in wanted and wanted[v.symbol] != v.given}
+    if design_page.freezes(sheet.run.records):
+        design_page.keep_frozen(new_run(), new_run({sheet.id: changed}))
+
+
 def new_record(kind, script_id, fields, trial="{}"):
     """The file that saves something a person did.
 
-    kind: signoff, comment, flag, accept, close, version, quest, claim,
+    kind: signoff, comment, flag, accept, close, version, freeze, quest, claim,
     found, person, report, fix, upload, link, status, mark, reason, require, tune, words,
     or tag (drop a quest, or mark a value as a fudge factor).
     script_id ""
@@ -1603,9 +1679,7 @@ def new_record(kind, script_id, fields, trial="{}"):
         return text
 
     name = str(fields.get("name") or "").strip()
-    if avatar.is_ai(name):
-        raise ValueError("A person must sign this. Type your own name, "
-                         "not the name of an AI.")
+    person(name)
     now = datetime.now(timezone.utc)
     record_id = now.strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(2)
     record = {"type": kind, "id": record_id, "script": script_id,
@@ -1687,7 +1761,7 @@ def new_record(kind, script_id, fields, trial="{}"):
                       fingerprint=v.check_mark(check), version=sheet.version_id)
     elif kind == "close":
         closable = ("flag", "accept", "comment", "quest", "claim", "found",
-                    "require", "qnote", "trade")
+                    "require", "qnote", "trade", "freeze")
         target = next((r for r in records if r["id"] == fields.get("target")
                        and r["type"] in closable), None)
         if not target:
@@ -1841,6 +1915,11 @@ def new_record(kind, script_id, fields, trial="{}"):
     elif kind == "version":
         record.update(new_version(sheet, json.loads(trial),
                                   str(fields.get("reason") or "").strip()))
+        hold_frozen(sheet, json.loads(trial))
+    elif kind == "freeze":
+        need("name", "Type your name to freeze a value.")
+        record.update(design_page.freeze_part(sheet.value(fields.get("item")), fields),
+                      at=now.strftime("%f"))
     elif kind == "mark":
         v = sheet.value(fields.get("item"))
         if v.equation or v.code or v.link:

@@ -1,0 +1,33 @@
+{
+ "about": "Groups of the Design page. A ref is script:symbol, and the prefix goes in front of the script.",
+ "prefix": "rde/rde_",
+ "trades": [
+  {"key": "20261221-190412-5c1e", "about": "Thrust", "values": ["sizing:F"]}
+ ],
+ "groups": [
+  {"name": "Thrust and mixture",
+   "values": ["sizing:F", "sizing:phi", "sizing:stiff", "sizing:mdot", "cell_size:P1", "holes:T_tank"],
+   "checks": ["holes:ok_thrust", "sizing:ok_tube", "sizing:ok_feed", "sizing:ok_choked"]},
+  {"name": "Detonation",
+   "values": ["sizing:w", "sizing:L_c", "sizing:f_liq", "sizing:n_min", "sizing:n_len", "sizing:k_D",
+              "cell_size:lam", "acoustics:margin"],
+   "checks": ["sizing:ok_gap", "sizing:ok_length", "acoustics:ok_1", "acoustics:ok_2"]},
+  {"name": "Injector holes",
+   "values": ["holes:n_fill", "holes:d_ox", "holes:d_fuel", "holes:N", "holes:wall", "holes:theta_ox",
+              "holes:theta_fuel", "holes:d_drop"],
+   "checks": ["holes:phi", "holes:ok_fill", "holes:ok_drop", "holes:ok_gap_hole", "assembly:ok_face",
+              "assembly:ok_drill"]},
+  {"name": "Wall heat",
+   "values": ["thermal:t_fire", "thermal:N_fire", "assembly:t_tube"],
+   "checks": ["thermal:ok_melt_ss304", "thermal:ok_up_ss304", "thermal:ok_serv_ss304", "thermal:ok_life_ss304"]},
+  {"name": "Pressure and seals",
+   "values": ["assembly:P_design", "assembly:k_proof", "assembly:S_y", "assembly:T_seal_min", "assembly:cs_mid",
+              "assembly:cs_end"],
+   "checks": ["assembly:ok_web", "assembly:ok_cold", "assembly:ok_in", "assembly:ok_rib", "assembly:ok_out"]},
+  {"name": "Hardware and fit",
+   "values": ["sizing:D_i", "sizing:D_o", "assembly:D_plate", "assembly:n_bolts", "assembly:d_bolt",
+              "assembly:npt_ox", "assembly:n_ports_ox", "assembly:npt_ip", "assembly:n_ports_ip", "assembly:b_ox"],
+   "checks": ["assembly:ok_lift", "assembly:ok_cbload", "assembly:ok_pitch", "assembly:ok_thread",
+              "assembly:ok_port_ox", "assembly:ok_port_ip"]}
+ ]
+}

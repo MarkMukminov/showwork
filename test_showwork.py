@@ -22,6 +22,7 @@ import showwork_page
 import showwork_quests
 import showwork_lint
 import showwork_avatar  # noqa: E402
+import showwork_design  # noqa: E402
 import showwork_marks  # noqa: E402
 import showwork_page  # noqa: E402
 import showwork_site  # noqa: E402
@@ -2630,3 +2631,247 @@ class RealTrades(unittest.TestCase):
             self.assertIn((script, symbol), offered, ref)
         # The drop rows of the fuel trade come from the atomization script.
         self.assertTrue(any(r.startswith("rde/rde_atomization:") for r in refs))
+
+
+class DesignFile(unittest.TestCase):
+    """scripts/design.json and the freezes of the team, against the real scripts."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.official = showwork_site.new_run()
+
+    def test_each_ref_is_one_real_value_that_is_not_borrowed(self):
+        seen = set()
+        for name, values, checks in showwork_design.read_config(HERE):
+            for sid, symbol in values + checks:
+                ref = f"{sid}:{symbol}"
+                self.assertNotIn(ref, seen, f"{ref} is there two times")
+                seen.add(ref)
+                v = self.official.load(sid).value(symbol)  # raises if it is not there
+                self.assertIsNone(v.link, f"{ref} is a copy. Name the script that computes it.")
+            for sid, symbol in checks:
+                v = self.official.load(sid).value(symbol)
+                self.assertTrue(v.verdict or v.checks, f"{sid}:{symbol} has no check")
+
+    def test_no_frozen_number_moved(self):
+        self.assertEqual([f"{r['script']}:{r['item']} was frozen at {r.get('shown')}"
+                          for r in showwork_design.moved(self.official)], [])
+
+    def test_each_trade_link_points_to_a_real_trade_and_value(self):
+        records = [r for r in self.official.records if r["script"] == ""]
+        trades = {t["key"] for t in trade_list.trades(records)}
+        links = showwork_design.read_links(HERE)
+        self.assertTrue(links)
+        for key, refs in links:
+            self.assertIn(key, trades, "design.json names a trade that is not there")
+            for sid, symbol in refs:
+                self.assertIsNone(self.official.load(sid).value(symbol).link)
+
+    def test_before_we_order_has_each_cut_dimension(self):
+        cuts = len(self.official.load("rde/rde_assembly").fusion)
+        page = showwork_site.design()
+        self.assertEqual(page.count('data-group="Before we order"'), cuts)
+        self.assertIn(f"{cuts} cut dimensions", page)
+
+    def test_the_browser_gets_the_group_file(self):
+        store = (HERE / "site" / "store.js").read_text(encoding="utf-8")
+        rule = re.search(r"const REPO_FILE = /(.*)/;", store).group(1).replace(r"\/", "/")
+        self.assertRegex("scripts/design.json", rule)
+
+
+class Design(unittest.TestCase):
+    """Freezes and states, on two small scripts: b borrows a number of a."""
+
+    A = ('from showwork import Equation, Sheet, Source\n'
+         'sheet = Sheet("Page A")\n'
+         'sheet.require_sources()\n'
+         'k = sheet.input("k", 2, "-", "Factor", why="t")\n'
+         'w = sheet.input("w", 3, "mm", "Width", why="t")\n'
+         't = sheet.input("t", 5, "mm", "Thickness", why="t")\n'
+         'd = sheet.step(Equation("d = k * w", "Size", Source("Team", "t")),\n'
+         '               "d", "mm", "Diameter", why="t", k=k, w=w)\n'
+         'sheet.results(d)\n'
+         'sheet.fusion = [("part_d", d, "mm", "Part diameter")]\n'
+         'sheet.show()\n')
+    B = ('from showwork import Equation, Sheet, Source\n'
+         'sheet = Sheet("Page B")\n'
+         'd = sheet.use("a", "d", why="t")\n'
+         'h = sheet.step(Equation("h = d / 2", "Half", Source("Team", "t")),\n'
+         '               "h", "mm", "Half", why="t", d=d)\n'
+         'sheet.results(h)\n'
+         'sheet.show()\n')
+    GROUPS = {"prefix": "t/", "groups": [
+        {"name": "Size", "values": ["a:w", "a:d", "b:h"], "checks": []}]}
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root)
+        (self.root / "scripts" / "t").mkdir(parents=True)
+        (self.root / "scripts" / "t" / "a.py").write_text(self.A)
+        (self.root / "scripts" / "t" / "b.py").write_text(self.B)
+        (self.root / "scripts" / "design.json").write_text(json.dumps(self.GROUPS))
+        before = showwork_site.ROOT
+        showwork_site.ROOT = self.root
+        self.addCleanup(setattr, showwork_site, "ROOT", before)
+
+    def keep(self, file):
+        path = self.root / file["path"]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(file["content"])
+        return file["record"]
+
+    def save(self, kind, fields, trial=None, script="t/a"):
+        return self.keep(json.loads(showwork_site.new_record(
+            kind, script, json.dumps(fields), json.dumps(trial or {}))))
+
+    def freeze(self, item, script="t/a", **more):
+        return self.save("freeze", {"item": item, "name": "Mark", **more}, script=script)
+
+    def replace(self, **numbers):
+        return self.save("version", {"name": "Mark", "reason": "t"}, {"t/a": numbers})
+
+    def states(self):
+        """{symbol: state} of the rows of the page."""
+        page = showwork_site.design()
+        return {ref.split(":")[1]: state for ref, state in
+                re.findall(r'<tr class="dz-row" data-ref="([^"]+)".*?data-state="(\w+)"', page)}
+
+    def test_only_a_person_freezes(self):
+        for name, words in (("", "name"), ("Claude", "AI")):
+            with self.assertRaisesRegex(ValueError, words):
+                self.freeze("w", name=name)
+        with self.assertRaisesRegex(ValueError, "computes it"):
+            self.freeze("d", script="t/b")  # a copy
+        with self.assertRaisesRegex(ValueError, "Reload"):
+            self.freeze("w", seen="4 mm")
+
+    def test_a_number_that_is_not_verified_is_open(self):
+        self.assertEqual(self.states(), {"w": "open", "d": "open", "h": "open",
+                                         "k": "open", "t": "open"})
+
+    def test_a_freeze_holds_the_numbers_behind_it(self):
+        self.freeze("d")
+        states = self.states()
+        self.assertEqual((states["d"], states["w"], states["h"]), ("frozen", "held", "open"))
+        page = showwork_site.design()
+        self.assertIn("Held by frozen Diameter", page)
+        self.assertIn("1/3 frozen", page)
+        self.assertIn('<em class="tag warn">not verified</em>', page)
+        self.assertEqual(self.load().signoffs(self.load().value("d")), [])  # no sign-off
+
+    def load(self):
+        return Run(self.root).load("t/a")
+
+    def test_the_newest_freeze_counts_and_a_close_ends_it(self):
+        self.freeze("w")
+        newest = self.freeze("w", note="again")
+        self.save("close", {"name": "Mark", "target": newest["id"]})
+        self.assertEqual(showwork_design.freezes(Run(self.root).records), {})
+        self.assertEqual(self.states()["w"], "open")  # the older one does not come back
+        self.assertIn("Unfrozen.", showwork_site.design())
+
+    def test_a_frozen_number_cannot_be_replaced(self):
+        self.freeze("d")
+        for change in ({"w": 4}, {"k": 3}):  # both move the diameter
+            with self.assertRaisesRegex(ValueError, "Diameter.*Unfreeze"):
+                self.replace(**change)
+        self.replace(t=6)  # it does not reach a frozen number
+        self.assertEqual(self.states()["d"], "frozen")  # the freeze stays
+        self.assertEqual(showwork_site.design_moved(), 0)
+
+    def test_a_script_that_moves_a_frozen_number_shows(self):
+        self.freeze("d")
+        path = self.root / "scripts" / "t" / "a.py"
+        path.write_text(path.read_text().replace('"w", 3', '"w", 4'))
+        self.assertEqual(showwork_site.design_moved(), 1)
+        self.assertEqual(self.states()["d"], "moved")
+        page = showwork_site.design()
+        self.assertIn("Moved after freeze", page)
+        self.assertIn("frozen at 6 mm", page)
+
+    def test_many_values_go_in_one_file(self):
+        items = [{"script": "t/a", "item": "w", "seen": "3 mm"},
+                 {"script": "t/a", "item": "t", "seen": "5 mm"}]
+        file = json.loads(showwork_site.freeze_batch(json.dumps(items), json.dumps({"name": "Mark"})))
+        self.assertTrue(file["path"].startswith("records/inbox/"))
+        self.keep(file)
+        self.assertEqual(sorted(s for _, s in showwork_design.freezes(Run(self.root).records)),
+                         ["t", "w"])
+        items[0]["seen"] = "9 mm"
+        with self.assertRaisesRegex(ValueError, "Reload"):
+            showwork_site.freeze_batch(json.dumps(items), json.dumps({"name": "Mark"}))
+
+    def test_a_limit_on_a_copy_shows_with_its_owner(self):
+        self.save("require", {"item": "d", "rule": "max", "low": "1", "unit": "mm",
+                              "name": "Mark", "text": "Too big for the tube"}, script="t/b")
+        group = showwork_site.design().split('id="dz-group-0"')[1].split("</details>")[0]
+        self.assertIn("Too big for the tube", group)
+        self.assertIn("1 fail</span>", showwork_site.design())
+        self.assertIn("Fails now", showwork_site.design())
+
+    def row(self, symbol):
+        return showwork_site.design().split(f'data-ref="t/a:{symbol}"')[1].split("</tr>")[0]
+
+    def more(self, symbol):
+        """Level 3 of a value."""
+        return showwork_site.design().split(f'id="dz-more-t-a-{symbol}"')[1].split("</tr>")[0]
+
+    def test_the_history_is_of_one_value_and_owns_up_to_a_gap(self):
+        self.replace(w=4)
+        self.assertIn("3 mm → 4 mm", self.more("w"))
+        self.assertNotIn("change not recorded", self.more("w"))
+        self.assertNotIn("3 mm → 4 mm", self.more("d"))  # it is the history of w only
+        path = self.root / "scripts" / "t" / "a.py"
+        path.write_text(path.read_text().replace('"w", 3', '"w", 5'))
+        self.assertIn("Now 5 mm, change not recorded.", self.more("w"))
+
+    def test_try_a_new_value_is_for_starting_values(self):
+        self.assertIn('data-dz-try="t/a:w"', self.more("w"))
+        self.assertNotIn("data-dz-try", self.more("d"))
+        self.assertIn("Open its script", self.more("d"))
+
+    def test_an_open_trade_keeps_its_value_open(self):
+        config = {**self.GROUPS, "trades": [{"key": "20260101-000000-aaaa", "values": ["a:w"]}]}
+        (self.root / "scripts" / "design.json").write_text(json.dumps(config))
+        trade = {"type": "trade", "id": "20260101-000000-aaaa", "script": "", "date": "2026-01-01",
+                 "name": "Mark", "title": "Width: 3 or 4", "options": ["3", "4"], "rows": [],
+                 "winner": None}
+        path = self.root / "records" / "general" / "20260101-000000-aaaa-trade.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps(trade))
+        self.save("signoff", {"item": "w", "name": "Mark"})
+        self.assertEqual(self.states()["w"], "open")
+        self.assertIn("Trade open: Width", self.row("w"))
+        path.write_text(json.dumps({**trade, "winner": 0}))
+        self.assertEqual(self.states()["w"], "flexible")
+
+    def test_sign_off_is_offered_where_it_clears_the_mark(self):
+        self.assertIn("data-dz-sign", self.row("w"))
+        self.assertNotIn("data-dz-sign", self.row("d"))  # a computed value
+        self.assertNotIn("No source.", self.more("w"))  # "Not verified" says it
+        self.save("signoff", {"item": "w", "name": "Mark"})
+        self.assertNotIn("data-dz-sign", self.row("w"))
+        self.assertIn("Signed off at 3 mm.", self.more("w"))
+
+    def test_before_we_order_counts_the_cut_dimensions(self):
+        self.assertIn("1 cut dimension · 0 frozen · 1 to settle", showwork_site.design())
+        self.freeze("d")
+        self.assertIn("1 cut dimension · 1 frozen · 0 to settle", showwork_site.design())
+
+    def test_the_checks_of_a_group_count_by_level(self):
+        def check(level):
+            return types.SimpleNamespace(ok=False, accepted=None, level=level)
+
+        self.assertEqual(showwork_design.verdict_words([check("fail")] + [check("warn")] * 3),
+                         ("bad", "1 fail, 3 warn"))
+
+    def test_a_number_in_a_record_compares_by_value(self):
+        w = self.load().value("w")
+        self.assertTrue(showwork_design.same_number("3 mm (0.118 in)", w))
+        self.assertTrue(showwork_design.same_number("0.3 cm", w))
+        self.assertFalse(showwork_design.same_number("2.2098 mm", w))
+
+    def test_the_cad_table_locks_a_frozen_row(self):
+        self.assertNotIn("dz-lock", showwork_site.cad_table())
+        self.freeze("w")
+        self.assertIn('aria-label="Frozen by Mark', showwork_site.cad_table())
