@@ -1,0 +1,16 @@
+{
+ "type": "require",
+ "id": "20261222-215845-ad68",
+ "script": "rde/rde_holes",
+ "date": "2026-12-22",
+ "name": "Mark",
+ "item": "d_fuel",
+ "label": "IPA drill",
+ "rule": "min",
+ "low": 12.0,
+ "unit": "thou",
+ "limit": "at least 12 thou",
+ "text": "Otherwise not only too small to edm but will also clog",
+ "replaces": "20261214-233024-2cc4",
+ "at": "228999"
+}
