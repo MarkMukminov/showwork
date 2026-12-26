@@ -1,0 +1,317 @@
+{
+ "type": "trade",
+ "id": "20261226-192819-2ff3",
+ "script": "",
+ "date": "2026-12-26",
+ "name": "Mark",
+ "title": "Fuel with N2O: ethanol, methanol or isopropanol; propane with O2",
+ "options": [
+  "Ethanol",
+  "Methanol",
+  "Isopropanol",
+  "Propane / O2"
+ ],
+ "rows": [
+  {
+   "label": "Largest intact drop, worst case (the limit is 35 um at most)",
+   "cells": [
+    {
+     "ref": "rde/rde_atomization:d_max_corr_eth"
+    },
+    {
+     "ref": "rde/rde_atomization:d_max_corr_met"
+    },
+    {
+     "ref": "rde/rde_atomization:d_max_corr_ipa"
+    },
+    {
+     "text": "TBD",
+     "source": "NEEDS A RUN. Needs rde_atomization with propane properties, O2 gas density and jet speeds.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Cell size, gas only (IPA: CRECK fit at 7.45 bar; propane/O2: rough guess)",
+   "cells": [
+    {
+     "text": "TBD",
+     "source": "Needs a run of rde_cell_size with ethanol (Cantera and the CRECK file, on the team computer).",
+     "url": ""
+    },
+    {
+     "text": "TBD",
+     "source": "Needs a run of rde_cell_size with methanol (Cantera and the CRECK file, on the team computer).",
+     "url": ""
+    },
+    {
+     "ref": "rde/rde_cell_size:lam"
+    },
+    {
+     "text": "GUESS: 0.04 optimistic to 0.13 conservative mm",
+     "source": "GUESS. Cantera GRI-Mech induction length at 7.45 bar, 290 K, phi 1.3, times a fit constant of 9 (N2O tests) to 29 (propane/O2 data from a search summary, paper not read). Needs rde_cell_size with a pr",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Surface tension at 298 K",
+   "cells": [
+    {
+     "ref": "rde/rde_atomization:sigma_eth"
+    },
+    {
+     "ref": "rde/rde_atomization:sigma_met"
+    },
+    {
+     "ref": "rde/rde_atomization:sigma"
+    },
+    {
+     "text": "7.04 mN/m",
+     "source": "NIST WebBook, propane saturation table (200 to 330 K), sent by Mark on 26 Dec 2026. Straight line between 7.4045 mN/m at 295 K and 6.8016 mN/m at 300 K, read at 298 K.",
+     "url": "https://webbook.nist.gov/cgi/fluid.cgi?ID=C74986"
+    }
+   ]
+  },
+  {
+   "label": "Dynamic viscosity at 290 K (lower breaks up more easily)",
+   "cells": [
+    {
+     "ref": "rde/rde_atomization:mu_eth"
+    },
+    {
+     "ref": "rde/rde_atomization:mu_met"
+    },
+    {
+     "ref": "rde/rde_atomization:mu_fuel"
+    },
+    {
+     "text": "0.106 mPa s",
+     "source": "NIST WebBook, propane saturation table (200 to 330 K), sent by Mark on 26 Dec 2026. 105.80 uPa s at 290 K, saturated liquid.",
+     "url": "https://webbook.nist.gov/cgi/fluid.cgi?ID=C74986"
+    }
+   ]
+  },
+  {
+   "label": "Ohnesorge number at 35 um",
+   "cells": [
+    {
+     "ref": "rde/rde_atomization:Oh_lim_eth"
+    },
+    {
+     "ref": "rde/rde_atomization:Oh_lim_met"
+    },
+    {
+     "ref": "rde/rde_atomization:Oh_lim_ipa"
+    },
+    {
+     "text": "0.0095",
+     "source": "Oh = mu / sqrt(rho sigma L) with L = 35 um, mu 105.8 uPa s, rho 500 kg/m^3, sigma 7.04 mN/m, all from the NIST table.",
+     "url": "https://webbook.nist.gov/cgi/fluid.cgi?ID=C74986"
+    }
+   ]
+  },
+  {
+   "label": "Molar mass of the fuel",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:M_eth"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:M_met"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:M_ipa"
+    },
+    {
+     "text": "44.10 g/mol",
+     "source": "NIST WebBook, propane.",
+     "url": "https://webbook.nist.gov/cgi/cbook.cgi?ID=C74986"
+    }
+   ]
+  },
+  {
+   "label": "Molar mass of the oxidizer (N2O, except the propane column)",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:M_ox"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:M_ox"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:M_ox"
+    },
+    {
+     "text": "32.00 g/mol, O2",
+     "source": "NIST WebBook, oxygen.",
+     "url": "https://webbook.nist.gov/cgi/cbook.cgi?ID=C7782447"
+    }
+   ]
+  },
+  {
+   "label": "O/F mass ratio, phi = 1.3",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:OF_eth"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:OF_met"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:OF_ipa"
+    },
+    {
+     "text": "2.79",
+     "source": "Stoichiometry: C3H8 + 5 O2, phi 1.3.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Fuel share of the propellant mass",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:x_eth"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:x_met"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:x_ipa"
+    },
+    {
+     "text": "0.26",
+     "source": "1 / (1 + O/F).",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Ideal Isp at sea level, gas fuel (CEA, 12 bar)",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:Isp_eth"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:Isp_met"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:Isp_ipa"
+    },
+    {
+     "text": "212.5 s",
+     "source": "NASA CEARUN rocket run sent by Mark on 26 Dec 2026: C3H8 and O2 gases at 290 K, 12 bar, phi = 1.3, equilibrium. c* 1817.0 m/s, Ivac 2237.3 m/s, sonic exit: Isp = (Ivac - p_a c* / P1) / g0. The output",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Ideal Isp at sea level, liquid fuel, N2O gas (CEA, 12 bar)",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:Isp_eth_liq"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:Isp_met_liq"
+    },
+    {
+     "text": "no CEA entry",
+     "source": "CEA has no liquid isopropanol.",
+     "url": ""
+    },
+    {
+     "text": "TBD",
+     "source": "NEEDS A RUN. CEARUN rocket run with C3H8(L) and O2 gas. CEA's liquid entry is at its boiling point, not 290 K.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Ideal Isp at sea level, liquid fuel and liquid N2O (our run, checked against CEA",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:Isp_eth_cor"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:Isp_met_cor"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:Isp_ipa_cor"
+    },
+    {
+     "text": "TBD",
+     "source": "NEEDS A RUN. O2 would be fed as a gas or as cryogenic LOx. Pick the feed state first, then run CEARUN.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Ideal detonation speed, 12 bar, 290 K, phi = 1.3",
+   "cells": [
+    {
+     "ref": "rde/rde_fuel_trade:D_CJ_eth"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:D_CJ_met"
+    },
+    {
+     "ref": "rde/rde_fuel_trade:D_CJ_ipa"
+    },
+    {
+     "text": "2597 m/s",
+     "source": "NASA CEARUN detonation run sent by Mark on 26 Dec 2026: C3H8 and O2 gases at 290 K, 12 bar, phi = 1.3, DET VEL 2596.8 m/s. The output file is not in sources/ yet.",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "label": "Liquid density, about 20 C (kg/m^3)",
+   "cells": [
+    {
+     "ref": "rde/rde_atomization:rho_eth"
+    },
+    {
+     "ref": "rde/rde_atomization:rho_met"
+    },
+    {
+     "ref": "rde/rde_atomization:rho_fuel"
+    },
+    {
+     "text": "500 kg/m^3",
+     "source": "NIST WebBook, propane saturation table (200 to 330 K), sent by Mark on 26 Dec 2026. Straight line between 504.78 at 290 K and 497.24 at 295 K, read at 293 K.",
+     "url": "https://webbook.nist.gov/cgi/fluid.cgi?ID=C74986"
+    }
+   ]
+  },
+  {
+   "label": "Corrosive to aluminum",
+   "cells": [
+    {
+     "text": "TBD",
+     "source": "Not assessed.",
+     "url": ""
+    },
+    {
+     "text": "TBD",
+     "source": "Not assessed.",
+     "url": ""
+    },
+    {
+     "text": "Not corrosive",
+     "source": "Team statement, 2026-12-21. No source filed.",
+     "url": ""
+    },
+    {
+     "text": "Not corrosive",
+     "source": "",
+     "url": ""
+    }
+   ]
+  }
+ ],
+ "winner": 2,
+ "why": "Not corrosive to aluminum, and atomization is similar to methanol's (only 9% worse). The propane/O2 column is preliminary and was not judged.",
+ "at": "783633",
+ "trade": "20261220-182425-fcbc"
+}
