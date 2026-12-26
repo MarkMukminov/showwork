@@ -2,6 +2,7 @@
 
 Everything here is fixed code. No AI runs on the website.
 """
+import base64
 import json
 import textwrap
 import math
@@ -20,6 +21,7 @@ import showwork_lint
 import showwork_notes
 import showwork_quests as quest_list
 import showwork_trades as trade_list
+import showwork_workbook
 import showwork_reports as bugs
 import showwork_words
 from showwork import fmt, parse_unit
@@ -177,8 +179,8 @@ def home():
         f'<div class="cards">{"".join(cards)}</div>'
         for name, cards in sorted(folders.items()))
     bring = ('<label class="drop home" id="home-drop"><b>+ Import code</b>'
-             "<span>Drop a script (.py) here, or click to pick it</span>"
-             '<input type="file" accept=".py,.json" multiple hidden></label>')
+             "<span>Drop a script (.py), a spreadsheet (.xlsx) or a source (.pdf) here, or click to pick it</span>"
+             '<input type="file" accept=".py,.json,.csv,.xlsx,.pdf" multiple hidden></label>')
     return ("<header><h1>Team calculations</h1>"
             '<p class="sub">Open a script to check its math and its sources.</p>'
             '<p><a class="button" href="#/tutorial">New here? Take the tutorial →</a></p>'
@@ -244,6 +246,7 @@ def chain_map(practice=False):
                      f'{x2},{y2}"/>')
         # One value shows its name. More show a count, and a list under the map.
         names = ", ".join(v.label for v in values)
+        listed = "\n".join(v.label for v in values)
         words = values[0].label if len(values) == 1 else f"{len(values)} values"
         if len(values) > 1:
             moves.append(f"<li><b>{page.esc(name_of(a))} → {page.esc(name_of(b))}:</b> "
@@ -253,7 +256,7 @@ def chain_map(practice=False):
         while any(x == other_x and abs(y - other_y) < 30 for other_x, other_y in used):
             y += 30
         used.append((x, y))
-        labels.append(f'<div class="passed" data-tip="{page.esc(names)}" '
+        labels.append(f'<div class="passed" data-tip="{page.esc(listed)}" '
                       f'style="left:{x}px;top:{y}px">{page.esc(words)}</div>')
     boxes = []
     for sid, sheet in sheets.items():
@@ -380,7 +383,7 @@ def design():
     model = design_page.Model({sid: s for sid, s, _ in live if s}, run.records,
                               design_page.read_config(ROOT),
                               {sid: error for sid, s, error in live if not s},
-                              design_page.read_links(ROOT))
+                              design_page.read_links(ROOT), design_page.read_derived(ROOT))
     return design_page.render(model)
 
 
@@ -426,7 +429,8 @@ def freeze_batch(items, fields):
 
 MAX_STACK = 10  # boxes in one column of the diagram, at most
 MAX_UPLOAD_MB = 10  # the biggest file that a person can add to the Sources tab
-UPLOAD_TYPES = ("pdf", "csv", "txt", "png", "jpg", "jpeg")
+UPLOAD_TYPES = ("pdf", "xlsx", "csv", "txt", "out", "png", "jpg", "jpeg")
+GOOGLE_SHEET = re.compile(r"https://docs\.google\.com/spreadsheets/[\w\-./?=&#%:]+")
 
 
 def diagram(show_all=False, practice=False, hide_passed=False, trial="{}"):
@@ -601,11 +605,18 @@ def diagram(show_all=False, practice=False, hide_passed=False, trial="{}"):
             return ticked, people
 
         def describe(v):
+            # site/report.js draws the tip: one fact on each line, and a tab
+            # between a name and its value.
+            def row(u):
+                checks = real(u)
+                mark = "" if not checks else "✓ " if all(c.ok for c in checks) else "✗ "
+                return f"{title_of(u)}\t{mark}{number(u)}"
+
             label, words = v.label, number(v)
-            tip = f"{v.label} ({page.origin(v)})"
+            tip = f"{row(v)}\nWhere from: {page.origin(v)}"
             if v in groups:
                 group = groups[v]
-                tip = ", ".join(f"{u.label}: {number(u)}" for u in group)
+                tip = "\n".join(row(u) for u in group)
                 if real(v):
                     bad = sum(any(not c.ok and c.level == "fail" for c in real(u))
                               for u in group)
@@ -621,7 +632,7 @@ def diagram(show_all=False, practice=False, hide_passed=False, trial="{}"):
                     kind = ("calc" if v.equation or v.code else starting_kind(group))
             elif v.link:
                 kind = "borrowed"
-                tip = f"{v.label}: from {v.link.sheet.title}"
+                tip = f"{row(v)}\nWhere from: {v.link.sheet.title}"
             elif real(v):
                 failed = any(not c.ok and c.level == "fail" for c in real(v))
                 warned = not failed and any(not c.ok for c in real(v))
@@ -652,7 +663,7 @@ def diagram(show_all=False, practice=False, hide_passed=False, trial="{}"):
             name = "Fudge factor"
             said = f". {own.tagged.get('text')}" if own.tagged.get("text") else ""
             return (label, words, "fudge",
-                    f"{tip}\n{name}, marked by {own.tagged.get('name', '')}{said}")
+                    f"{tip}\n{name}: marked by {own.tagged.get('name', '')}{said}")
 
         def with_quest(v, described):
             label, words, kind, tip = described
@@ -675,7 +686,7 @@ def diagram(show_all=False, practice=False, hide_passed=False, trial="{}"):
             found = [c for u in groups.get(v, [v]) for c in unsure(u.link or u)]
             if not found:
                 return described
-            said = "\n".join(dict.fromkeys(f"Not verified. {c.if_not}" for c in found))
+            said = "\n".join(dict.fromkeys(f"Not verified: {c.if_not}" if c.if_not else "Not verified" for c in found))
             return label, words, f"{kind} unverified", f"{tip}\n{said}"
 
         info = {v: with_quest(v, with_warning(v, with_tag(v, describe(v)))) for v in nodes}
@@ -731,7 +742,7 @@ def diagram(show_all=False, practice=False, hide_passed=False, trial="{}"):
                 tick = '<i class="dtick">✓</i>' if ticked else ""
                 badge = f'<span class="dmarks"><span class="dfaces">{faces}</span>{tick}</span>'
                 if people:
-                    tip += "\nSigned off by " + ", ".join(people)
+                    tip += "\nSigned off by: " + ", ".join(people)
             members = []
             for u in groups.get(v, [v]):
                 own = u.link or u
@@ -1024,11 +1035,21 @@ def upload_rules():
 
 
 def uploaded_sources():
-    """JSON: the files that people added to the Sources tab, [{file, title, name, date, size}]."""
+    """JSON: the files that people added to the Sources tab, [{file, title, name, date, size, link}].
+
+    link: the Google Sheet that the file is a copy of, or "".
+    """
     mine = [r for r in quest_list.live(showwork.Run(ROOT).records)
             if r["type"] == "srcfile" and r["script"] == ""]
-    return json.dumps([{k: r.get(k, "") for k in ("file", "title", "name", "date", "size")}
-                       for r in mine])
+    return json.dumps([
+        {**{k: r.get(k, "") for k in ("file", "title", "name", "date", "size")},
+         "link": r.get("link", "") if GOOGLE_SHEET.fullmatch(str(r.get("link", ""))) else ""}
+        for r in mine])
+
+
+def workbook_text(encoded):
+    """An .xlsx file in base64, as text with one line for each cell."""
+    return showwork_workbook.text(base64.b64decode(encoded))
 
 
 def trade_choices():
@@ -1761,7 +1782,7 @@ def new_record(kind, script_id, fields, trial="{}"):
                       fingerprint=v.check_mark(check), version=sheet.version_id)
     elif kind == "close":
         closable = ("flag", "accept", "comment", "quest", "claim", "found",
-                    "require", "qnote", "trade", "freeze")
+                    "require", "qnote", "trade", "freeze", "signoff")
         target = next((r for r in records if r["id"] == fields.get("target")
                        and r["type"] in closable), None)
         if not target:
@@ -1799,6 +1820,11 @@ def new_record(kind, script_id, fields, trial="{}"):
         if size <= 0 or size > MAX_UPLOAD_MB * 1024 * 1024:
             raise ValueError(f"The file is too big. The limit is {MAX_UPLOAD_MB} MB.")
         need("name", "Type your name.")
+        link = str(fields.get("link") or "").strip()
+        if link and not GOOGLE_SHEET.fullmatch(link):
+            raise ValueError("The link must start with https://docs.google.com/spreadsheets/")
+        if link:
+            record["link"] = link
         if any(r["type"] == "srcfile" and r.get("file", "").lower() == file.lower()
                for r in quest_list.live(records)):
             raise ValueError("A file with this name is there already. Rename your file.")

@@ -5,7 +5,7 @@
 const prompts = {};  // the instructions for an AI, by name
 
 async function loadPrompts() {
-  for (const name of ['convert', 'template'])
+  for (const name of ['convert', 'template', 'sheet'])
     prompts[name] ??= await get(`site/prompt_${name}.txt`);
 }
 
@@ -21,8 +21,9 @@ function copyPrompt(button, name, code) {
 const DROP =
   '<label class="drop" id="drop"><b>Drop your files here, or click to pick them</b>' +
   '<span>A showwork script (.py), with its .csv if it has one. ' +
-  'Or an old script with its template (.py and .audit.json).</span>' +
-  '<input type="file" id="files" accept=".py,.json,.csv" multiple hidden></label>' +
+  'Or an old script with its template (.py and .audit.json). ' +
+  'Or a spreadsheet (.xlsx), or a source such as a paper (.pdf).</span>' +
+  '<input type="file" id="files" accept=".py,.json,.csv,.xlsx,.pdf,.txt,.out,.png,.jpg,.jpeg" multiple hidden></label>' +
   '<p class="cite">The code runs in your browser. Import only code that you trust.</p>' +
   '<div id="import-result"></div>';
 
@@ -112,6 +113,15 @@ function showImport() {
     'number, source, equation, and check, and builds its page. No AI does this part.</p></header>' +
     '<h2>From your computer</h2>' + DROP +
     '<p class="cite">To change a page that exists, open it and click <b>Upload a new version</b>.</p>' +
+    '<h2>Sources</h2><p>Add a paper, a report, a photo or a run output. Your scripts and quests can cite it, ' +
+    'and the <a href="#/sources">Sources</a> tab lists it.</p>' +
+    '<div class="acts"><button data-add-source>Add a source…</button></div>' +
+    '<h2>Google Sheets and Excel</h2><p>Keep the original where the team can open it, and turn it into a page.</p>' +
+    '<ol class="steps-list"><li>In Google Sheets, click <b>File → Download → Microsoft Excel (.xlsx)</b>. ' +
+    'This keeps the formulas. A CSV file does not.</li>' +
+    '<li><button class="small" data-add-sheet>Add the spreadsheet…</button></li>' +
+    '<li>Click <b>Turn it into a script</b>. You get a prompt for an AI, with each cell and formula in it.</li></ol>' +
+    '<ul class="library" id="sheets"></ul><div id="sheet-result"></div>' +
     '<h2>Files to practice with</h2><p>Download them, then drop them in the box above. ' +
     'Your team never sees a practice import.</p><ul class="library">' +
     '<li><div><b>The e-bike script</b><span class="cite">It already uses showwork.</span></div>' +
@@ -131,6 +141,14 @@ function showImport() {
   wireDrop();
   for (const button of view.querySelectorAll('[data-scan]'))
     button.onclick = () => showScan(button.dataset.scan, view.querySelector('#import-result'));
+  view.querySelector('[data-add-source]').onclick = () => addFileDialog();
+  view.querySelector('[data-add-sheet]').onclick = () => addFileDialog(null, true);
+  listSheets();
+  if (pendingSheet) {
+    const name = pendingSheet;
+    pendingSheet = null;
+    sheetToScript(name);
+  }
   if (pendingFiles) {
     const files = pendingFiles;
     pendingFiles = null;
@@ -139,6 +157,12 @@ function showImport() {
 }
 
 async function readFiles(files) {
+  // A spreadsheet or a source has its own form. The rest is code.
+  if (!files.some(f => /\.(py|json)$/i.test(f.name))) {
+    const other = files.find(f => !/\.csv$/i.test(f.name));
+    if (other && files.length > 1) return say('Add sources and spreadsheets one at a time.');
+    if (other) return addFileDialog(other);
+  }
   if (files.some(f => f.size > 400000))
     return say('That file is too large. The limit is 400 kB.');
   importFiles(await Promise.all(files.slice(0, 4).map(async f => ({name: f.name, text: await f.text()}))));
@@ -297,6 +321,131 @@ function notReady(code) {
       return tell('That is not the template', 'Paste the whole answer, from the first { to the last }.');
     }
     importFiles([code, {name: 'answer.audit.json', text}]);
+  };
+}
+
+// ---------------------------------------------------------------- sources and spreadsheets
+
+let pendingSheet = null;      // a spreadsheet to turn into a script, from its source page
+const freshFiles = new Map();  // name -> File: added now, before the website has it
+
+// Add a file to the Sources tab. file: what the person dropped, or null.
+async function addFileDialog(file = null, sheet = /\.xlsx$/i.test(file?.name || '')) {
+  const index = await fetch('sources/index.json').then(r => r.json()).catch(() => ({}));
+  const taken = {...index};
+  for (const u of JSON.parse(site.uploaded_sources())) taken[u.file] = u;
+  const rules = JSON.parse(site.upload_rules());
+  const types = sheet ? ['xlsx'] : rules.types;
+  ask(sheet ? 'Add a spreadsheet' : 'Add a source',
+    `<label>The file (${types.join(', ')}, up to ${rules.mb} MB)<input type="file" name="upload" required ` +
+    `accept="${types.map(t => '.' + t).join(',')}"></label>` +
+    '<label>What to call it<input name="src" autocomplete="off"></label>' +
+    (sheet ? '<label>Link to the Google Sheet (optional)<input name="link" autocomplete="off" ' +
+      'placeholder="https://docs.google.com/spreadsheets/…"></label>' +
+      '<p class="cite">The link opens only for people that the sheet is shared with.</p>' : '') +
+    nameBox() + '<p class="cite">The repository is public, so everyone can read the file and the link. ' +
+    (gitHubKey() ? '' : '<b>Adding a file needs the GitHub key of the <a href="#/share">Share</a> page.</b>') + '</p>',
+    'Add it', f => {
+      const button = dialog.querySelector('button.primary');
+      const error = dialog.querySelector('.err');
+      if (sheet && !/\.xlsx$/i.test(f.upload.name)) throw new Error('Pick the .xlsx file.');
+      remember(f.name);
+      error.textContent = '';
+      button.disabled = true;
+      button.textContent = 'Adding…';
+      uploadSource(f.upload, f, rules, taken).then(name => {
+        freshFiles.set(name, f.upload);
+        if (sheet && pageName() === 'import') sheetToScript(name);
+      }).catch(err => {
+        error.textContent = why(err);
+        button.disabled = false;
+        button.textContent = 'Add it';
+      });
+    }, false);
+  if (file) {
+    const box = new DataTransfer();
+    box.items.add(file);
+    dialog.querySelector('[name=upload]').files = box.files;
+  }
+}
+
+const savedSheets = () => JSON.parse(site.uploaded_sources()).filter(u => /\.xlsx$/i.test(u.file));
+
+function listSheets() {
+  const list = view.querySelector('#sheets');
+  list.innerHTML = savedSheets().map(u =>
+    `<li><div><b>${esc(u.title)}</b><span class="cite">${esc(u.file)} · added by ${esc(u.name)} on ${esc(u.date)}</span></div>` +
+    '<span class="acts">' +
+    (u.link ? `<a class="button small" href="${esc(u.link)}" target="_blank" rel="noopener">Google Sheet</a>` : '') +
+    `<a class="button small" href="#/source/${encodeURIComponent(u.file)}">View</a>` +
+    `<a class="button small" href="sources/${encodeURIComponent(u.file)}" download="${esc(u.file)}">Download</a>` +
+    `<button class="small" data-to-script="${esc(u.file)}">Turn it into a script</button></span></li>`).join('');
+  for (const button of list.querySelectorAll('[data-to-script]'))
+    button.onclick = () => sheetToScript(button.dataset.toScript);
+}
+
+const MOST_CELLS = 4000;  // lines of a spreadsheet in the prompt
+
+// The prompt that turns a spreadsheet into a script, with each cell in it.
+function sheetPrompt(name, about, cells) {
+  const lines = cells.trimEnd().split('\n');
+  const py = v => JSON.stringify(v || '');
+  return prompts.sheet + prompts.convert.replace(/\s*MY CODE\s*$/, '') +
+    '\n\nTHE SOURCE OF THIS SCRIPT (use it as it is)\n' +
+    `SHEET = Source(${py(about?.title || name)}, ${py(`Team spreadsheet ${name}, added by ${about?.name || 'the team'} on ${about?.date || 'an unknown date'}.`)},\n` +
+    `               file=${py('sources/' + name)}${about?.link ? `, url=${py(about.link)}` : ''})\n` +
+    `\n----- THE SPREADSHEET: ${name} -----\n` + lines.slice(0, MOST_CELLS).join('\n') +
+    (lines.length > MOST_CELLS ? `\n(${lines.length - MOST_CELLS} more lines are not here. ` +
+      'Tell me that the text is not complete, and ask me for the part that you need.)' : '') + '\n';
+}
+
+async function sheetToScript(name) {
+  listSheets();
+  const into = view.querySelector('#sheet-result');
+  into.innerHTML = '<p class="cite">Reading the spreadsheet…</p>';
+  rampInto(into, {top: true});
+  let cells;
+  try {
+    let file = freshFiles.get(name);
+    if (!file) {
+      const answer = await fetch(`sources/${encodeURIComponent(name)}`);
+      if (!answer.ok) throw new Error('The website does not have this file yet. Try again in some minutes.');
+      file = await answer.blob();
+    }
+    const {base64} = await import('./source.js');
+    cells = site.workbook_text(await base64(file));
+    await loadPrompts();
+  } catch (err) {
+    into.innerHTML = `<div class="check fail">${esc(why(err))}</div>`;
+    return;
+  }
+  const about = savedSheets().find(u => u.file === name);
+  const text = sheetPrompt(name, about, cells);
+  const count = cells.split('\n').filter(l => /![A-Z]+\d+: /.test(l)).length;
+  const formulas = cells.split('\n').filter(l => /![A-Z]+\d+: (=|\(the formula)/.test(l)).length;
+  into.innerHTML = `<div class="check warn"><b>Turn ${esc(about?.title || name)} into a script</b>` +
+    `<p>showwork read ${count} cells, and ${formulas} of them are formulas.</p><ol>` +
+    '<li><button class="small" data-copy>Copy the prompt and the cells</button></li>' +
+    '<li>Paste it into an AI. Answer its questions about units.</li>' +
+    '<li>Paste the script here.<textarea class="field" rows="6" spellcheck="false" ' +
+    'placeholder="from showwork import Equation, Sheet, Source …"></textarea>' +
+    '<button class="small" data-use>Import this script</button></li></ol>' +
+    '<p class="cite">Then compare the page with the sheet. The script has a check for each result.</p>' +
+    '<details class="inner"><summary>Read the prompt</summary><pre class="code wrap"></pre></details></div>';
+  into.querySelector('pre').textContent = text;
+  const copy = into.querySelector('[data-copy]');
+  copy.onclick = () => {
+    const shown = () => { into.querySelector('details').open = true; };
+    if (!navigator.clipboard) return shown();
+    navigator.clipboard.writeText(text).then(() => { copy.textContent = 'Copied ✓'; }, shown);
+  };
+  into.querySelector('[data-use]').onclick = () => {
+    // An AI often puts words around the script. Take only the code block.
+    const answer = into.querySelector('textarea').value;
+    const code = /```(?:python|py)?[ \t]*\n([\s\S]*?)```/.exec(answer)?.[1] ?? answer;
+    if (!code.trim()) return tell('Nothing to import', 'Paste the script of the AI first.');
+    importFiles([{name: `${cleanName(name.replace(/\.xlsx$/i, ''))}.py`, text: code}]);
+    rampInto(view.querySelector('#import-result'), {top: true});
   };
 }
 

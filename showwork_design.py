@@ -58,6 +58,12 @@ def read_links(root):
     return [(t["key"], [split(r) for r in t["values"]]) for t in data.get("trades", [])]
 
 
+def read_derived(root):
+    """The refs of starting values that follow from another choice. The page leaves them out."""
+    data, split = _config(root)
+    return {split(r) for r in data.get("derived", {})}
+
+
 # ---------------------------------------------------------------- freezes
 
 def freezes(records):
@@ -114,6 +120,11 @@ def freeze_part(v, fields):
         raise ValueError(f"{v.label} is {v.plain} now. Reload the page and check it again.")
     return {"item": v.symbol, "label": v.label, "value": v.shown, "unit": v.unit,
             "shown": v.plain, "note": str(fields.get("note") or "").strip()[:300]}
+
+
+def is_part(v):
+    """True for a standard part that a rule picks from a table, such as an O-ring."""
+    return bool(v.table and (v.equation or v.code))
 
 
 def owner(v):
@@ -236,7 +247,7 @@ def check_line(v, c):
 class Model:
     """Each listed value, with what it rests on and what rests on it."""
 
-    def __init__(self, sheets, records, config, errors=None, links=()):
+    def __init__(self, sheets, records, config, errors=None, links=(), derived=()):
         """sheets: {script id: sheet} of the live scripts. records: all records."""
         self.sheets, self.records = sheets, records
         self.errors = errors or {}
@@ -274,6 +285,7 @@ class Model:
         # The other starting values that a person can change, and each other frozen value.
         extra = [v for sid in sorted(sheets) for v in sheets[sid].inputs
                  if not v.link and v not in listed and v not in cut
+                 and ((sid, v.symbol) not in derived or (sid, v.symbol) in self.freeze)
                  and (v.group == "judgment" or (sid, v.symbol) in self.freeze)]
         for key in self.freeze:
             v = self.find(key)
@@ -386,10 +398,11 @@ class Model:
         return found
 
     def signoffs(self, v):
-        """The sign-off records of v and of its copies."""
+        """The sign-off records of v and of its copies, without the ones taken back."""
         holders = {(x.sheet.id, x.symbol) for x in [v, *self.copies.get(v, [])]}
-        return [r for r in self.records
-                if r["type"] == "signoff" and (r["script"], r.get("item")) in holders]
+        taken_back = {r.get("target") for r in self.records if r["type"] == "close"}
+        return [r for r in self.records if r["id"] not in taken_back
+                and r["type"] == "signoff" and (r["script"], r.get("item")) in holders]
 
     def freeze_history(self, v):
         """(freeze record, the record that ended it or None), for each freeze of v."""
@@ -623,7 +636,7 @@ def value_rows(model, v, group, label=None, symbol=None, show_script=False):
             f'<td class="dz-value"><button type="button" class="dz-name" aria-expanded="false" '
             f'aria-controls="{esc(more)}">{esc(label)}</button> <code>{esc(symbol)}</code>'
             f"{tagged}{script}</td>"
-            f'<td class="n">{esc(v.plain)}</td>'
+            f'<td class="n">{esc(v.text if is_part(v) else v.plain)}</td>'
             f'<td class="dz-why">{short_why(model, v, state)}</td>'
             f'<td class="dz-act">{buttons}</td></tr>'
             f'<tr class="dz-more" id="{esc(more)}" hidden><td colspan="6">'

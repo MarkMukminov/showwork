@@ -23,6 +23,9 @@ A team website that shows the math of each calculation script: each step, each e
 | See all checks | The list at the top of a script shows each check. **Checks** shows all scripts. |
 | Get a missing value | Click **Quests**. Claim one, get the value, and sign off to earn a trophy. |
 | See how scripts connect | Click **Map**. |
+| Add a source | Click **Import code**, then **Add a source**. The **Sources** tab lists it. This needs the GitHub key of the Share page. |
+| Bring in a Google Sheet | Download it as **.xlsx**, then click **Import code** and **Add the spreadsheet**. The team can view it, download it, or open the Google Sheet. **Turn it into a script** gives you a prompt for an AI, with each cell and formula in it. |
+| Take back a sign-off | Open the value and click **Take it back** next to the sign-off. |
 | Import a script | Drop the file on the box on the main page. Or click **Import code** and then **Scan it** next to a script in the library. showwork shows each number, source, equation, and check that it finds. |
 | Download a script | Open its page. Click **Download script** under the title. |
 | Upload a new version | Open the page. Click **Upload a new version**. Pick the file, or edit the code there. |
@@ -149,6 +152,7 @@ PEGASUS = Source("ARIS PEGASUS report", "The full reference.",
 - Copy `quote=` exactly from the file. A match ignores spaces and line breaks. Never write a quote from memory.
 - If you did not read the file, leave `quote` empty. The viewer then says that no exact location is recorded.
 - Never invent a file path, a source, or a quote. If a file is missing, ask for it.
+- A quote from a spreadsheet (.xlsx) is the line of its cell, as the source viewer shows it: `Sheet1!B7: =B5*B6 → 12.3`.
 - A web page such as NIST or CODATA stays a `url=`.
 - The repo is public, and GitHub refuses a file over 100 MB. Keep only the title page and the cited pages of a PDF. Write their page numbers in `sources/index.json`.
 - `python3 scripts/rde/_lint.py` fails if a file is missing or a quote is not in it. It needs `pypdf` or `pdftotext` for a PDF.
@@ -256,6 +260,7 @@ For the right column, use checks (`sheet.check`) and sign-offs by people.
 | `showwork_figures.py` | Plots, 3D plots, and tables. |
 | `showwork_legacy.py` | Old scripts that use a template. |
 | `showwork_lint.py`, `lint.py` | The script checker. |
+| `showwork_workbook.py` | Reads the cells and formulas of an .xlsx file. |
 | `showwork_reports.py` | Bugs and feature requests. |
 | `showwork_quests.py` | The quests page and the trophies. |
 | `showwork_trades.py` | The Trades page: two options side by side. |

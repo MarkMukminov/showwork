@@ -93,11 +93,45 @@ bubble.className = 'bubble';  // the charts use the name 'tip'
 bubble.setAttribute('role', 'tooltip');
 bubble.hidden = true;
 
+// Lines that start with these words get a color.
+const TIP_KINDS = [['Not verified', 'warn'], ['Signed off by', 'ok'], ['Quest', 'quest'],
+  ['Fudge factor', 'warn'], ['Where from', 'soft']];
+const TIP_ROWS = 12;  // a longer list ends with a count
+
+// A tip of one line is plain. In a longer one each line is a fact, and a line
+// with a tab is a name and its value. Only text goes in, never HTML.
+function fillTip(text) {
+  const lines = text.split('\n').filter(l => l.trim());
+  const rich = lines.length > 1 || text.includes('\t');
+  bubble.classList.toggle('rich', rich);
+  bubble.textContent = rich ? '' : text;
+  if (!rich) return;
+  const add = (into, tag, words, kind = '') => {
+    const el = Object.assign(document.createElement(tag), {textContent: words, className: kind});
+    into.append(el);
+    return el;
+  };
+  const rows = lines.filter(l => l.includes('\t'));
+  for (const line of rows.slice(0, TIP_ROWS)) {
+    const [name, value] = line.split('\t');
+    const row = add(bubble, 'div', '', 'tip-row');
+    add(row, 'span', name);
+    add(row, 'b', value, value.startsWith('✗') ? 'bad' : value.startsWith('✓') ? 'ok' : '');
+  }
+  if (rows.length > TIP_ROWS) add(bubble, 'div', `and ${rows.length - TIP_ROWS} more`, 'tip-line soft');
+  for (const line of lines.filter(l => !l.includes('\t'))) {
+    const [lead, kind] = TIP_KINDS.find(([words]) => line.startsWith(words)) || ['', ''];
+    const el = add(bubble, 'div', '', `tip-line ${kind}`);
+    if (lead) add(el, 'b', lead);
+    el.append(line.slice(lead.length));
+  }
+}
+
 function showTip(target) {
   const el = target.closest?.('[data-tip]');
   if (!el) { bubble.hidden = true; return; }
   (el.closest('dialog') || document.body).append(bubble);  // above a dialog too
-  bubble.textContent = el.getAttribute('data-tip');
+  fillTip(el.getAttribute('data-tip'));
   bubble.hidden = false;
   const at = el.getBoundingClientRect();
   const size = bubble.getBoundingClientRect();

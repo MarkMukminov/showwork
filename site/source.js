@@ -36,8 +36,18 @@ const note = (into, words) => {
   into.querySelector('.source-note').textContent = words;
 };
 
+// The bytes of a file as base64, for Python.
+export async function base64(blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(binary);
+}
+
 async function showText(into, url, quote) {
-  const text = await (await fetch(url)).text();
+  const file = await fetch(url);
+  // A spreadsheet shows as one line for each cell, with its formula.
+  const text = /\.xlsx$/i.test(url) ? site.workbook_text(await base64(await file.blob())) : await file.text();
   const pre = document.createElement('pre');
   pre.className = 'source-text';
   const found = quote && findQuote(text, quote);
@@ -112,17 +122,17 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 export async function listSources(into) {
   const index = await (await fetch('sources/index.json')).json();
   for (const u of JSON.parse(site.uploaded_sources()))
-    index[u.file] = {title: u.title, by: u.name, date: u.date, size: u.size};
+    index[u.file] = {title: u.title, by: u.name, date: u.date, size: u.size, link: u.link};
   const rows = Object.entries(index).map(([name, s]) => {
     if (s.by) return `<tr><td><a href="#/source/${encodeURIComponent(name)}">${esc(s.title || name)}</a></td>` +
-      `<td>${esc(name)}</td><td>whole file, ${(s.size / 1048576).toFixed(1)} MB, added by ${esc(s.by)} on ${esc(s.date)}</td></tr>`;
+      `<td>${esc(name)}</td><td>whole file, ${(s.size / 1048576).toFixed(1)} MB, added by ${esc(s.by)} on ${esc(s.date)}${s.link ? ` · <a href="${esc(s.link)}" target="_blank" rel="noopener">Google Sheet</a>` : ''}</td></tr>`;
     const kept = s.pages ? `${s.pages.length} of ${s.of} pages kept (${s.pages.join(', ')})` : 'whole file';
     return `<tr><td><a href="#/source/${encodeURIComponent(name)}">${s.title || name}</a></td>` +
       `<td>${name}</td><td>${kept}</td></tr>`;
   }).join('');
   into.innerHTML = '<div class="source-view"><h1>Sources</h1><p class="source-note">Copies of the files ' +
     'that the scripts cite. A PDF keeps only its title page and the cited pages. ' +
-    'Open one to read it.</p><table class="lookup"><tr><th>File</th><th>Name</th><th>Kept</th></tr>' +
+    'Open one to read it. <a href="#/import">Add a source or a spreadsheet</a>.</p><table class="lookup"><tr><th>File</th><th>Name</th><th>Kept</th></tr>' +
     rows + '</table></div>';
 }
 
@@ -142,11 +152,30 @@ export async function showSource(into, path) {
   if (!csv && !/^\w[\w.-]*$/.test(name)) return note(view, 'This is not a file of sources/.');
   const url = csv ? name : `sources/${name}`;
   view.querySelector('[data-file]').href = url;
+  if (/\.xlsx$/i.test(name)) {
+    const link = JSON.parse(site.uploaded_sources()).find(u => u.file === name)?.link;
+    const open = view.querySelector('[data-file]');
+    open.textContent = 'Download the original file';
+    open.download = name;
+    open.insertAdjacentHTML('afterend', (link
+      ? ` <a href="${esc(link)}" target="_blank" rel="noopener">Open the Google Sheet</a>` : '') +
+      ' <button class="small" data-to-script>Turn it into a script…</button>');
+    view.querySelector('[data-to-script]').onclick = () => {
+      pendingSheet = name;  // import.js
+      location.hash = '#/import';
+    };
+  }
   if (quote) view.querySelector('.source-quote').textContent = `“${quote}”`;
   try {
     const there = await fetch(url, {method: 'HEAD'});
     if (!there.ok) return note(view, `The file ${url} is missing.`);
-    const found = name.endsWith('.pdf') ? await showPdf(view, url, name, quote, page)
+    if (/\.(png|jpe?g)$/i.test(name)) {
+      const img = Object.assign(new Image(), {src: url, alt: name});
+      img.style.maxWidth = '100%';
+      view.querySelector('.source-body').append(img);
+      return note(view, quote ? 'This is a picture, so the quote cannot be highlighted.' : '');
+    }
+    const found = /\.pdf$/i.test(name) ? await showPdf(view, url, name, quote, page)
       : await showText(view, url, quote);
     note(view, !quote ? 'No exact location is recorded for this value yet.'
       : found ? 'The quote is highlighted in yellow.'

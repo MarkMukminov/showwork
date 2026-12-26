@@ -13,6 +13,7 @@ import traceback
 from pathlib import Path
 
 import showwork
+import showwork_workbook
 
 LEVELS = ("ERROR", "WARNING", "NOTE")
 # Numbers that an equation can hold without a source: halves, squares, percent.
@@ -154,6 +155,8 @@ def quote_in(quote, text):
 
 def file_texts(path):
     """The text of a source file, once for each reader that this computer has."""
+    if path.suffix.lower() == ".xlsx":
+        return [showwork_workbook.text(path.read_bytes())]
     if path.suffix.lower() != ".pdf":
         return [path.read_text(encoding="utf-8", errors="replace")]
     found = []

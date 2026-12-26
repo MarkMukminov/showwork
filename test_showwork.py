@@ -1,4 +1,6 @@
 """Run:  python3 test_showwork.py"""
+import zipfile
+import io
 import importlib.util
 import html
 import json
@@ -18,6 +20,7 @@ sys.dont_write_bytecode = True
 
 import showwork
 import showwork_trades as trade_list
+import showwork_workbook
 import showwork_page
 import showwork_quests
 import showwork_lint
@@ -300,6 +303,59 @@ class Rules(unittest.TestCase):
         self.assertEqual(sheet.recompute({x: 9})(y), 2.0)
 
 
+def small_workbook():
+    """The bytes of an .xlsx file with two sheets, a formula and a copied formula."""
+    main = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+    rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    parts = {
+        "xl/workbook.xml": f'<workbook {main} xmlns:r="{rel}"><sheets><sheet name="Flow" r:id="a"/>'
+                           '<sheet name="My notes" r:id="b"/></sheets></workbook>',
+        "xl/_rels/workbook.xml.rels": '<Relationships xmlns="x"><Relationship Id="a" '
+                                      'Target="worksheets/sheet1.xml"/><Relationship Id="b" '
+                                      'Target="/xl/worksheets/sheet2.xml"/></Relationships>',
+        "xl/sharedStrings.xml": f"<sst {main}><si><t>Mass flow</t></si>"
+                                "<si><r><t>Two </t></r><r><t>parts</t></r></si></sst>",
+        "xl/worksheets/sheet1.xml": f'<worksheet {main}><sheetData><row><c r="A1" t="s"><v>0</v></c>'
+                                    '<c r="B1"><v>0.5</v></c><c r="C1"/></row><row>'
+                                    '<c r="B2"><f t="shared" si="0" ref="B2:B3">B1*2</f><v>1</v></c>'
+                                    '<c r="B3"><f t="shared" si="0"/><v>2</v></c></row></sheetData></worksheet>',
+        "xl/worksheets/sheet2.xml": f'<worksheet {main}><sheetData><row><c r="A1" t="s"><v>1</v></c>'
+                                    '<c r="B1" t="b"><v>1</v></c></row></sheetData></worksheet>',
+    }
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as book:
+        for name, words in parts.items():
+            book.writestr(name, words)
+    return out.getvalue()
+
+
+class Workbooks(unittest.TestCase):
+    def test_each_cell_is_one_line(self):
+        self.assertEqual(showwork_workbook.text(small_workbook()).splitlines(), [
+            "=== Flow ===", "Flow!A1: Mass flow", "Flow!B1: 0.5", "Flow!B2: =B1*2 → 1",
+            "Flow!B3: (the formula of B2, copied here: =B1*2) → 2", "",
+            "=== My notes ===", "'My notes'!A1: Two parts", "'My notes'!B1: TRUE"])
+
+    def test_a_file_that_is_not_a_workbook(self):
+        with self.assertRaisesRegex(ValueError, "not an Excel file"):
+            showwork_workbook.text(b"name,value")
+
+    def test_the_linter_finds_a_quote_in_a_cell(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "sources").mkdir()
+            (root / "scripts").mkdir()
+            (root / "sources" / "flow.xlsx").write_bytes(small_workbook())
+            (root / "scripts" / "a.py").write_text(
+                'S = Source("a", "a", file="sources/flow.xlsx")\n'
+                'x = sheet.input("x", 1, "m", "X", source=S, quote="Flow!B2: =B1*2 → 1")\n'
+                'y = sheet.input("y", 1, "m", "Y", source=S, quote="Flow!B2: =B1*3 → 1")\n',
+                encoding="utf-8")
+            errors = showwork_lint.check_sources(root)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("B1*3", errors[0])
+
+
 class SignOffs(Folder):
     def test_a_signoff_needs_a_name(self):
         with self.assertRaisesRegex(ValueError, "name"):
@@ -323,6 +379,19 @@ class SignOffs(Folder):
         self.save("signoff", {"item": "h", "name": "Ana"})
         self.edit('"h = 12 * lam"', '"h = 13 * lam"')
         self.assertEqual(self.valid("h"), [])
+
+    def test_a_signoff_can_be_taken_back(self):
+        self.save("signoff", {"item": "T_0", "name": "Ana"})
+        self.save("signoff", {"item": "T_0", "name": "Ben"})
+        sheet = self.load()
+        ana = next(r for r, _ in sheet.signoffs(sheet.value("T_0")) if r["name"] == "Ana")
+        self.assertIn('data-what="signoff"', showwork_site.script(CHAMBER))
+        with self.assertRaisesRegex(ValueError, "name"):
+            self.save("close", {"target": ana["id"], "name": ""})
+        self.save("close", {"target": ana["id"], "name": "Ana"})
+        self.assertEqual(self.valid("T_0"), ["Ben"])
+        self.save("signoff", {"item": "T_0", "name": "Ana"})  # and signed again
+        self.assertEqual(sorted(self.valid("T_0")), ["Ana", "Ben"])
 
     def test_no_signoff_in_test_mode(self):
         self.save("signoff", {"item": "T_0", "name": "Ana"})
@@ -616,7 +685,7 @@ class DiagramSigners(Folder):
         v = next(v for v in showwork_site.load(CHAMBER).inputs if not v.source and not v.link)
         self.save("signoff", {"item": v.symbol, "name": "Ana"})
         box = next(b for b in re.findall(r'<div class="dbox choice[^"]*".*?</div>', showwork_site.diagram(), re.S)
-                   if "Signed off by Ana" in b)
+                   if "Signed off by: Ana" in b)
         self.assertIn('<i class="dtick">✓</i>', box)
         self.assertRegex(box, r'<span class="dfaces"><svg class="face')
 
@@ -853,6 +922,16 @@ class Quests(Folder):
                            ({"name": "Claude"}, "person"), ({"file": "RUN-3.PDF"}, "there already")):
             with self.assertRaisesRegex(ValueError, words):
                 self.save("srcfile", {**ok, **bad}, script="")
+
+    def test_a_spreadsheet_keeps_its_google_link(self):
+        ok = {"file": "budget.xlsx", "size": 1000, "title": "Budget", "name": "Ana"}
+        for bad in ("javascript:alert(1)", "https://example.com/spreadsheets/d/1",
+                    'https://docs.google.com/spreadsheets/d/1" onclick="x'):
+            with self.assertRaisesRegex(ValueError, "docs.google.com"):
+                self.save("srcfile", {**ok, "link": bad}, script="")
+        link = "https://docs.google.com/spreadsheets/d/1aB-c_9/edit?gid=0#gid=0"
+        self.save("srcfile", {**ok, "link": link}, script="")
+        self.assertEqual(json.loads(showwork_site.uploaded_sources())[0]["link"], link)
 
     def test_a_value_can_come_from_a_hand_calculation(self):
         self.save("claim", self.QUEST)
@@ -2677,6 +2756,20 @@ class DesignFile(unittest.TestCase):
             for sid, symbol in checks:
                 v = self.official.load(sid).value(symbol)
                 self.assertTrue(v.verdict or v.checks, f"{sid}:{symbol} has no check")
+
+    def test_a_group_lists_only_what_a_person_decides(self):
+        for name, values, _ in showwork_design.read_config(HERE):
+            for sid, symbol in values:
+                v = self.official.load(sid).value(symbol)
+                self.assertTrue(showwork_design.is_part(v) or not (v.equation or v.code),
+                                f"{sid}:{symbol} in {name} is computed")
+        page = showwork_site.design()
+        derived = showwork_design.read_derived(HERE)
+        self.assertTrue(derived)
+        for sid, symbol in derived:
+            self.official.load(sid).value(symbol)  # raises if it is not there
+            self.assertNotIn(f"<code>{symbol}</code>", page)
+        self.assertIn("AS568-050", page)
 
     def test_no_frozen_number_moved(self):
         self.assertEqual([f"{r['script']}:{r['item']} was frozen at {r.get('shown')}"

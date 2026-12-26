@@ -183,20 +183,23 @@ def origin_words(v, sheet, web):
 
 # ---------------------------------------------------------------- the team
 
-def signed_list(sheet, v):
+def signed_list(sheet, v, web=False):
     lines = []
     for r, still_true in sheet.signoffs(v):
         who = avatar.who(r.get("name", ""))
         note = f" · {esc(r['note'])}" if r.get("note") else ""
+        # Anyone can take a sign-off back. The saved record stays in records/.
+        undo = (f' <button class="small" data-resolve="{esc(r["id"])}" data-what="signoff">'
+                'Take it back…</button>') if web else ""
         if still_true:
             lines.append(
                 f'<p class="sig ok">✓ {who} signed off on '
-                f'{esc(r.get("value", ""))} · {esc(r.get("date", ""))}{note}</p>')
+                f'{esc(r.get("value", ""))} · {esc(r.get("date", ""))}{note}{undo}</p>')
         else:
             lines.append(
                 f'<p class="sig stale">Expired: {who} signed '
                 f'{esc(r.get("value", ""))}. The value or its source changed '
-                'after that.</p>')
+                f'after that.{undo}</p>')
     return "".join(lines)
 
 
@@ -246,7 +249,7 @@ def comment_list(sheet, item, v=None, web=False):
 
 def team(sheet, item, label, web, v=None):
     """Sign-offs and comments for one thing. item "" is the whole script."""
-    parts = (signed_list(sheet, v) if v else "") + comment_list(sheet, item, v, web)
+    parts = (signed_list(sheet, v, web) if v else "") + comment_list(sheet, item, v, web)
     if v:
         parts = quest_list.value_notes(sheet, v, web) + parts
     if web:

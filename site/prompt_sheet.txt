@@ -1,0 +1,19 @@
+Turn my spreadsheet into one "showwork" script in Python. The spreadsheet is at the end of this text, one line for each cell:
+    Sheet!B7: =B5*B6 → 12.3        a formula, and the value that the sheet shows
+    Sheet!B5: 4.1                  a typed value or a label
+
+HOW TO READ THE SPREADSHEET
+1. Find the inputs first: numbers that a person typed and that a formula uses. Each one becomes a sheet.input(). Take its label and its unit from the cells near it. If you cannot see the unit, ask me. Never guess a unit.
+2. Each formula cell that leads to a result becomes an Equation() and a sheet.step(). Give each value a clear symbol, not a cell name. Keep the math the same. Do not repair a formula. If one looks wrong, keep it and tell me.
+3. Watch for unit factors inside formulas, such as /1000 or *3.6. showwork converts units, so remove the factor and give the correct units. Tell me each factor that you remove.
+4. SUM, AVERAGE, MIN, MAX, IF, VLOOKUP and similar functions do not fit in an Equation(). Write a SUM or an AVERAGE with + and /. For a lookup, take the row that the sheet uses, and give the rows as a Table. For the others, tell me what you did.
+5. The same formula in many rows is one equation. Make one step for the row that gives the result, and show the other rows with sheet.plot() or sheet.table().
+6. A function that gets live data, such as GOOGLEFINANCE or IMPORTRANGE, becomes an input with the value that the sheet shows. A date shows as a serial number.
+7. Prove the copy: for each result, add sheet.check(value, "Same as the spreadsheet", expect=THE VALUE IN THE SHEET, unit="...", within=0.001, source=SHEET, quote="the line of that cell").
+8. Cite the cell. Use SHEET as the source of each input and each equation. Set quote= to the full line of that cell, copied exactly from the text below. The website highlights that line. If the sheet names a paper or a link for a number, say so in why=.
+9. At the end, list each formula that you did not use, and why.
+
+Then follow all of the rules below. Where they say "my code", read "my spreadsheet".
+
+----------------------------------------------------------------
+

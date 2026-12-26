@@ -223,6 +223,18 @@ dialog .picks input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
   text-transform:none;letter-spacing:0;padding:6px 10px;border-radius:7px;
   pointer-events:none;box-sizing:border-box}
 .bubble[hidden]{display:none}
+.bubble.rich{max-width:min(350px,calc(100vw - 16px));padding:9px 12px;white-space:normal}
+.tip-row{display:flex;justify-content:space-between;gap:16px;padding:3px 0}
+.tip-row+.tip-row{border-top:1px solid #383838}
+.tip-row span{color:#d4d4d4}
+.tip-row b{text-align:right;flex:0 1 auto;max-width:60%}
+.tip-row+.tip-line{margin-top:5px;border-top:1px solid #555;padding-top:6px}
+.tip-line{padding:2px 0}
+.tip-line.soft{color:#b9b9b9}
+.tip-line.warn b{color:#ffc85a}
+.tip-line.quest b{color:#9cc7ff}
+.tip-line.ok b,.tip-row b.ok{color:#7ddc96}
+.tip-row b.bad{color:#ff9184}
 [data-tip]{cursor:help}
 button[data-tip],button [data-tip],a [data-tip],summary [data-tip]{cursor:pointer}
 .face{width:21px;height:21px;border-radius:50%;vertical-align:-6px;margin-right:6px;flex:none}

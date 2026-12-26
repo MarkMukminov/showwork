@@ -1086,11 +1086,16 @@ class Sheet(Figures):
             f"'{self.title}' has no value '{symbol}'. It has: {have}")
 
     def signoffs(self, v):
-        """(record, still true) for each sign-off in the current version."""
+        """(record, still true) for each sign-off in the current version.
+
+        A sign-off that a person took back is not here.
+        """
+        taken_back = self.closed()
         return [(r, r.get("fingerprint") == v.fingerprint)
                 for r in self.records
                 if r["type"] == "signoff" and r.get("item") == v.symbol
-                and r.get("version", "") == self.version_id]
+                and r.get("version", "") == self.version_id
+                and r["id"] not in taken_back]
 
     def comments(self, item):
         """item: a symbol, 'section:TITLE', or '' for the whole script."""

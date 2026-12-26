@@ -62,7 +62,7 @@ async function boot() {
   const modules = ['showwork.py', 'showwork_figures.py', 'showwork_legacy.py', 'showwork_marks.py',
     'showwork_characters.py', 'showwork_avatar.py', 'showwork_quests.py', 'showwork_trades.py', 'showwork_page.py',
     'showwork_reports.py', 'showwork_lint.py', 'showwork_notes.py', 'showwork_values.py',
-    'showwork_map.py', 'showwork_words.py', 'showwork_design.py',
+    'showwork_map.py', 'showwork_words.py', 'showwork_design.py', 'showwork_workbook.py',
     'showwork_site.py'];
   const files = [...modules, ...listed];
   const [texts] = await Promise.all(
@@ -1071,6 +1071,7 @@ function acceptDialog(about, check) {
 }
 
 const CLOSE = {
+  signoff: ['Take back this sign-off', 'Take it back'],
   flag: ['Clear this flag', 'Clear it'],
   accept: ['Undo the accept', 'Undo it'],
   callout: ['Mark as done', 'Done'],
@@ -1372,9 +1373,12 @@ function sendWithSource(kind, script, f, box) {
     .catch(err => { dialog.querySelector('.err').textContent = why(err); });
 }
 
+// A file name that is safe in a link: "My Sheet (1).xlsx" becomes "My-Sheet-1.xlsx".
+const sourceName = name => name.replace(/[^\w.-]+/g, '-').replace(/-+\./g, '.').replace(/^[^A-Za-z0-9_]+/, '');
+
 // Put a new file into sources/ of the repository, and list it in the Sources tab.
 async function uploadSource(file, f, rules, taken) {
-  const name = file.name.replace(/\s+/g, '-');
+  const name = sourceName(file.name);
   if (file.size > rules.mb * 1024 * 1024)
     throw new Error(`The file is ${(file.size / 1048576).toFixed(1)} MB. The limit is ${rules.mb} MB.`);
   if (taken[name]) throw new Error('A file with this name is there already. Rename your file.');
@@ -1382,7 +1386,7 @@ async function uploadSource(file, f, rules, taken) {
     throw new Error('Adding a file needs the GitHub key. Open the Share page, paste the key, and try again.');
   // Python checks the name, the size and the person first. It throws before anything is sent.
   const result = site.new_record('srcfile', '', JSON.stringify(
-    {file: name, size: file.size, title: f.src || name, name: f.name}));
+    {file: name, size: file.size, title: f.src || name, name: f.name, link: f.link}));
   await commitBytes(`sources/${name}`, new Uint8Array(await file.arrayBuffer()));
   send(result);
   return name;
