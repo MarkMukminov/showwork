@@ -12,7 +12,7 @@ from showwork import Equation, Rule, Sheet, Source, Table, together
 
 sheet = Sheet(
     "Injector assembly",
-    "Two plates, three O-rings, bolts, ports, and the effect of tolerances.")
+    "Two plates, four O-rings (three at the plate joint, one under the tube), bolts, ports, and the effect of tolerances.")
 sheet.require_sources()
 sheet.also = {"mm": ("in", 25.4)}
 
