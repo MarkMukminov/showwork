@@ -92,6 +92,12 @@
  "cea_rocket_ipa_gas_2026-12-20.out": {
   "title": "NASA CEA run, rocket, isopropanol and N2O as gases (20 Dec 2026)"
  },
+ "cea_rocket_propane_o2_gas_2026-12-26.out": {
+  "title": "NASA CEA run, rocket, propane and O2 as gases (26 Dec 2026)"
+ },
+ "cea_detonation_propane_o2_gas_2026-12-26.out": {
+  "title": "NASA CEA run, CJ detonation, propane and O2 as gases (26 Dec 2026)"
+ },
  "cea_detonation_ethanol_gas_2026-12-20.out": {
   "title": "NASA CEA run, CJ detonation, ethanol and N2O as gases (20 Dec 2026)"
  },
