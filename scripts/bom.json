@@ -1,0 +1,461 @@
+{
+ "groups": [
+  {
+   "id": "seals",
+   "title": "Seals",
+   "head": "O-rings {rde/rde_assembly:dash_in|tag}, {rde/rde_assembly:dash_mid|tag}, {rde/rde_assembly:dash_out|tag}, {rde/rde_assembly:dash_tube|tag}. All low temperature FKM.",
+   "rows": [
+    {
+     "id": "seal-inner",
+     "item": "O-ring, inner face seal",
+     "qty": 1,
+     "size": "{rde/rde_assembly:dash_in|tag}, {rde/rde_assembly:cs_end} section, FKM",
+     "where": "Between the two plates, inboard of the N2O plenum.",
+     "detail": "The groove is in the manifold plate, from {rde/rde_assembly:gi_in} to {rde/rde_assembly:go_in}. The ring inside diameter is {rde/rde_assembly:id_in}.",
+     "what": "hardness",
+     "open": "Pick the hardness. The team chose a low temperature FKM compound. The limit on the page is {rde/rde_assembly:T_seal_min}, and the N2O is at {rde/rde_assembly:T_feed}. Check the data sheet of the compound that you buy.",
+     "flags": [
+      {
+       "short": "Groove depth in the CAD list",
+       "when": {"rde/rde_assembly:fusion:groove_depth": 1.3208, "rde/rde_assembly:cs_end": 0.103},
+       "text": "The CAD list cuts this groove {rde/rde_assembly:fusion:groove_depth} deep, the depth for the thinner middle ring. The tube seal uses {rde/rde_assembly:L_t} for a ring of this size. Fix the depth before you cut."
+      }
+     ],
+     "files": [{"path": "cad/rde_mockup.py", "has": "for key in (\"in\", \"mid\", \"out\"):"}]
+    },
+    {
+     "id": "seal-middle",
+     "item": "O-ring, middle face seal",
+     "qty": 1,
+     "size": "{rde/rde_assembly:dash_mid|tag}, {rde/rde_assembly:cs_mid} section, FKM",
+     "where": "Between the two plates, on the rib between the N2O and IPA plenums.",
+     "detail": "This ring keeps fuel and N2O apart. The groove is in the manifold plate, from {rde/rde_assembly:gi_mid} to {rde/rde_assembly:go_mid}, {rde/rde_assembly:L_g} deep. The ring inside diameter is {rde/rde_assembly:id_mid}.",
+     "what": "hardness",
+     "open": "Pick the hardness. The team chose a low temperature FKM compound. The limit on the page is {rde/rde_assembly:T_seal_min}, and the N2O is at {rde/rde_assembly:T_feed}. Check the data sheet of the compound that you buy.",
+     "files": [{"path": "cad/rde_mockup.py", "has": "for key in (\"in\", \"mid\", \"out\"):"}]
+    },
+    {
+     "id": "seal-outer",
+     "item": "O-ring, outer face seal",
+     "qty": 1,
+     "size": "{rde/rde_assembly:dash_out|tag}, {rde/rde_assembly:cs_end} section, FKM",
+     "where": "Between the two plates, outboard of the IPA plenum.",
+     "detail": "The groove is in the manifold plate, from {rde/rde_assembly:gi_out} to {rde/rde_assembly:go_out}. The ring inside diameter is {rde/rde_assembly:id_out}.",
+     "what": "hardness",
+     "open": "Pick the hardness. The team chose a low temperature FKM compound. The limit on the page is {rde/rde_assembly:T_seal_min}, and the N2O is at {rde/rde_assembly:T_feed}. Check the data sheet of the compound that you buy.",
+     "flags": [
+      {
+       "short": "Groove depth in the CAD list",
+       "when": {"rde/rde_assembly:fusion:groove_depth": 1.3208, "rde/rde_assembly:cs_end": 0.103},
+       "text": "The CAD list cuts this groove {rde/rde_assembly:fusion:groove_depth} deep, the depth for the thinner middle ring. The tube seal uses {rde/rde_assembly:L_t} for a ring of this size. Fix the depth before you cut."
+      }
+     ],
+     "files": [{"path": "cad/rde_mockup.py", "has": "for key in (\"in\", \"mid\", \"out\"):"}]
+    },
+    {
+     "id": "seal-tube",
+     "item": "O-ring, tube face seal",
+     "qty": 1,
+     "size": "{rde/rde_assembly:dash_tube|tag}, {rde/rde_assembly:cs_end} section, FKM",
+     "where": "On the chamber face of the hole plate, under the tube end.",
+     "detail": "The groove is outboard of the tongue groove, from {rde/rde_assembly:gi_tube} to {rde/rde_assembly:go_tube}, {rde/rde_assembly:L_t} deep.",
+     "what": "hardness",
+     "open": "Pick the hardness. No page gives the gas temperature at this seal.",
+     "files": [{"path": "cad/rde_mockup.py", "has": "hole_plate -= ring(tg1, tg2, -dim[\"seal_tube_depth\"], 0)"}]
+    }
+   ]
+  },
+  {
+   "id": "fasteners",
+   "title": "Fasteners",
+   "head": "{rde/rde_assembly:n_bolts} rods with nuts through both plates and the clamp ring. {rde/rde_assembly:n_cb} center bolts.",
+   "rows": [
+    {
+     "id": "rod",
+     "item": "Threaded rod",
+     "qty": "{rde/rde_assembly:n_bolts}",
+     "size": "1/4-20 UNC, {rde/rde_assembly:L_rod} long or more",
+     "expect": {"rde/rde_assembly:d_bolt": 6.35, "rde/rde_assembly:p_bolt": 1.27},
+     "where": "Through both plates and the clamp ring. They hold the tube down.",
+     "detail": "The rods replace the plate bolts. They sit on a {rde/rde_assembly:D_bc} circle, the first at {rde/rde_assembly:bolt_clock}.",
+     "what": "grade",
+     "open": "Pick the grade and material. The rod count uses a tensile strength of {rde/rde_assembly:S_bolt}, a placeholder for an alloy steel socket head screw. Pick the rod, then set its strength on the assembly page."
+    },
+    {
+     "id": "nut",
+     "item": "Hex nut",
+     "qty": "{rde/rde_assembly:n_bolts}",
+     "times": 3,
+     "size": "1/4-20, {rde/rde_assembly:nut_h} high, {rde/rde_assembly:nut_w} across corners",
+     "expect": {"rde/rde_assembly:d_bolt": 6.35, "rde/rde_assembly:p_bolt": 1.27},
+     "where": "Three on each rod.",
+     "detail": "One goes under the manifold plate, one on the chamber face, and one on top of the clamp ring.",
+     "what": "grade",
+     "open": "Pick the grade and material together with the rod.",
+     "files": [{"path": "cad/rde_mockup.py", "has": "for za in (z0 - nh, 0, ring_top):"}]
+    },
+    {
+     "id": "washer",
+     "item": "Washer",
+     "size": "For a {rde/rde_assembly:d_bolt} rod",
+     "where": "Under the nuts, if the team wants them.",
+     "what": "need",
+     "open": "Decide if the joint needs washers. The CAD model and the rod length have none. If you add washers, add their thickness to the rod length."
+    },
+    {
+     "id": "center-bolt",
+     "item": "Socket head cap screw",
+     "qty": "{rde/rde_assembly:n_cb}",
+     "size": "1/4-20, {rde/rde_assembly:L_cbolt} long",
+     "expect": {"rde/rde_assembly:d_bolt": 6.35, "rde/rde_assembly:p_bolt": 1.27},
+     "where": "From the back of the manifold plate into the center body disc.",
+     "detail": "They sit on a {rde/rde_assembly:D_cbc} circle. Counterbore each head: {rde/rde_assembly:d_cb} wide, {rde/rde_assembly:h_cb} deep.",
+     "what": "grade",
+     "open": "Pick the grade and material. The load check uses the same placeholder strength as the rods."
+    }
+   ]
+  },
+  {
+   "id": "stock",
+   "title": "Raw stock",
+   "head": "Tube for the two chamber walls. Plate and sheet for the rest.",
+   "rows": [
+    {
+     "id": "stock-tube",
+     "item": "Tube stock, outer wall",
+     "qty": 1,
+     "size": "{trade:20261222-193934-9c2b} tube, {rde/rde_assembly:D_tube} outside. Finished {rde/rde_assembly:D_o} inside, {rde/rde_assembly:L_c} long plus a {rde/rde_assembly:notch_h} tongue",
+     "expect": {"rde/rde_assembly:D_tube": 152.4},
+     "where": "Outer chamber wall.",
+     "detail": "Buy tube with this outside diameter, keep the outside, and open the bore. The finished wall is {rde/rde_assembly:t_tube}. Cut the collar groove {rde/rde_assembly:col_g} deep, {rde/rde_assembly:col_z} above the face.",
+     "note": "The center body diameter note names tube with a 5.00 in inside diameter as bought. Boring only makes the hole larger, so this leaves room for a 25 thou tolerance.",
+     "refs": ["rde/rde_sizing:D_i"]
+    },
+    {
+     "id": "stock-center",
+     "item": "Tube stock, center body",
+     "qty": 1,
+     "size": "{trade:20261222-193934-9c2b}, 5 in tube, {rde/rde_assembly:D_cbi} inside. Finished {rde/rde_assembly:D_i} outside, {rde/rde_assembly:D_t} at the throat, {rde/rde_assembly:L_c} long plus a {rde/rde_assembly:t_pilot} seat",
+     "expect": {"rde/rde_assembly:D_cbi": 4.0},
+     "where": "Inner chamber wall.",
+     "detail": "Open the bore to {rde/rde_assembly:D_cbb} above a {rde/rde_assembly:h_lip} lip at the bottom. The taper to the throat is {rde/rde_assembly:taper} and {rde/rde_assembly:w_taper} wide."
+    },
+    {
+     "id": "stock-hole-plate",
+     "item": "Plate stock, hole plate",
+     "qty": 1,
+     "size": "{rde/rde_assembly:D_plate} diameter, {rde/rde_assembly:t_op} thick",
+     "where": "Injector face, with the hole pairs and the tube groove.",
+     "detail": "It has {rde/rde_assembly:N} hole pairs. The web under the holes is {rde/rde_assembly:t_web}. The back has a {rde/rde_assembly:t_pocket} plenum pocket.",
+     "what": "metal",
+     "open": "Pick the metal. The web stress check assumes annealed 304 stainless with a yield of {rde/rde_assembly:S_y}. No record picks the plate metal."
+    },
+    {
+     "id": "stock-manifold-plate",
+     "item": "Plate stock, manifold plate",
+     "qty": 1,
+     "size": "{rde/rde_assembly:D_plate} diameter, {rde/rde_assembly:t_mp} thick",
+     "where": "Behind the hole plate, with the plena, face seals, and ports.",
+     "detail": "The N2O plenum is {rde/rde_assembly:depth_plen} deep, from {rde/rde_assembly:D_pa} to {rde/rde_assembly:D_pb}.",
+     "what": "metal",
+     "open": "Pick the metal. Use the same decision as for the hole plate."
+    },
+    {
+     "id": "stock-clamp",
+     "item": "Plate stock, clamp ring",
+     "qty": 1,
+     "size": "{rde/rde_assembly:cring_t} plate, {rde/rde_assembly:D_plate} outside, {rde/rde_assembly:D_cri} inside",
+     "where": "Caps the split collar. The rods pull it down.",
+     "detail": "Counterbore {rde/rde_assembly:D_crc}, {rde/rde_assembly:col_h} deep. Drill {rde/rde_assembly:n_bolts} holes of {rde/rde_assembly:d_clear} on a {rde/rde_assembly:D_bc} circle. The CAD model gives it the plate diameter.",
+     "what": "metal",
+     "open": "Pick the metal. No page or file names one.",
+     "files": [{"path": "cad/rde_mockup.py", "has": "clamp = ring(dim[\"clamp_ring_ID\"] / 2, plate, col_z, ring_top)"}]
+    },
+    {
+     "id": "stock-collar",
+     "item": "Split collar, 2 halves",
+     "qty": 2,
+     "size": "{rde/rde_assembly:D_col} outside, {rde/rde_assembly:D_grv} inside, {rde/rde_assembly:col_h} high",
+     "where": "In the groove of the outer tube, under the clamp ring.",
+     "detail": "The collar sits {rde/rde_assembly:col_z} above the face.",
+     "what": "metal, form",
+     "open": "Pick the metal and the stock form. No page or file names them.",
+     "files": [{"path": "cad/rde_mockup.py", "has": "halves = sorted((collar - cut).solids()"}]
+    },
+    {
+     "id": "stock-disc",
+     "item": "Plate stock, center body disc",
+     "qty": 1,
+     "size": "{rde/rde_assembly:disc_t} plate, {rde/rde_assembly:D_disc} diameter",
+     "where": "Inside the center body, on the lip.",
+     "detail": "Vent hole {rde/rde_assembly:d_vent}. Drill {rde/rde_assembly:n_cb} holes with a {rde/rde_assembly:d_tap} tap drill and tap them 1/4-20, on a {rde/rde_assembly:D_cbc} circle.",
+     "what": "metal",
+     "open": "Pick the metal. No page or file names one."
+    },
+    {
+     "id": "stock-baffle",
+     "item": "Sheet stock, baffle ring",
+     "qty": 1,
+     "size": "{rde/rde_assembly:ring_t} thick, {rde/rde_assembly:D_ci} inside, {rde/rde_assembly:D_co} outside",
+     "where": "In the N2O plenum, in a seat of the manifold plate.",
+     "detail": "Drill {rde/rde_assembly:ring_n} holes of {rde/rde_assembly:ring_d}. The hole plate holds the ring down. These are the seat sizes. The CAD model draws the ring 0.05 mm inside the seat on each side.",
+     "what": "metal",
+     "open": "Pick the metal. No page or file names one.",
+     "files": [{"path": "cad/rde_mockup.py", "has": "baffle = ring(ci + 0.05, co - 0.05, z1 - ring_t, z1)"}]
+    },
+    {
+     "id": "stock-coupon",
+     "item": "Test coupon for the drilled holes",
+     "size": "To decide",
+     "where": "Not on the engine. For a drill trial before the hole plate.",
+     "what": "size",
+     "open": "Pick the size. The pages ask for a trial of the smallest hole and of a hole at a plenum wall. Use the plate metal.",
+     "refs": ["rde/rde_holes:d_fuel_min", "rde/rde_assembly:margin_ox"]
+    }
+   ]
+  },
+  {
+   "id": "plumbing",
+   "title": "Fittings and plumbing",
+   "head": "N2O ports {rde/rde_assembly:n_ports_ox} at {rde/rde_assembly:npt_ox|frac} NPT, IPA ports {rde/rde_assembly:n_ports_ip} at {rde/rde_assembly:npt_ip|frac} NPT. Fittings and lines are open.",
+   "rows": [
+    {
+     "id": "port-ox",
+     "item": "N2O port thread",
+     "qty": "{rde/rde_assembly:n_ports_ox}",
+     "size": "{rde/rde_assembly:npt_ox|frac} NPT, thread drill {rde/rde_assembly:tap_ox}",
+     "where": "Back of the manifold plate, into the N2O plenum.",
+     "detail": "On a {rde/rde_assembly:D_port_ox} circle, the first at {rde/rde_assembly:port_ox_clock}. Thread depth {rde/rde_assembly:thread_L}. The passage to the plenum is {rde/rde_assembly:d_pass_ox2}.",
+     "what": "depth",
+     "flags": [
+      {
+       "short": "NPT thread length",
+       "when": {"rde/rde_assembly:thread_L": 13.56, "rde/rde_assembly:npt_ox": 0.375},
+       "text": "The thread length of {rde/rde_assembly:thread_L} is the value for a 1/2 NPT port. Check it for this size before you tap."
+      }
+     ]
+    },
+    {
+     "id": "port-ip",
+     "item": "IPA port thread",
+     "qty": "{rde/rde_assembly:n_ports_ip}",
+     "size": "{rde/rde_assembly:npt_ip|frac} NPT, thread drill {rde/rde_assembly:tap_ip}",
+     "where": "Back of the manifold plate, into the IPA plenum.",
+     "detail": "On a {rde/rde_assembly:D_port_ip} circle at {rde/rde_assembly:port_ip_clock}. Thread depth {rde/rde_assembly:thread_L}. The passage to the plenum is {rde/rde_assembly:d_pass_ip2}.",
+     "what": "depth",
+     "flags": [
+      {
+       "short": "NPT thread length",
+       "when": {"rde/rde_assembly:thread_L": 13.56, "rde/rde_assembly:npt_ip": 0.25},
+       "text": "The thread length of {rde/rde_assembly:thread_L} is the value for a 1/2 NPT port. Check it for this size before you tap."
+      }
+     ]
+    },
+    {
+     "id": "fitting-ox",
+     "item": "N2O port fitting",
+     "qty": "{rde/rde_assembly:n_ports_ox}",
+     "size": "{rde/rde_assembly:npt_ox|frac} NPT male, other end to decide",
+     "where": "Screws into the N2O ports.",
+     "what": "fitting",
+     "open": "Pick the fitting. It must work with the current ground support equipment.",
+     "sources": [{"path": "sources/kickoff_deck.pdf", "has": "Backwards compatible with current GSE"}]
+    },
+    {
+     "id": "tee",
+     "item": "N2O tee",
+     "qty": 1,
+     "size": "To decide",
+     "where": "Feeds both N2O ports.",
+     "what": "size",
+     "open": "Pick the size and the ends. The team chose one tee for the two ports.",
+     "refs": ["rde/rde_assembly:n_ports_ox"]
+    },
+    {
+     "id": "fitting-ip",
+     "item": "IPA port fitting",
+     "qty": "{rde/rde_assembly:n_ports_ip}",
+     "size": "{rde/rde_assembly:npt_ip|frac} NPT male, other end to decide",
+     "where": "Screws into the IPA port.",
+     "what": "fitting",
+     "open": "Pick the fitting. It must work with the current ground support equipment.",
+     "sources": [{"path": "sources/kickoff_deck.pdf", "has": "Backwards compatible with current GSE"}]
+    },
+    {
+     "id": "sealant",
+     "item": "Thread sealant for the NPT ports",
+     "size": "To decide",
+     "where": "On each port fitting.",
+     "what": "type",
+     "open": "Pick a sealant that is safe with N2O. No page or file names one."
+    },
+    {
+     "id": "relief",
+     "item": "Relief valve or regulator, N2O",
+     "size": "To decide",
+     "where": "Between the N2O tank and the manifold.",
+     "detail": "The manifold is designed for {rde/rde_assembly:P_design}. The tank is rated for 1000 psi (69 bar).",
+     "what": "type, set point",
+     "open": "Add one if the tank can feed the manifold at full pressure. Pick the set pressure."
+    },
+    {
+     "id": "lines",
+     "item": "Lines and valves from the tanks",
+     "size": "To decide",
+     "where": "From the N2O and IPA tanks to the ports.",
+     "detail": "The pressure right before the injector is {rde/rde_sizing:P_feed}. The pages do not add the losses of the lines and valves.",
+     "open": "No page covers the feed system. Find out what the current ground support equipment supplies.",
+     "sources": [{"path": "sources/kickoff_deck.pdf", "has": "Backwards compatible with current GSE"}]
+    }
+   ]
+  },
+  {
+   "id": "instruments",
+   "title": "Instrumentation",
+   "head": "No sensor is picked. One page asks for a fast sensor to confirm detonation.",
+   "rows": [
+    {
+     "id": "fast-sensor",
+     "item": "Fast pressure sensor or photodiode",
+     "size": "Range to decide. One wave passes at {rde/rde_acoustics:f_w1}",
+     "where": "At the chamber. The CAD has no port or window for it.",
+     "detail": "The average chamber pressure is {rde/rde_sizing:P1}. No page gives the peak pressure of the wave.",
+     "note": "The pages also ask for the wave speed from a hot fire.",
+     "what": "type, range, mount",
+     "open": "Pick the sensor, its range, and its mount. It must confirm detonation.",
+     "refs": ["rde/rde_sizing:stiff", "rde/rde_sizing:k_D"],
+     "sources": [{"path": "sources/kickoff_deck.pdf", "has": "Confirmation of detonation"}]
+    },
+    {
+     "id": "pt-feed",
+     "item": "Pressure transducers, feed side",
+     "size": "Range to decide. Before the injector {rde/rde_sizing:P_feed}, design {rde/rde_assembly:P_design}",
+     "where": "N2O and IPA side, before the injector. The CAD has no tap.",
+     "detail": "The expected pressure drop over the holes is {rde/rde_sizing:dP_inj}.",
+     "what": "count, range, place",
+     "open": "Pick the number, the range, and the place. The injector stiffness note asks for the injector drop in a cold flow test.",
+     "refs": ["rde/rde_sizing:stiff"]
+    },
+    {
+     "id": "pt-chamber",
+     "item": "Pressure transducer, chamber",
+     "size": "Range to decide. Average {rde/rde_sizing:P1}",
+     "where": "At the chamber wall. The CAD has no tap.",
+     "what": "need, range",
+     "open": "Decide if you measure the chamber pressure. No page or file adds this sensor."
+    },
+    {
+     "id": "tank-temperature",
+     "item": "Temperature sensor, N2O tank",
+     "size": "Range to decide. The pages assume {rde/rde_holes:T_tank}",
+     "where": "On the N2O tank.",
+     "what": "type, range",
+     "open": "Pick the sensor. The drill page asks for the tank temperature at each test."
+    },
+    {
+     "id": "thermocouple",
+     "item": "Thermocouples, chamber wall",
+     "size": "Range to decide. Expected 304 surface {rde/rde_thermal:T_ss304}",
+     "where": "No page or file places one.",
+     "detail": "That surface value is for a firing of {rde/rde_thermal:t_fire}. It is a first estimate.",
+     "what": "need, place",
+     "open": "Decide if you measure the wall. The thermal page asks for a heat flux measurement."
+    },
+    {
+     "id": "load-cell",
+     "item": "Load cell",
+     "size": "Range to decide. The thrust target is {rde/rde_sizing:F}",
+     "where": "On the test stand. The CAD has no mount for it.",
+     "what": "need, range",
+     "open": "Decide if you measure thrust. No page or file names a load cell."
+    },
+    {
+     "id": "recorder",
+     "item": "Data recorder",
+     "size": "To decide",
+     "where": "At the test stand.",
+     "what": "type",
+     "open": "Pick one that is fast enough for the fast sensor. No page or file names one."
+    }
+   ]
+  },
+  {
+   "id": "other",
+   "title": "Other",
+   "head": "The igniter and the stand mount are open. Drills and taps for the machine work.",
+   "rows": [
+    {
+     "id": "igniter",
+     "item": "Igniter",
+     "size": "To decide",
+     "where": "The CAD has no port or mount for it.",
+     "open": "Pick how to light the engine. Then add a port or a mount to the CAD. No page or file covers ignition."
+    },
+    {
+     "id": "mount",
+     "item": "Test stand mount",
+     "size": "To decide",
+     "where": "Holds the engine on the test stand.",
+     "open": "No page or file covers the mount. The engine must work with the current ground support equipment.",
+     "sources": [{"path": "sources/kickoff_deck.pdf", "has": "Backwards compatible with current GSE"}]
+    },
+    {
+     "id": "proof",
+     "item": "Proof pressure test kit",
+     "size": "Test at {rde/rde_assembly:P_proof}",
+     "where": "For a pressure test of the manifold before the first fire.",
+     "open": "Pick the pump, the plugs, and the gauge."
+    },
+    {
+     "id": "drill-ox",
+     "item": "Drill for the N2O holes",
+     "qty": "1 plus spares",
+     "size": "{rde/rde_holes:d_ox}",
+     "where": "The hole plate, one N2O hole for each pair.",
+     "detail": "Drill {rde/rde_holes:N} holes."
+    },
+    {
+     "id": "ipa-holes",
+     "item": "IPA holes, EDM job or drill",
+     "qty": "{rde/rde_holes:N}",
+     "size": "{rde/rde_holes:d_fuel}, tilted {rde/rde_holes:theta_fuel}",
+     "where": "The hole plate, one IPA hole for each pair.",
+     "detail": "The team plans EDM for these holes. Each hole is {rde/rde_assembly:L_drill} long, which is {rde/rde_assembly:AR} diameters. The limit on the page is {rde/rde_assembly:AR_max}.",
+     "what": "limits",
+     "flags": [
+      {
+       "short": "IPA hole longer than the limit",
+       "over": ["rde/rde_assembly:AR", "rde/rde_assembly:AR_max"],
+       "text": "The hole is {rde/rde_assembly:AR} diameters long, and the limit is {rde/rde_assembly:AR_max}. Get the real limit from the EDM shop."
+      }
+     ]
+    },
+    {
+     "id": "end-mill",
+     "item": "End mill for the IPA hole entry",
+     "size": "To decide",
+     "where": "Cuts a flat at each IPA hole entry.",
+     "what": "size",
+     "open": "Pick the size. The tilt note asks for a flat square to the hole before the drill. Ask the EDM shop if it still needs the flat.",
+     "refs": ["rde/rde_holes:theta_fuel"]
+    },
+    {
+     "id": "taps",
+     "item": "Taps",
+     "qty": "1 of each",
+     "size": "{rde/rde_assembly:npt_ox|frac} NPT, {rde/rde_assembly:npt_ip|frac} NPT, and 1/4-20",
+     "expect": {"rde/rde_assembly:d_bolt": 6.35, "rde/rde_assembly:p_bolt": 1.27},
+     "where": "The ports and the center body disc."
+    },
+    {
+     "id": "drill-bolt",
+     "item": "Drill for the rod and center bolt holes",
+     "qty": "1 plus spares",
+     "size": "{rde/rde_assembly:d_clear}",
+     "where": "Both plates and the clamp ring.",
+     "detail": "Drill {rde/rde_assembly:n_bolts} rod holes and {rde/rde_assembly:n_cb} center bolt holes."
+    }
+   ]
+  }
+ ]
+}

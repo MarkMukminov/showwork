@@ -693,7 +693,8 @@ def order_block(model):
                    for name, meaning, v in model.cuts)
     return (f'<details class="dz-order" id="dz-order"><summary><i class="chev">▸</i>'
             f'<span class="dz-title">{ORDER}</span> <span class="dz-first">{words}</span></summary>'
-            f'<div class="dz-body">{table(rows)}</div></details>')
+            f'<div class="dz-body"><p class="cite">For parts and stock, see the '
+            f'<a href="#/bom">bill of materials</a>.</p>{table(rows)}</div></details>')
 
 
 def others_block(model):

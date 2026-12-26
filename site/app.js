@@ -60,7 +60,7 @@ async function boot() {
   config = JSON.parse(await get('site/config.json'));
   const listed = await teamList();
   const modules = ['showwork.py', 'showwork_figures.py', 'showwork_legacy.py', 'showwork_marks.py',
-    'showwork_characters.py', 'showwork_avatar.py', 'showwork_quests.py', 'showwork_trades.py', 'showwork_page.py',
+    'showwork_characters.py', 'showwork_avatar.py', 'showwork_quests.py', 'showwork_trades.py', 'showwork_bom.py', 'showwork_page.py',
     'showwork_reports.py', 'showwork_lint.py', 'showwork_notes.py', 'showwork_values.py',
     'showwork_map.py', 'showwork_words.py', 'showwork_design.py',
     'showwork_site.py'];
@@ -132,6 +132,7 @@ function route() {
     else if (page === 'diagram') { dview = null; showDiagram(); }
     else if (page === 'design') showDesign();
     else if (page === 'cad') { view.innerHTML = site.cad_table(); drawReport(view); drawCad(view); }
+    else if (page === 'bom') showBom();
     else if (page === 'checks') view.innerHTML = site.checks_page();
     else if (page === 'import' || page === 'add') showImport();
     else if (page === 'ai') showGuide();
