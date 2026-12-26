@@ -14,7 +14,6 @@ from pathlib import Path
 import showwork
 import showwork_avatar as avatar
 import showwork_design as design_page
-import showwork_bom as bom_list
 import showwork_marks as callout
 import showwork_page as page
 import showwork_lint
@@ -996,23 +995,6 @@ def trades():
     records = [r for r in new_run().records if r["script"] == ""]
     sheets = {i: s for i, s, _ in load_all() if s}
     return trade_list.view(records, sheets)
-
-
-# ---------------------------------------------------------------- bill of materials
-
-def bom_groups():
-    run = new_run()
-    records = [r for r in run.records if r["script"] == ""]
-    return bom_list.build(bom_list.read(ROOT), run.load, trade_list.trades(records))
-
-
-def bom():
-    """The page that lists each part that the engine needs."""
-    return bom_list.page(bom_groups())
-
-
-def bom_csv():
-    return bom_list.csv_text(bom_groups())
 
 
 def source_of(fields):
