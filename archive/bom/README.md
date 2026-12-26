@@ -19,8 +19,8 @@ change before then, so run the tests after the revert.
 
 I checked these two in the code on 2026-12-26.
 
-1. `cad/rde_mockup.py` cuts all three face grooves 0.052 inch deep. The inner and outer rings are 0.103 inch thick. The tube seal uses 0.077 inch for that ring size.
-2. The port thread depth is 13.56 mm, which is the 1/2 NPT value. The ports are 3/8 NPT and 1/4 NPT.
+1. Fixed on 2026-12-26: the inner and outer grooves are now 0.077 inch deep, not 0.052 inch. `cad/rde_mockup.step` is older than this fix.
+2. Open: the port thread depth is 13.56 mm, which is the 1/2 NPT value. The ports are 3/8 NPT and 1/4 NPT.
 
 An agent reported these, and nobody checked them.
 

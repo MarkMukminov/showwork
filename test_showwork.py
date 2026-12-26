@@ -2597,6 +2597,31 @@ class SourceFiles(unittest.TestCase):
         self.assertIn("original site", line)
 
 
+class ORingGrooves(unittest.TestCase):
+    """Each groove fits the ring that goes in it (Parker Design Chart 4-3)."""
+
+    def setUp(self):
+        self.sheet = showwork_site.load("rde/rde_assembly")
+        self.cad = {name: (v, meaning) for name, v, _, meaning in self.sheet.fusion}
+        self.mm = {v.symbol: v.si * 1e3 for v in self.sheet.values if v.symbol.startswith("cs_")}
+
+    def test_each_groove_depth_fits_its_ring(self):
+        for name, ring, low, high in (("groove_depth", "cs_mid", .19, .32),
+                                      ("groove_depth_end", "cs_end", .20, .30),
+                                      ("seal_tube_depth", "cs_end", .20, .30)):
+            squeeze = (self.mm[ring] - self.cad[name][0].si * 1e3) / self.mm[ring]
+            self.assertTrue(low <= squeeze <= high, (name, squeeze))
+
+    def test_each_groove_dimension_has_a_tolerance(self):
+        for name, (_, meaning) in self.cad.items():
+            if name.startswith(("seal_", "groove_depth")):
+                self.assertRegex(meaning, "Tolerance|Reference: width", name)
+
+    def test_the_mockup_gives_each_ring_its_own_depth(self):
+        text = (HERE / "cad" / "rde_mockup.py").read_text()
+        self.assertIn('g_depth = {"in": dim["groove_depth_end"], "mid": dim["groove_depth"],', text)
+
+
 if __name__ == "__main__":
     unittest.main()
 

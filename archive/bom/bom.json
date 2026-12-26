@@ -17,8 +17,8 @@
      "flags": [
       {
        "short": "Groove depth in the CAD list",
-       "when": {"rde/rde_assembly:fusion:groove_depth": 1.3208, "rde/rde_assembly:cs_end": 0.103},
-       "text": "The CAD list cuts this groove {rde/rde_assembly:fusion:groove_depth} deep, the depth for the thinner middle ring. The tube seal uses {rde/rde_assembly:L_t} for a ring of this size. Fix the depth before you cut."
+       "when": {"rde/rde_assembly:fusion:groove_depth_end": 1.3208, "rde/rde_assembly:cs_end": 0.103},
+       "text": "The CAD list cuts this groove {rde/rde_assembly:fusion:groove_depth_end} deep, the depth for the thinner middle ring. The tube seal uses {rde/rde_assembly:L_t} for a ring of this size. Fix the depth before you cut."
       }
      ],
      "files": [{"path": "cad/rde_mockup.py", "has": "for key in (\"in\", \"mid\", \"out\"):"}]
@@ -46,8 +46,8 @@
      "flags": [
       {
        "short": "Groove depth in the CAD list",
-       "when": {"rde/rde_assembly:fusion:groove_depth": 1.3208, "rde/rde_assembly:cs_end": 0.103},
-       "text": "The CAD list cuts this groove {rde/rde_assembly:fusion:groove_depth} deep, the depth for the thinner middle ring. The tube seal uses {rde/rde_assembly:L_t} for a ring of this size. Fix the depth before you cut."
+       "when": {"rde/rde_assembly:fusion:groove_depth_end": 1.3208, "rde/rde_assembly:cs_end": 0.103},
+       "text": "The CAD list cuts this groove {rde/rde_assembly:fusion:groove_depth_end} deep, the depth for the thinner middle ring. The tube seal uses {rde/rde_assembly:L_t} for a ring of this size. Fix the depth before you cut."
       }
      ],
      "files": [{"path": "cad/rde_mockup.py", "has": "for key in (\"in\", \"mid\", \"out\"):"}]

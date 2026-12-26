@@ -40,7 +40,10 @@ d_ox, d_ip, tilt = dim["hole_ox_d"], dim["hole_ip_d"], math.radians(dim["ip_tilt
 ox_in, ox_out = dim["plen_ox_ID"] / 2, dim["plen_ox_OD"] / 2
 ip_in, ip_out = dim["plen_ip_ID"] / 2, dim["plen_ip_OD"] / 2
 relief = t_hp - web   # the plenum pocket in the back of the hole plate
-depth, g_depth = dim["plen_depth"], dim["groove_depth"]
+depth = dim["plen_depth"]
+# The middle ring is thinner than the inner and outer rings, so its groove is shallower.
+g_depth = {"in": dim["groove_depth_end"], "mid": dim["groove_depth"],
+           "out": dim["groove_depth_end"]}
 taper_len = (throat - cb) / math.tan(math.radians(TAPER))
 
 
@@ -82,7 +85,7 @@ manifold -= ring(ox_in, ox_out, z1 - depth, z1)
 if dim["plen_ip_depth"] > 0:
     manifold -= ring(ip_in, ip_out, z1 - dim["plen_ip_depth"], z1)
 for key in ("in", "mid", "out"):
-    manifold -= ring(dim[f"seal_{key}_ID"] / 2, dim[f"seal_{key}_OD"] / 2, z1 - g_depth, z1)
+    manifold -= ring(dim[f"seal_{key}_ID"] / 2, dim[f"seal_{key}_OD"] / 2, z1 - g_depth[key], z1)
 
 
 # the baffle ring seat, and the ring that sits in it
@@ -214,7 +217,7 @@ for a in (ax, zoom):
     box(a, ci, co, z1 - ring_t, z1, "#c9a227")
     for key in ("in", "mid", "out"):
         for r0_, r1_ in ((dim[f"seal_{key}_ID"] / 2, dim[f"seal_{key}_OD"] / 2),):
-            box(a, r0_, r1_, z1 - g_depth, z1, "#444444")
+            box(a, r0_, r1_, z1 - g_depth[key], z1, "#444444")
     a.add_patch(plt.Rectangle((r_ox - d_ox / 2, -web), d_ox, web, fc="#2b63b8", ec="none"))
     a.plot([r_ip, r_ip + web * math.tan(tilt)], [0, -web], color="#d2382a", lw=1.6)
     r_bolt = dim["bolt_circle_D"] / 2

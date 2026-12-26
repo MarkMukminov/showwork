@@ -25,9 +25,9 @@ TEAM = Source(
     "Geometry and load relations that the team wrote down. No specific book cited.")
 PARKER = Source(
     "Parker O-Ring Handbook",
-    "Parker O-Ring Handbook ORD 5700. Design Chart 4-3, O-ring face seal glands "
-    "for liquids, page 4-18. Section 3.5, stretch, page 3-8. The copy that we "
-    "read is a university-hosted PDF.",
+    "Parker O-Ring Handbook ORD 5700. Design Chart 4-3, face seal glands, page "
+    "4-18. Section 3.5, stretch. Section 3.7, gland fill. Design Table 4-2, ring "
+    "sizes. The team copy is ORD-5700.pdf. The link is a university-hosted copy.",
     url="https://mfc.arizona.edu/sites/default/files/2022-02/parker_o-ring_handbook.pdf")
 AS568 = Source(
     "AS568 size table",
@@ -90,6 +90,37 @@ def groove_row(cs):
     raise ValueError("Use an O-ring cross section of 0.070, 0.103, or 0.139 in.")
 
 
+# Parker Design Chart 4-3: plus or minus on the ring cross section, in inches.
+CS_TOL = {0.070: 0.003, 0.103: 0.003, 0.139: 0.004}
+
+
+def gland(cs):
+    """(depth, its tolerance, width, its tolerance) in inches: the middle of each
+    chart range, plus or minus half of the range. cs in metres."""
+    _, low, high, g_low, g_high = groove_row(cs)
+    return ((low + high) / 2, (high - low) / 2, (g_low + g_high) / 2, (g_high - g_low) / 2)
+
+
+def worst_fill(cs):
+    """Gland fill with the thickest ring, the shallowest and the narrowest groove."""
+    ring, low, _, g_low, _ = groove_row(cs)
+    return math.pi / 4 * (ring + CS_TOL[ring]) ** 2 / (low * g_low)
+
+
+def squeeze_range(cs):
+    """Smallest and largest squeeze that the tolerances allow."""
+    ring, low, high, _, _ = groove_row(cs)
+    return ((ring - CS_TOL[ring] - high) / (ring - CS_TOL[ring]),
+            (ring + CS_TOL[ring] - low) / (ring + CS_TOL[ring]))
+
+
+def squeeze_said(symbol, low, high):
+    def said(u, met):
+        return (f"{u[symbol].si * 100:.1f}% {'is inside' if met else 'is outside'} "
+                f"{low} to {high}%")
+    return said
+
+
 def npt_row(size):
     for row in NPT:
         if abs(row[0] - size / IN) < 0.001:
@@ -113,7 +144,8 @@ def seal(kind, low, high, cs, land):
                 low and high are the two edges of the rib.
     Gives (dash, ring ID, groove inner wall r, groove outer wall r, fits).
     """
-    width = groove_row(cs)[4] * IN  # widest groove width of the chart
+    width = groove_row(cs)[4] * IN  # widest groove of the chart, for the fit test
+    drawn = gland(cs)[2] * IN       # the drawing takes the middle of the width range
     found = []
     for dash, size, inside in ORINGS:
         if abs(size - cs / IN) > 0.0015:
@@ -122,11 +154,11 @@ def seal(kind, low, high, cs, land):
         by_od = (ring_id + 2 * size * IN) / 2          # groove outer wall radius
         sizing = []
         if kind in ("in", "mid"):                      # sized by the ring inside diameter
-            sizing.append((ring_id / 2, ring_id / 2 + width))
+            sizing.append((ring_id / 2, ring_id / 2 + width, False))
         if kind in ("out", "mid"):                     # sized by the ring outside diameter
-            sizing.append((by_od - width, by_od))
-        for inner, outer in sizing:
-            found.append((dash, ring_id, inner, outer))
+            sizing.append((by_od - width, by_od, True))
+        for inner, outer, by_outer in sizing:
+            found.append((dash, ring_id, inner, outer, by_outer))
     if kind == "in":
         good = [r for r in found if r[3] <= high - land]
         pick = max(good, key=lambda r: r[3]) if good else min(found, key=lambda r: r[3])
@@ -138,7 +170,12 @@ def seal(kind, low, high, cs, land):
         middle = (low + high) / 2
         pool = good or found
         pick = min(pool, key=lambda r: abs((r[2] + r[3]) / 2 - middle))
-    return pick + (1.0 if good else 0.0,)
+    dash, ring_id, inner, outer, by_outer = pick
+    if by_outer:
+        inner = outer - drawn
+    else:
+        outer = inner + drawn
+    return dash, ring_id, inner, outer, 1.0 if good else 0.0
 
 
 def seal_rule(kind, field, low, high, unit, label, tag=None):
@@ -162,7 +199,8 @@ def seal_rule(kind, field, low, high, unit, label, tag=None):
                          "The middle seal has fluid on both sides, so it may be "
                          "sized by the ring ID or the ring OD",
                          "Standard sizes only, from the table",
-                         "The groove width is the widest in the Parker chart",
+                         "The drawn width is the middle of the Parker range, and the fit "
+                         "test takes the widest",
                          "The groove sits one land away from the plenum wall"],
                 tag=tag, table=ORING_TABLE if field == "dash" else None)
 
@@ -310,6 +348,8 @@ R_RIB_IN = Equation("r_rib_in = r_mid + x_rib_in", "Radius of the rib inner edge
 R_RIB_OUT = Equation("r_rib_out = r_mid + x_rib_out", "Radius of the rib outer edge",
                      TEAM)
 SQUEEZE = Equation("sq = (cs_mid - L_g) / cs_mid", "Squeeze of the middle seal", PARKER)
+SQUEEZE_END = Equation("sq_e = (cs_end - L_e) / cs_end",
+                       "Squeeze of the inner and outer seals", PARKER)
 T_OP = Equation("t_op = t_web + t_pilot", "Thickness of the hole plate", TEAM,
                 assumes=["The pilot fits are cut into the chamber face, "
                          "and the web is what remains under the gap"])
@@ -837,6 +877,48 @@ L_g = sheet.step(L_MID, "L_g", "mm", "Groove depth, middle seal",
 sq = sheet.step(SQUEEZE, "sq", "-", "Squeeze of the middle seal",
                 why="Parker gives 19 to 32% for the smallest ring.",
                 cs_mid=cs_mid, L_g=L_g)
+L_e = sheet.step(Rule("L_e", ["cs_end"], lambda cs_end: choose_l_mid(cs_end), "mm",
+                      "Groove depth, inner and outer seals", PARKER),
+                 "L_e", "mm", "Groove depth, inner and outer seals",
+                 why="The middle of the Parker range for the thicker ring.", key=True,
+                 cs_end=cs_end)
+sq_e = sheet.step(SQUEEZE_END, "sq_e", "-", "Squeeze of the inner and outer seals",
+                  why="Parker gives 20 to 30% for this ring.", cs_end=cs_end, L_e=L_e)
+fill_max = sheet.input("fill_max", 0.90, "-", "Largest gland fill",
+                       why="Parker section 3.7: the gland needs at least a 10% void.",
+                       source=PARKER, trivial=True)
+for name, value, low, high, words in (
+        ("sq", sq, 19, 32, "middle seal"),
+        ("sq_e", sq_e, 20, 30, "inner, outer and tube seals")):
+    ok = sheet.step(
+        Rule(f"ok_{name}", [name],
+             lambda low=low, high=high, **v: 1.0 if low <= next(iter(v.values())) * 100 <= high else 0.0,
+             "-", f"1 if the squeeze is in the Parker range, {words}", PARKER,
+             said=squeeze_said(name, low, high)),
+        f"ok_{name}", "-", f"Squeeze is in range, {words}", why="A hard rule.",
+        **{name: value})
+    sheet.check(ok, f"Squeeze is in the Parker range, {words}", 1, within=0, unit="-",
+                if_not="The groove depth does not suit the ring cross section.")
+for name, ring, value, words in (
+        ("fill_mid", "cs_mid", cs_mid, "middle seal"),
+        ("fill_end", "cs_end", cs_end, "inner, outer and tube seals")):
+    fill = sheet.step(
+        Rule(name, [ring], lambda **v: worst_fill(next(iter(v.values()))), "-",
+             f"Largest gland fill, {words}", PARKER),
+        name, "-", f"Largest gland fill, {words}",
+        why="The thickest ring in the smallest groove that the tolerances allow.",
+        **{ring: value})
+    ok = sheet.step(
+        Rule(f"ok_{name}", [name, "fill_max"], choose_le, "-",
+             f"1 if the gland keeps its void, {words}", PARKER),
+        f"ok_{name}", "-", f"The gland keeps its void, {words}", why="A hard rule.",
+        **{name: fill, "fill_max": fill_max})
+    sheet.check(ok, f"The gland keeps a 10% void, {words}", 1, within=0, unit="-",
+                if_not="The ring has too little room. The plates cannot close on it.")
+tol_gd = sheet.input(
+    "tol_gd", 5, "thou", "Tolerance of the groove diameter that sets the fit",
+    why="Parker chart 4-3 allows 1% of the ring diameter, 32 thou on the smallest ring. "
+        "We take 5 thou, so the lands keep their width.", source=PARKER, trivial=False)
 
 sheet.section("Web and bolts", "Does the web hold, and how many bolts close the plates?")
 P_proof = sheet.step(P_PROOF, "P_proof", "bar", "Proof pressure", why="The test pressure.",
@@ -1237,6 +1319,83 @@ w_taper = sheet.step(Equation("w_taper = (D_t - D_i) / 2", "Radial width of the 
                      "w_taper", "mm", "Radial width of the center body taper",
                      why="How far the taper stands out from the center body.", D_t=D_t, D_i=D_i)
 
+# The grooves, with their tolerances, as a drawing needs them.
+
+
+def by_outer(gi, go, cs):
+    """True if the groove is sized by the ring outside diameter (pressure from inside)."""
+    ring_id = [r[2] for r in ORINGS if abs(r[1] - cs.si / IN) < 0.0015]
+    return min(abs(go.si / IN - (i + 2 * cs.si / IN)) for i in ring_id) < 1e-4
+
+
+GROOVE_LIST = (
+    # seal, dash, groove inside, groove outside, depth, ring cross section
+    ("Inner", SEALS["in"]["dash"], SEALS["in"]["gi"], SEALS["in"]["go"], L_e, cs_end),
+    ("Middle", SEALS["mid"]["dash"], SEALS["mid"]["gi"], SEALS["mid"]["go"], L_g, cs_mid),
+    ("Outer", SEALS["out"]["dash"], SEALS["out"]["gi"], SEALS["out"]["go"], L_e, cs_end),
+    ("Tube", T_SEAL["dash"], T_SEAL["gi"], T_SEAL["go"], L_t, cs_end),
+)
+cells = {name: [] for name in (
+    "Seal", "Ring", "Set the fit by", "Width", "Depth", "Squeeze / fill")}
+for seal_name, dash, gi, go, depth, cs in GROOVE_LIST:
+    ring = groove_row(cs.si)[0]
+    _, depth_tol, _, width_tol = gland(cs.si)
+    fit = tol_gd.si / IN
+    low, high = squeeze_range(cs.si)
+    fill = math.pi / 4 * ring ** 2 / (depth.si / IN * (go.si - gi.si) / 2 / IN)
+    for name, cell in (
+            ("Seal", seal_name),
+            ("Ring", f"-{int(round(dash.shown)):03d}, {ring:.3f}"),
+            ("Set the fit by",
+             f"OD {go.si / IN:.3f} +0 -{fit:.3f}" if by_outer(gi, go, cs)
+             else f"ID {gi.si / IN:.3f} +{fit:.3f} -0"),
+            ("Width", f"{(go.si - gi.si) / 2 / IN:.3f} ±{width_tol:.3f}"),
+            ("Depth", f"{depth.si / IN:.3f} ±{depth_tol:.3f}"),
+            ("Squeeze / fill", f"{low * 100:.0f}-{high * 100:.0f}% / "
+                               f"{fill * 100:.0f}-{worst_fill(cs.si) * 100:.0f}%")):
+        cells[name].append(cell)
+sheet.table(
+    "O-ring grooves for the drawing", cells,
+    note="All sizes are in inches, as in the Parker chart. Ring: AS568 dash number and "
+         "cross section. Dimension each groove by the diameter here and by the width. The "
+         "other diameter follows. An OD sets a seal with pressure from inside, and an ID "
+         "sets a seal with pressure from outside. The middle groove assumes that the N2O "
+         "side has the higher pressure. Corner radius at the groove floor 0.005 to 0.015. "
+         "Side walls 0 to 5 degrees. Break the top corners with about 0.005 radius. Finish "
+         "16 RMS on the groove floor and the mating face, and 63 RMS on the side walls. "
+         "The chart allows 32 RMS for a liquid, so the IPA seal can take 32. The widths "
+         "are the chart column for liquids. The gas column is narrower and leaves less "
+         "room for the ring to swell. Fill runs from the drawn groove to the worst case.")
+
+
+def cad_tol(name, gi, go, cs):
+    """The words for the tolerance of one groove diameter in the CAD list."""
+    _, _, width, width_tol = gland(cs.si)
+    fit = tol_gd.si * 1e3
+    if by_outer(gi, go, cs):
+        sets, text = "OD", f"Tolerance +0 / -{fit:.2f} mm (-{fit / 25.4:.3f} in)"
+    else:
+        sets, text = "ID", f"Tolerance +{fit:.2f} / -0 mm (+{fit / 25.4:.3f} in)"
+    if name != sets:
+        text = (f"Reference: width {width * 25.4:.2f} ±{width_tol * 25.4:.2f} mm "
+                f"({width:.3f} ±{width_tol:.3f} in)")
+    return text
+
+
+def depth_tol(cs):
+    tol = gland(cs.si)[1]
+    return f"Tolerance ±{tol * 25.4:.2f} mm (±{tol:.3f} in)"
+
+
+SEAL_CAD = {
+    key: (f"{words}, inside. {cad_tol('ID', s['gi'], s['go'], cs)}",
+          f"{words}, outside. {cad_tol('OD', s['gi'], s['go'], cs)}")
+    for key, words, s, cs in (
+        ("in", "Inner O-ring groove", SEALS["in"], cs_end),
+        ("mid", "Middle O-ring groove", SEALS["mid"], cs_mid),
+        ("out", "Outer O-ring groove", SEALS["out"], cs_end),
+        ("tube", "Tube O-ring groove", T_SEAL, cs_end))}
+
 # Final dimensions only: what gets typed into CAD. Nothing derived from them.
 FUSION = [
     ("bore_D", D_o, "mm", "Tube bore"),
@@ -1260,9 +1419,9 @@ FUSION = [
     ("tongue_ID", D_mn1, "mm", "Tongue on the tube end, inside"),
     ("tongue_OD", D_mn2, "mm", "Tongue on the tube end, outside"),
     ("tongue_h", notch_h, "mm", "Tongue height"),
-    ("seal_tube_ID", T_SEAL["gi"], "mm", "Tube O-ring groove, inside"),
-    ("seal_tube_OD", T_SEAL["go"], "mm", "Tube O-ring groove, outside"),
-    ("seal_tube_depth", L_t, "mm", "Tube O-ring groove depth"),
+    ("seal_tube_ID", T_SEAL["gi"], "mm", SEAL_CAD["tube"][0]),
+    ("seal_tube_OD", T_SEAL["go"], "mm", SEAL_CAD["tube"][1]),
+    ("seal_tube_depth", L_t, "mm", f"Tube O-ring groove depth. {depth_tol(cs_end)}"),
     ("manifold_t", t_mp, "mm", "Manifold plate thickness"),
     ("plate_OD", D_plate, "mm", "Plate outside diameter"),
     ("plen_ox_ID", D_pa, "mm", "N2O plenum inside diameter"),
@@ -1299,13 +1458,16 @@ FUSION = [
     ("plen_depth", depth_plen, "mm", "N2O plenum depth in the MANIFOLD plate"),
     ("plen_ip_depth", depth_ip, "mm", "IPA groove depth in the MANIFOLD plate, 0 is none"),
     ("holeplate_pocket", t_pocket, "mm", "Plenum pocket in the back of the HOLE plate"),
-    ("seal_in_ID", SEALS["in"]["gi"], "mm", "Inner O-ring groove, inside"),
-    ("seal_in_OD", SEALS["in"]["go"], "mm", "Inner O-ring groove, outside"),
-    ("seal_mid_ID", SEALS["mid"]["gi"], "mm", "Middle O-ring groove, inside"),
-    ("seal_mid_OD", SEALS["mid"]["go"], "mm", "Middle O-ring groove, outside"),
-    ("seal_out_ID", SEALS["out"]["gi"], "mm", "Outer O-ring groove, inside"),
-    ("seal_out_OD", SEALS["out"]["go"], "mm", "Outer O-ring groove, outside"),
-    ("groove_depth", L_g, "mm", "O-ring groove depth"),
+    ("seal_in_ID", SEALS["in"]["gi"], "mm", SEAL_CAD["in"][0]),
+    ("seal_in_OD", SEALS["in"]["go"], "mm", SEAL_CAD["in"][1]),
+    ("seal_mid_ID", SEALS["mid"]["gi"], "mm", SEAL_CAD["mid"][0]),
+    ("seal_mid_OD", SEALS["mid"]["go"], "mm", SEAL_CAD["mid"][1]),
+    ("seal_out_ID", SEALS["out"]["gi"], "mm", SEAL_CAD["out"][0]),
+    ("seal_out_OD", SEALS["out"]["go"], "mm", SEAL_CAD["out"][1]),
+    ("groove_depth", L_g, "mm",
+     f"O-ring groove depth, MIDDLE seal only. {depth_tol(cs_mid)}"),
+    ("groove_depth_end", L_e, "mm",
+     f"O-ring groove depth, inner and outer seals. {depth_tol(cs_end)}"),
     ("bolt_n", n_bolts, "", "Number of bolts"),
     ("bolt_clear_d", d_clear, "mm", "Bolt clearance hole"),
     ("bolt_circle_D", D_bc, "mm", "Bolt circle"),
