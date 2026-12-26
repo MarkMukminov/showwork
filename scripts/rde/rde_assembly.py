@@ -158,7 +158,7 @@ def seal_rule(kind, field, low, high, unit, label, tag=None):
         return value
 
     return Rule(f"{field}_{kind}", names, choose, unit, label, AS568,
-                assumes=["FKM rings, the team choice of 2026-12-18",
+                assumes=["FKM rings, the team choice of 2026-12-18, low temperature grade from 2026-12-26",
                          "The middle seal has fluid on both sides, so it may be "
                          "sized by the ring ID or the ring OD",
                          "Standard sizes only, from the table",
@@ -625,10 +625,11 @@ thread_L = sheet.input(
         "Check the standard, and change it if you change the size.",
     trivial=False, bounds=(10, 15))
 T_seal_min = sheet.input(
-    "T_seal_min", 247.15, "K", "Lowest temperature of the O-ring compound",
-    why="Parker, section 2.2.7: a static FKM seal is limited to about -26 C. "
-        "Certain FKM compounds go to -46 C (226.9 K). Change this to the limit of "
-        "the compound that you buy.", trivial=False, bounds=(226.9, 247.15))
+    "T_seal_min", 226.9, "K", "Lowest temperature of the O-ring compound",
+    why="Team decision 2026-12-26: a low temperature FKM compound. Parker, "
+        "section 2.2.7: a static FKM seal is limited to about -26 C, and certain "
+        "FKM compounds go to -46 C (226.9 K). Check the data sheet of the "
+        "compound that you buy.", trivial=False, bounds=(226.9, 247.15))
 n_ports_ip = sheet.input(
     "n_ports_ip", 1, "-", "Number of IPA ports", why="Our guess.", trivial=False)
 
@@ -940,9 +941,8 @@ ok_cold = sheet.step(OK_COLD, "ok_cold", "-", "N2O warmer than the O-ring limit"
                      T_feed=T_feed, T_seal_min=T_seal_min)
 sheet.check(ok_cold, "N2O warmer than the O-ring low limit", 1, within=0, unit="-",
             level="warn",
-            if_not="Team decision 2026-12-21: a warning for now, fix later. Use an "
-                   "FKM compound that is rated for a lower temperature, or another "
-                   "material.")
+            if_not="The compound is not cold enough. Use an FKM compound that is "
+                   "rated for a lower temperature, or another material.")
 sheet.check(ok_port_ox, "N2O port slower than the jet", 1, within=0, unit="-",
             if_not="Use more ports, a bigger thread, or a wider N2O plenum.")
 sheet.check(ok_port_ip, "IPA port slower than the jet", 1, within=0, unit="-",
