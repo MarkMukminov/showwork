@@ -14,7 +14,7 @@
   "items": [
    {"text": "Confirm detonation: at least 3 wave laps during the burn, measured by two pressure transducers or two photodiodes that give the wave speed. Stable detonation for the whole burn is not required."},
    {"text": "Safety: the engine does not melt or burst in a 1 s burn, and it does not damage the ground equipment.", "values": ["thermal:t_fire"]},
-   {"text": "Compatible with the current GSE. Plumbing changes on the engine side only, with no GSE changes."},
+   {"text": "Compatible with the current GSE. Plumbing changes on the engine side only, with no GSE changes. A standalone fast recorder for the wave sensors does not count as a GSE change."},
    {"text": "Test rig, not a performance engine: thrust is recorded and has no pass or fail value. No aerospike or other performance add-ons."}
   ]
  },
