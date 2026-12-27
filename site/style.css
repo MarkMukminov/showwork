@@ -1001,6 +1001,9 @@ nav a[data-page="design"] .count{display:inline-block;min-width:17px;text-align:
 .dz-order{margin-top:10px;border:1px solid #ddd;border-radius:10px}
 .dz-order>summary{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:10px 12px;font-size:14px}
 .dz-order>.dz-body{padding:0 12px 12px}
+.dz-req{margin:14px 0 6px}
+.dz-req table{width:100%;border-collapse:collapse}
+.dz-req th,.dz-req td{text-align:left;padding:5px 10px 5px 0;border-bottom:1px solid #ebebeb;vertical-align:top}
 .dz-groups{margin-top:18px;border-bottom:1px solid #ebebeb}
 .dz-group{border-top:1px solid #ebebeb}
 .dz-group>summary{display:grid;grid-template-columns:12px 11em minmax(0,1fr) 6em 6.5em 7.5em;gap:4px 10px;

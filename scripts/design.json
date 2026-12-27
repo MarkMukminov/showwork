@@ -4,6 +4,16 @@
  "trades": [
   {"key": "20261221-190412-5c1e", "about": "Thrust", "values": ["sizing:F"]}
  ],
+ "requirements": {
+  "source": "Team kick-off deck, slide 17: Heat Sink Engine Requirements.",
+  "file": "sources/kickoff_deck.pdf",
+  "items": [
+   {"text": "Thrust level: 1 kN", "values": ["sizing:F"]},
+   {"text": "Burn time: 1 s", "values": ["thermal:t_fire"]},
+   {"text": "Confirmation of detonation"},
+   {"text": "Backwards compatible with current GSE"}
+  ]
+ },
  "groups": [
   {"name": "Thrust and mixture",
    "values": ["sizing:F", "sizing:phi", "sizing:stiff", "sizing:mdot", "cell_size:P1", "holes:T_tank"],

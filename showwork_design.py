@@ -58,6 +58,14 @@ def read_links(root):
     return [(t["key"], [split(r) for r in t["values"]]) for t in data.get("trades", [])]
 
 
+def read_requirements(root):
+    """The top level requirements of the system, with the values that answer each one."""
+    data, split = _config(root)
+    found = data.get("requirements") or {}
+    return {**found, "items": [{"text": i["text"], "values": [split(r) for r in i.get("values", [])]}
+                               for i in found.get("items", [])]}
+
+
 # ---------------------------------------------------------------- freezes
 
 def freezes(records):
@@ -236,10 +244,12 @@ def check_line(v, c):
 class Model:
     """Each listed value, with what it rests on and what rests on it."""
 
-    def __init__(self, sheets, records, config, errors=None, links=()):
+    def __init__(self, sheets, records, config, errors=None, links=(),
+                 requirements=None):
         """sheets: {script id: sheet} of the live scripts. records: all records."""
         self.sheets, self.records = sheets, records
         self.errors = errors or {}
+        self.requirements = requirements or {}
         self.freeze = {key: r for key, r in freezes(records).items()
                        if key[0] in sheets or key[0] in self.errors}
         self.copies, self.children = {}, {}
@@ -696,6 +706,24 @@ def order_block(model):
             f'<div class="dz-body">{table(rows)}</div></details>')
 
 
+def requirements_block(model):
+    """The top level requirements, above everything else on the page."""
+    req = model.requirements
+    if not req.get("items"):
+        return ""
+    rows = ""
+    for number, item in enumerate(req["items"], 1):
+        found = [v for v in map(model.find, item["values"]) if v]
+        now = ", ".join(f"{esc(v.label)} <b>{esc(v.plain)}</b>" for v in found)
+        rows += f"<tr><td>{number}</td><td>{esc(item['text'])}</td><td>{now or '—'}</td></tr>"
+    source = esc(req.get("source", ""))
+    if req.get("file"):
+        source = f'<a href="{esc(req["file"])}" target="_blank">{source}</a>'
+    return ('<section class="dz-req"><h4>System requirements</h4>'
+            '<table><thead><tr><th></th><th>Requirement</th><th>In the design now</th></tr></thead>'
+            f'<tbody>{rows}</tbody></table><p class="cite">{source}</p></section>')
+
+
 def others_block(model):
     """The inputs of no group, behind one quiet line."""
     values, loose = model.others
@@ -801,7 +829,7 @@ def render(model):
         '<input type="search" class="dz-search" data-dz-search autocomplete="off" '
         'placeholder="Can I change…? Type a name or a symbol" aria-label="Can I change a value?">'
         '<ul class="dz-hits" hidden></ul>'
-        f"{order_block(model)}{moved_block(model)}"
+        f"{requirements_block(model)}{order_block(model)}{moved_block(model)}"
         f'<section class="dz-changed"></section>{broken}{fails_block(model)}{settle_block(model)}'
         f'<div class="dz-groups">{groups}</div>{others_block(model)}'
         f'<details class="inner" id="dz-rule"><summary>How the page picks a state</summary>'
