@@ -52,16 +52,16 @@
 @media screen{:root[data-theme="dark"]{
   color-scheme:dark;
   /* Surfaces, from the back to the front */
-  --page:#23180b; --card:#2e2010; --float:#392815; --well:#1b1107; --wash:#2f2111; --hover:#402d17;
-  --fill:#4b361c; --fill-2:#674c29; --solid:#e0b574; --badge:#c9a368; --on-solid:#23180b;
-  --paper:#e6d4ab;
+  --page:#21190e; --card:#2c2114; --float:#36291a; --well:#1a120a; --wash:#2d2215; --hover:#3d2e1d;
+  --fill:#483723; --fill-2:#634d33; --solid:#d9b784; --badge:#c3a577; --on-solid:#21190e;
+  --paper:#e3d4b4;
   /* Text, from strong to faint */
-  --ink:#f3dfb6; --ink-2:#e6d3b0; --ink-3:#d8c39d; --ink-4:#cdb58d; --ink-5:#c2a980;
-  --ink-6:#b89e74; --ink-7:#b0956b; --ink-8:#ad9166; --ink-9:#a3854f; --ink-10:#836a47;
+  --ink:#efe0bf; --ink-2:#e3d4b8; --ink-3:#d4c4a5; --ink-4:#c9b696; --ink-5:#beaa8a;
+  --ink-6:#b49f7e; --ink-7:#ac9675; --ink-8:#a89270; --ink-9:#9e865c; --ink-10:#7f6b50;
   /* Lines, from faint to strong */
-  --line-1:#382917; --line-2:#413019; --line-3:#4f3b20; --line-4:#644b2a; --line-5:#775a33;
-  --line-6:#806746; --line-7:#997b50; --line-8:#b3925f; --edge:#e0b574;
-  --hair:rgba(240,214,166,.14); --hair-2:rgba(240,214,166,.4); --tint:rgba(240,214,166,.07);
+  --line-1:#362a1c; --line-2:#3e311f; --line-3:#4c3c27; --line-4:#604c33; --line-5:#735b3d;
+  --line-6:#7c684e; --line-7:#947c5b; --line-8:#ae936c; --edge:#d9b784;
+  --hair:rgba(236,215,177,.14); --hair-2:rgba(236,215,177,.4); --tint:rgba(236,215,177,.07);
   /* Links, and what is accepted, held or computed */
   --link:#9cc6bf; --link-wash:rgba(156,198,191,.13); --info-ink:#a9c9c3; --info-ink-2:#d3dfd4;
   --info:#86b0aa; --info-bright:#8fc0b8; --info-bg:#28302a; --info-bg-2:#304542;
@@ -80,21 +80,21 @@
   --plum-bg:#34232a; --plum:#c99ab4; --plum-line:#b1879f; --plum-line-2:#6f5061;
   --fudge-ink:#edc8da; --fudge-bg:#462c3a; --fudge:#bd84a3;
   /* A found word, a picked box, and a dot that says new */
-  --mark:#f0c24c; --mark-doc:#f0c24c; --mark-line:#ffe5a0; --on-mark:#23180b; --ring:#f2c230;
+  --mark:#f0c24c; --mark-doc:#f0c24c; --mark-line:#ffe5a0; --on-mark:#21190e; --ring:#f2c230;
   --dot:#f2a600;
   /* Comments, in the colors of their icons */
-  --k-sus:#e2503f; --k-check:#ee8030; --k-expect:#f0dfbf; --k-question:#f5b320; --k-idea:#7fae4a;
+  --k-sus:#e2503f; --k-check:#ee8030; --k-expect:#eddfc6; --k-question:#f5b320; --k-idea:#7fae4a;
   /* The small label on hover, and the toast */
-  --tip-bg:#4b371d; --tip-edge:#7a6041; --tip-ink:#f7ead0; --tip-ink-2:#e0cca6; --tip-ink-3:#cbb48c;
-  --tip-line:#5f4a31; --tip-line-2:#7a6041; --tip-link:#a9d0c9; --tip-warn:#f5c96b;
+  --tip-bg:#483824; --tip-edge:#766149; --tip-ink:#f5ead6; --tip-ink-2:#dccdae; --tip-ink-3:#c7b595;
+  --tip-line:#5c4b37; --tip-line-2:#766149; --tip-link:#a9d0c9; --tip-warn:#f5c96b;
   --tip-ok:#bdd58c; --tip-bad:#f7a68c;
   /* Shadows and covers */
   --shade-1:rgba(0,0,0,.3); --shade-2:rgba(0,0,0,.45); --shade-3:rgba(0,0,0,.55);
   --shade-4:rgba(0,0,0,.65); --cover:rgba(12,7,2,.62); --cover-2:rgba(12,7,2,.74);
   /* Charts. c: separate things. r: one input from low to high. low, high: a 3D surface */
   --c1:#458ec8; --c2:#ae5d3b; --c3:#42b397; --c4:#956804; --c5:#d57cad; --c6:#607c2d;
-  --c-other:#94794f; --r1:#8a6530; --r2:#b48640; --r3:#dcae64; --r4:#f6dfae; --low:#5c3f1e;
-  --high:#fae0a4; --mesh:rgba(35,24,11,.5);
+  --c-other:#907a59; --r1:#84673f; --r2:#ad8854; --r3:#d5b077; --r4:#f2e0b9; --low:#584128;
+  --high:#f5e1b1; --mesh:rgba(33,25,14,.5);
 }}
 
 body{margin:0;background:var(--page);color:var(--ink);-webkit-font-smoothing:antialiased;
