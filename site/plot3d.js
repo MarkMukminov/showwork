@@ -56,9 +56,17 @@ function draw3d(into, f) {
   };
   const at = p => put(unit(p[0], 0), unit(p[1], 1), unit(p[2], 2));
 
-  // Light blue is low. Dark blue is high.
+  // A canvas cannot use the names of style.css, so draw() reads their values.
+  let paint = {}, low = [], high = [];
+  function readColors() {
+    const css = getComputedStyle(document.documentElement);
+    for (const name of ['line-3', 'line-5', 'ink', 'ink-2', 'ink-5', 'page', 'mesh', 'c1', 'low', 'high'])
+      paint[name] = css.getPropertyValue(`--${name}`).trim();
+    [low, high] = [paint.low, paint.high].map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)));
+  }
+  // One hue from low to high. High is far from the color of the page.
   const shade = t => {
-    const a = [205, 226, 251], b = [15, 74, 150];
+    const a = low, b = high;
     return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
   };
 
@@ -71,7 +79,7 @@ function draw3d(into, f) {
     g.stroke();
   };
   // side: 1 puts the text to the right of p, -1 to the left, 0 centers it.
-  const words = (text, p, color = '#666', bold = false, side = 0) => {
+  const words = (text, p, color = paint['ink-5'], bold = false, side = 0) => {
     g.font = `${bold ? '600 ' : ''}11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
     const wide = g.measureText(text).width;
     g.fillStyle = color;
@@ -80,12 +88,12 @@ function draw3d(into, f) {
   };
 
   function axes() {
-    for (const t of ticks(...R[0], 4)) line(put(unit(t, 0), -1, -1), put(unit(t, 0), 1, -1), '#e7e7e7');
-    for (const t of ticks(...R[1], 4)) line(put(-1, unit(t, 1), -1), put(1, unit(t, 1), -1), '#e7e7e7');
+    for (const t of ticks(...R[0], 4)) line(put(unit(t, 0), -1, -1), put(unit(t, 0), 1, -1), paint['line-3']);
+    for (const t of ticks(...R[1], 4)) line(put(-1, unit(t, 1), -1), put(1, unit(t, 1), -1), paint['line-3']);
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
     corners.forEach(([x, y], i) => {
       const [u, v] = corners[(i + 1) % 4];
-      line(put(x, y, -1), put(u, v, -1), '#c2c2c2');
+      line(put(x, y, -1), put(u, v, -1), paint['line-5']);
     });
   }
 
@@ -106,16 +114,16 @@ function draw3d(into, f) {
       [withUnit(f.y_label, f.y_unit), put(xAt, 0, -1)]]) {
       const p = out(edge, 28);
       const side = Math.abs(p[0] - middle[0]) < 40 ? 0 : Math.sign(p[0] - middle[0]);
-      words(text, [p[0], p[1] + 14], '#333', true, side);
+      words(text, [p[0], p[1] + 14], paint['ink-2'], true, side);
     }
-    line(put(zx, zy, -1), put(zx, zy, 1), '#c2c2c2');
+    line(put(zx, zy, -1), put(zx, zy, 1), paint['line-5']);
     for (const t of ticks(...R[2], 4)) {
       const p = put(zx, zy, unit(t, 2));
-      line(p, [p[0] - 4, p[1]], '#c2c2c2');
+      line(p, [p[0] - 4, p[1]], paint['line-5']);
       words(pretty(t), [p[0] - 22, p[1]]);
     }
     const top = put(zx, zy, 1);
-    words(withUnit(f.z_label, f.z_unit), [top[0], top[1] - 16], '#333', true);
+    words(withUnit(f.z_label, f.z_unit), [top[0], top[1] - 16], paint['ink-2'], true);
   }
 
   function shape() {
@@ -139,7 +147,7 @@ function draw3d(into, f) {
         g.closePath();
         g.fillStyle = q.color;
         g.fill();
-        g.strokeStyle = 'rgba(255,255,255,.55)';
+        g.strokeStyle = paint.mesh;
         g.lineWidth = 0.6;
         g.stroke();
       }
@@ -149,24 +157,25 @@ function draw3d(into, f) {
     // A shadow on the floor shows where each part of the path is.
     good.forEach((p, i) => {
       if (i) line(put(unit(good[i - 1][0], 0), unit(good[i - 1][1], 1), -1),
-        put(unit(p[0], 0), unit(p[1], 1), -1), '#cfcfcf', 1.5);
+        put(unit(p[0], 0), unit(p[1], 1), -1), paint['line-5'], 1.5);
     });
     good.forEach((p, i) => {
       const here = at(p);
       if (f.dots) {
         g.beginPath();
         g.arc(here[0], here[1], 3.5, 0, 7);
-        g.fillStyle = HUES[0];
+        g.fillStyle = paint.c1;
         g.fill();
-      } else if (i) line(at(good[i - 1]), here, HUES[0], 2.5);
+      } else if (i) line(at(good[i - 1]), here, paint.c1, 2.5);
     });
     if (!f.dots) {
-      words('start', [at(good[0])[0] + 6, at(good[0])[1] - 16], '#333', true, 1);
-      words('end', [at(good.at(-1))[0] + 6, at(good.at(-1))[1] - 10], '#333', true, 1);
+      words('start', [at(good[0])[0] + 6, at(good[0])[1] - 16], paint['ink-2'], true, 1);
+      words('end', [at(good.at(-1))[0] + 6, at(good.at(-1))[1] - 10], paint['ink-2'], true, 1);
     }
   }
 
   function draw() {
+    readColors();
     g.setTransform(sharp, 0, 0, sharp, 0, 0);
     g.clearRect(0, 0, W, H);
     axes();
@@ -176,9 +185,9 @@ function draw3d(into, f) {
       const p = at(marked);
       g.beginPath();
       g.arc(p[0], p[1], 4.5, 0, 7);
-      g.fillStyle = '#161616';
+      g.fillStyle = paint.ink;
       g.fill();
-      g.strokeStyle = '#fff';
+      g.strokeStyle = paint.page;
       g.lineWidth = 2;
       g.stroke();
     }
@@ -240,6 +249,10 @@ function draw3d(into, f) {
   };
   box.querySelector('button').onclick = () => { ({turn, tilt} = START_VIEW); draw(); };
   draw();
+  document.addEventListener('theme', function again() {
+    if (canvas.isConnected) draw();
+    else document.removeEventListener('theme', again);
+  });
 }
 
 // The numbers of a 3D plot, one point in each row.

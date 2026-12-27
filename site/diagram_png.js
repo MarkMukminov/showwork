@@ -4,6 +4,7 @@
 // scripts side by side, as on the page. Save PNG per script gives one picture for
 // each script, in a ZIP file. A picture is as sharp as a canvas can be: at most
 // 4 pixels for each CSS pixel, with a cap on the size of the picture.
+// A picture always has the light colors, because it goes into slides and reports.
 
 const PNG_MARGIN = 32;
 const PNG_MAX_SIDE = 16000;       // pixels, the limit of most browsers
@@ -215,7 +216,9 @@ function pngLegend(ctx, keys, width, draw) {
 // The diagram on a canvas. Without `only`, the scripts stand side by side, as on
 // the page. With a list of scripts, they stand one above the other, which is used
 // for a picture of one script. Returns the canvas.
-function drawDiagramCanvas(only) {
+const drawDiagramCanvas = only => theme.inLight(() => drawDiagramNow(only));
+
+function drawDiagramNow(only) {
   const world = document.querySelector('.dworld');
   if (!world) throw new Error('The diagram is not on the page.');
   const keys = document.querySelector('.dkeys');

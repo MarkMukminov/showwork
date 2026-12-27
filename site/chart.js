@@ -1,10 +1,11 @@
 // Line charts, and the number tables that go with them.
 'use strict';
 
-// One hue, light to dark, for a second input from low to high.
-const RAMP = ['#7fb0ee', '#3f8ae4', '#1f63b8', '#0f3d75'];
+// The colors are in style.css, one set for each theme.
+// One hue, in even steps, for a second input from low to high.
+const RAMP = ['var(--r1)', 'var(--r2)', 'var(--r3)', 'var(--r4)'];
 // Separate things get separate hues, always in this order.
-const HUES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17'];
+const HUES = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--c6)'];
 
 const safe = s => String(s ?? '').replace(/[&<>"]/g, ch =>
   ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[ch]));
@@ -55,7 +56,7 @@ function ticks(low, high, count) {
 function drawChart(into, c) {
   const several = c.series.length > 1;
   const colors = c.split ? RAMP : HUES;
-  const color = i => colors[i] || '#9a9a9a';
+  const color = i => colors[i] || 'var(--c-other)';
   const box = document.createElement('div');
   box.className = 'chart';
   const heading = c.title || `${c.y_label} vs. ${c.x_label.toLowerCase()}`;
@@ -108,7 +109,7 @@ function drawChart(into, c) {
     if (!c.dots) svg += `<path class="line" stroke="${color(i)}" d="${d}"/>`;
   });
   if (nowShown && !several && c.y_now >= low && c.y_now <= high)
-    svg += `<circle cx="${X(c.x_now)}" cy="${Y(c.y_now)}" r="4.5" fill="${color(0)}" stroke="#fff" stroke-width="2"/>`;
+    svg += `<circle cx="${X(c.x_now)}" cy="${Y(c.y_now)}" r="4.5" fill="${color(0)}" stroke="var(--page)" stroke-width="2"/>`;
   svg += `<g class="hover"></g><rect class="catch" x="${left}" y="${top}" width="${W - left - right}" height="${H - top - bottom}" fill="transparent"/>`;
 
   const key = several ? '<div class="chart-key">' + (c.split ? `<b>${safe(c.split)}:</b>` : '') +
@@ -142,7 +143,7 @@ function drawChart(into, c) {
     const x = X(c.x[k]);
     hover.innerHTML = `<line class="now" x1="${x}" x2="${x}" y1="${top}" y2="${H - bottom}"/>` +
       c.series.map((s, i) => s.y[k] === null ? '' :
-        `<circle cx="${x}" cy="${Y(s.y[k])}" r="4" fill="${color(i)}" stroke="#fff" stroke-width="2"/>`).join('');
+        `<circle cx="${x}" cy="${Y(s.y[k])}" r="4" fill="${color(i)}" stroke="var(--page)" stroke-width="2"/>`).join('');
     tip.innerHTML = `<b>${safe(pretty(c.x[k]))} ${safe(c.x_unit)}</b><br>` +
       c.series.map((s, i) => `<i style="background:${color(i)}"></i>${safe(pretty(s.y[k]))} ${safe(c.y_unit)}`).join('<br>');
     tip.hidden = false;

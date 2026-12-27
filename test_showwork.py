@@ -2537,8 +2537,9 @@ class YesOrNoRules(unittest.TestCase):
 
     def test_a_warning_is_yellow_and_a_failure_is_red_in_the_diagram(self):
         css = open("site/style.css", encoding="utf-8").read()
-        self.assertIn(".dbox.rule.warn{border-color:#dcb648;background:#fff5c8", css)
-        self.assertIn(".dbox.calc{border-color:#c5d6ef;background:#f4f8fe}", css)
+        self.assertIn(".dbox.rule.warn{border-color:var(--hot-mid);background:var(--hot-bg)", css)
+        self.assertIn(".dbox.rule.fail{border-color:var(--bad-mid);background:var(--bad-bg-2)", css)
+        self.assertIn(".dbox.calc{border-color:var(--info-line);background:var(--info-bg)}", css)
         html = showwork_site.diagram(show_all=True)
         self.assertIn("Warned check", html)
         # A box is red only when a check at level fail missed.
@@ -2993,3 +2994,62 @@ class Design(unittest.TestCase):
         self.assertNotIn("dz-lock", showwork_site.cad_table())
         self.freeze("w")
         self.assertIn('aria-label="Frozen by Mark', showwork_site.cad_table())
+
+
+class Themes(unittest.TestCase):
+    """The light theme and the dark sepia theme of site/style.css."""
+
+    def setUp(self):
+        css = (HERE / "site" / "style.css").read_text(encoding="utf-8")
+        css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+        light, rest = css.split(":root{", 1)[1].split("}", 1)
+        dark, self.rules = rest.split(':root[data-theme="dark"]{', 1)[1].split("}", 1)
+        self.light, self.dark = (dict(re.findall(r"--([\w-]+):([^;]+);", block))
+                                 for block in (light, dark))
+
+    @staticmethod
+    def contrast(a, b):
+        def light(color):
+            h = color[1:] if len(color) == 7 else "".join(c * 2 for c in color[1:])
+            parts = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+            parts = [p / 12.92 if p <= .03928 else ((p + .055) / 1.055) ** 2.4 for p in parts]
+            return .2126 * parts[0] + .7152 * parts[1] + .0722 * parts[2]
+        high, low = sorted((light(a), light(b)), reverse=True)
+        return (high + .05) / (low + .05)
+
+    def test_each_color_has_a_name_and_a_value_in_both_themes(self):
+        self.assertEqual(set(self.light), set(self.dark))
+        used = set(re.findall(r"var\(--([\w-]+)\)", self.rules))
+        for name in ("chart.js", "plot3d.js"):
+            js = (HERE / "site" / name).read_text(encoding="utf-8")
+            self.assertEqual(re.findall(r"'#[0-9a-fA-F]{3,8}'", js), [], name)
+            used |= set(re.findall(r"var\(--([\w-]+)\)", js))
+        self.assertEqual(used - set(self.light), set())
+        self.assertEqual(re.findall(r"#[0-9a-fA-F]{3,8}\b(?=[^{}]*\})|rgba?\([^)]*\)", self.rules), [],
+                         "Give this color a name at the top of style.css, with a dark value.")
+
+    def test_the_dark_theme_can_be_read(self):
+        for text in ["ink", "link", "ok-ink", "warn-ink", "bad-ink", "info-ink"] + [
+                f"ink-{n}" for n in range(2, 9)]:
+            for back in ("page", "card", "float", "well", "wash"):
+                self.assertGreaterEqual(self.contrast(self.dark[text], self.dark[back]), 4.5,
+                                        f"{text} on {back}")
+        for text, back in [("ok-ink", "ok-bg"), ("warn-ink", "warn-bg"), ("bad-ink", "bad-bg"),
+                           ("info-ink", "info-bg"), ("fudge-ink", "fudge-bg"), ("ink", "hot-bg"),
+                           ("ink", "alert-bg"), ("on-solid", "solid"), ("on-mark", "mark"),
+                           ("tip-ink-3", "tip-bg"), ("tip-warn", "tip-bg"), ("tip-ok", "tip-bg"),
+                           ("tip-bad", "tip-bg"), ("tip-link", "tip-bg")]:
+            self.assertGreaterEqual(self.contrast(self.dark[text], self.dark[back]), 4.5,
+                                    f"{text} on {back}")
+
+    def test_the_dark_theme_is_sepia(self):
+        for name in ("page", "card", "float", "well", "wash", "hover", "fill", "ink", "ink-5", "line-4"):
+            red, green, blue = (int(self.dark[name][i:i + 2], 16) for i in (1, 3, 5))
+            self.assertTrue(red > green > blue, name)
+
+    def test_the_theme_is_set_before_the_page_shows(self):
+        page = (HERE / "index.html").read_text(encoding="utf-8")
+        self.assertLess(page.index("site/theme.js"), page.index("site/style.css"))
+        self.assertIn('id="theme"', page)
+        # A picture for a report has the light colors, in both themes.
+        self.assertIn("theme.inLight", (HERE / "site" / "diagram_png.js").read_text(encoding="utf-8"))

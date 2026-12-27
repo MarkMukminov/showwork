@@ -37,6 +37,7 @@ A team website that shows the math of each calculation script: each step, each e
 | Know where you are on a page | Each part of a page is a numbered **station**: 1 Answers, 2 Figures, 3 Experiment, and so on. The map on the left lists them, marks the one you are reading, and jumps to one when you click it. It has three forms. Over 1240 px wide, it shows the full list. From 920 to 1240 px, it shows numbers, and the list opens when you point at it. Under 920 px, a **Parts** tab at the left edge opens the list. |
 | Write notes for an AI | Click **Notes** at the right edge. It stays there as you scroll. Type what must change. Click **Copy all for an AI** to copy your notes, the team comments, and the code. |
 | Report a bug, or ask for a feature | Click **Report** at the bottom right. Post as yourself or as anonymous. **Bugs & ideas** lists all of them, fixed and not fixed. |
+| Read in the dark | Click the moon at the top right for the dark sepia theme. Click the sun for the light one. Until you choose, the site follows your computer. A printed page and a saved PNG stay light. |
 | Know what an icon means | Point at it, or tap it. |
 | Claim a character | Click **Sign in**. Pick a Mario character, type your name, and click **Claim**. Then click **Save it for my team**, so nobody else takes it. There is no password. |
 

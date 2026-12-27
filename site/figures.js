@@ -14,7 +14,7 @@ function drawFigures(root) {
     } else if (f.kind === 'table') {
       into.innerHTML = numberTable(f.columns, f.rows, f.title);
     } else if (f.kind === 'image' && f.source.startsWith('data:image/')) {
-      into.innerHTML = `<img class="picture" alt="${safe(f.title)}" src="${safe(f.source)}">` +
+      into.innerHTML = `<div class="paper"><img class="picture" alt="${safe(f.title)}" src="${safe(f.source)}"></div>` +
         (f.lines.length ? '<details class="inner"><summary>Show the numbers</summary>' +
           f.lines.map(l => `<p class="cite">${safe(l.name)}</p>` + numberTable(
             [l.x_label, l.y_label], l.x.map((x, i) => [x, l.y[i]]), `${f.title} ${l.name}`)).join('') +

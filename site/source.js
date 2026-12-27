@@ -171,8 +171,10 @@ export async function showSource(into, path) {
     if (!there.ok) return note(view, `The file ${url} is missing.`);
     if (/\.(png|jpe?g)$/i.test(name)) {
       const img = Object.assign(new Image(), {src: url, alt: name});
-      img.style.maxWidth = '100%';
-      view.querySelector('.source-body').append(img);
+      img.className = 'picture';
+      const paper = Object.assign(document.createElement('div'), {className: 'paper'});
+      paper.append(img);
+      view.querySelector('.source-body').append(paper);
       return note(view, quote ? 'This is a picture, so the quote cannot be highlighted.' : '');
     }
     const found = /\.pdf$/i.test(name) ? await showPdf(view, url, name, quote, page)
