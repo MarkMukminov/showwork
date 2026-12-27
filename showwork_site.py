@@ -383,7 +383,8 @@ def design():
     model = design_page.Model({sid: s for sid, s, _ in live if s}, run.records,
                               design_page.read_config(ROOT),
                               {sid: error for sid, s, error in live if not s},
-                              design_page.read_links(ROOT), design_page.read_derived(ROOT))
+                              design_page.read_links(ROOT), design_page.read_derived(ROOT),
+                              design_page.read_requirements(ROOT))
     return design_page.render(model)
 
 

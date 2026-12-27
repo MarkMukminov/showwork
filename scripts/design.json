@@ -8,6 +8,18 @@
   "assembly:cs_mid": "It follows from the O-ring that the team picks.",
   "assembly:cs_end": "It follows from the O-rings that the team picks."
  },
+ "requirements": {
+  "source": "Team kick-off deck, slide 17: Heat Sink Engine Requirements.",
+  "file": "sources/kickoff_deck.pdf",
+  "items": [
+   {"text": "Thrust level: 1 kN", "values": ["sizing:F"]},
+   {"text": "Burn time: 1 s", "values": ["thermal:t_fire"]},
+   {"text": "Confirmation of detonation"},
+   {"text": "Backwards compatible with current GSE"},
+   {"text": "Detonation only needs to be confirmed. Stable detonation for the whole burn is not required.",
+    "source": "Added by Mark, 27 Dec 2026. Not on the slide."}
+  ]
+ },
  "groups": [
   {"name": "Thrust and mixture",
    "values": ["sizing:F", "sizing:phi", "sizing:stiff", "cell_size:P1", "holes:T_tank"],
