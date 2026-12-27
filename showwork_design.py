@@ -62,7 +62,7 @@ def read_requirements(root):
     """The top level requirements of the system, with the values that answer each one."""
     data, split = _config(root)
     found = data.get("requirements") or {}
-    return {**found, "items": [{"text": i["text"], "values": [split(r) for r in i.get("values", [])]}
+    return {**found, "items": [{"text": i["text"], "source": i.get("source", ""), "values": [split(r) for r in i.get("values", [])]}
                                for i in found.get("items", [])]}
 
 
@@ -715,7 +715,8 @@ def requirements_block(model):
     for number, item in enumerate(req["items"], 1):
         found = [v for v in map(model.find, item["values"]) if v]
         now = ", ".join(f"{esc(v.label)} <b>{esc(v.plain)}</b>" for v in found)
-        rows += f"<tr><td>{number}</td><td>{esc(item['text'])}</td><td>{now or '—'}</td></tr>"
+        note = f'<br><span class="cite">{esc(item["source"])}</span>' if item["source"] else ""
+        rows += f"<tr><td>{number}</td><td>{esc(item['text'])}{note}</td><td>{now or '—'}</td></tr>"
     source = esc(req.get("source", ""))
     if req.get("file"):
         source = f'<a href="{esc(req["file"])}" target="_blank">{source}</a>'

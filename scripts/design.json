@@ -11,7 +11,9 @@
    {"text": "Thrust level: 1 kN", "values": ["sizing:F"]},
    {"text": "Burn time: 1 s", "values": ["thermal:t_fire"]},
    {"text": "Confirmation of detonation"},
-   {"text": "Backwards compatible with current GSE"}
+   {"text": "Backwards compatible with current GSE"},
+   {"text": "Detonation only needs to be confirmed. Stable detonation for the whole burn is not required.",
+    "source": "Added by Mark, 27 Dec 2026. Not on the slide."}
   ]
  },
  "groups": [
