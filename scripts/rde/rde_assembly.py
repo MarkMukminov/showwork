@@ -496,7 +496,7 @@ OK_COLD = Rule("ok_cold", ["T_feed", "T_seal_min"], choose_ok, "-",
                "1 if the N2O is warmer than the low limit of the O-ring", PARKER)
 OK_PORT_OX = Rule("ok_port_ox", ["v_port_ox", "v_jet"], choose_le, "-",
                   "1 if the N2O port speed is below the hole jet speed", TEAM)
-OK_PORT_IP = Rule("ok_port_ip", ["v_port_ip", "v_jet_ip"], choose_le, "-",
+OK_PORT_IP = Rule("ok_port_ip", ["v_port_ip", "v_fuel"], choose_le, "-",
                   "1 if the IPA port speed is below the hole jet speed", TEAM)
 WEB_NEED = Rule("t_web_need", ["rib_short", "theta_fuel", "t_web"], choose_web_need,
                 "mm", "Web thickness that gives the rib enough width", TEAM,
@@ -991,10 +991,8 @@ d_pass_ip2 = sheet.step(DPASS_IP, "d_pass_ip2", "mm", "Passage diameter, IPA",
                         tap_ip=npt_tap_ip, d_pass_ip=d_pass_ip0)
 v_jet = sheet.step(V_JET, "v_jet", "m/s", "N2O jet speed in a hole",
                    why="The port flow should be slower.", dP=dP, rho_ox=rho_ox)
-v_jet_ip = sheet.step(
-    Equation("v_jet_ip = sqrt(2 * dP / rho_fuel)", "IPA jet speed in a hole", TEAM),
-    "v_jet_ip", "m/s", "IPA jet speed in a hole", why="The port flow should be slower.",
-    dP=dP, rho_fuel=rho_fuel)
+v_fuel = sheet.use("rde_holes", "v_fuel", why="The port flow should be slower. It uses the "
+                                              "IPA pressure drop, not the N2O one.")
 v_port_ox = sheet.step(
     Equation("v_port_ox = mdot_ox / (n_ports_ox * rho_ox * pi / 4 * d_pass_ox2**2)",
              "N2O speed in a port passage", TEAM,
@@ -1012,7 +1010,7 @@ ok_port_ox = sheet.step(OK_PORT_OX, "ok_port_ox", "-", "N2O port slower than the
                         v_port_ox=v_port_ox, v_jet=v_jet)
 ok_port_ip = sheet.step(OK_PORT_IP, "ok_port_ip", "-", "IPA port slower than the jet",
                         why="A feed that is faster than the holes feeds them unevenly.",
-                        v_port_ip=v_port_ip, v_jet_ip=v_jet_ip)
+                        v_port_ip=v_port_ip, v_fuel=v_fuel)
 ok_thread = sheet.step(OK_THREAD, "ok_thread", "-", "Port thread fits in the plate",
                        why="The thread must not reach the plenum.", t_floor=t_floor,
                        thread_L=thread_L, land=land)
