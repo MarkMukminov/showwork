@@ -131,6 +131,9 @@ def npt_row(size):
 # ================================================================ O-ring pick
 
 
+STRETCH = 0.05  # largest stretch of a ring, Parker section 3.5
+
+
 @lru_cache(maxsize=None)
 def seal(kind, low, high, cs, land):
     """Pick a standard O-ring and place its groove. Lengths in metres.
@@ -139,9 +142,11 @@ def seal(kind, low, high, cs, land):
                 sized by the ring inside diameter. high = plenum wall radius.
     kind "out": the outer seal. Pressure is inside it, so the groove is sized
                 by the ring outside diameter. low = plenum wall radius.
-    kind "mid": the seal on the rib. Fluid is on both sides, so the groove may
-                be sized by the ring ID or by the ring OD. Either may fit.
-                low and high are the two edges of the rib.
+    kind "mid": the seal on the rib. Fluid is on both sides. The IPA side has the
+                higher pressure and pushes the ring inward, so the ring sits on
+                the groove inner wall. The wall is one land from the N2O side, or
+                at the ring inside diameter if that is larger. The ring may
+                stretch by up to STRETCH. low and high are the edges of the rib.
     Gives (dash, ring ID, groove inner wall r, groove outer wall r, fits).
     """
     width = groove_row(cs)[4] * IN  # widest groove of the chart, for the fit test
@@ -153,9 +158,13 @@ def seal(kind, low, high, cs, land):
         ring_id = inside * IN
         by_od = (ring_id + 2 * size * IN) / 2          # groove outer wall radius
         sizing = []
-        if kind in ("in", "mid"):                      # sized by the ring inside diameter
+        if kind == "in":                               # sized by the ring inside diameter
             sizing.append((ring_id / 2, ring_id / 2 + width, False))
-        if kind in ("out", "mid"):                     # sized by the ring outside diameter
+        if kind == "mid":                              # the same, with some stretch
+            step = 0.005 * IN                          # a shop diameter, rounded up
+            wall_d = max(ring_id, math.ceil(2 * (low + land) / step - 1e-6) * step)
+            sizing.append((wall_d / 2, wall_d / 2 + width, False))
+        if kind == "out":                              # sized by the ring outside diameter
             sizing.append((by_od - width, by_od, True))
         for inner, outer, by_outer in sizing:
             found.append((dash, ring_id, inner, outer, by_outer))
@@ -166,10 +175,9 @@ def seal(kind, low, high, cs, land):
         good = [r for r in found if r[2] >= low + land]
         pick = min(good, key=lambda r: r[2]) if good else max(found, key=lambda r: r[2])
     else:
-        good = [r for r in found if r[2] >= low + land and r[3] <= high - land]
-        middle = (low + high) / 2
-        pool = good or found
-        pick = min(pool, key=lambda r: abs((r[2] + r[3]) / 2 - middle))
+        good = [r for r in found if r[2] >= low + land - 1e-9 and r[3] <= high - land
+                and 2 * r[2] / r[1] - 1 <= STRETCH]
+        pick = max(good or found, key=lambda r: r[1])  # the least stretch
     dash, ring_id, inner, outer, by_outer = pick
     if by_outer:
         inner = outer - drawn
@@ -196,8 +204,8 @@ def seal_rule(kind, field, low, high, unit, label, tag=None):
 
     return Rule(f"{field}_{kind}", names, choose, unit, label, AS568,
                 assumes=["FKM rings, the team choice of 2026-12-18, low temperature grade from 2026-12-26",
-                         "The middle seal has fluid on both sides, so it may be "
-                         "sized by the ring ID or the ring OD",
+                         "The IPA side of the middle seal has the higher pressure, so its "
+                         "ring sits on the groove inner wall and may stretch by up to 5%",
                          "Standard sizes only, from the table",
                          "The drawn width is the middle of the Parker range, and the fit "
                          "test takes the widest",
@@ -555,7 +563,7 @@ t_web = sheet.input(
     why="Our proposal of 2026-12-18, not yet confirmed. The team keeps the face seal "
         "on the rib and will EDM the IPA holes. The rib needs 4.7 mm, but standard "
         "O-ring sizes jump 3.2 mm in radius, so the smallest web that holds a "
-        "standard ring is 6.5 mm (AS568-050). The tilted IPA hole gets longer with "
+        "standard ring is 6.5 mm (AS568-050 at that time). The tilted IPA hole gets longer with "
         "the web. The hole plate is a separate plate from the manifold plate.")
 t_pilot = sheet.input(
     "t_pilot", 3.0, "mm", "Depth of the pilot fits",
@@ -1357,8 +1365,8 @@ sheet.table(
     note="All sizes are in inches, as in the Parker chart. Ring: AS568 dash number and "
          "cross section. Dimension each groove by the diameter here and by the width. The "
          "other diameter follows. An OD sets a seal with pressure from inside, and an ID "
-         "sets a seal with pressure from outside. The middle groove assumes that the N2O "
-         "side has the higher pressure. Corner radius at the groove floor 0.005 to 0.015. "
+         "sets a seal with pressure from outside. The middle groove assumes that the IPA "
+         "side has the higher pressure, as it has since 2026-12-28. Corner radius at the groove floor 0.005 to 0.015. "
          "Side walls 0 to 5 degrees. Break the top corners with about 0.005 radius. Finish "
          "16 RMS on the groove floor and the mating face, and 63 RMS on the side walls. "
          "The chart allows 32 RMS for a liquid, so the IPA seal can take 32. The widths "
@@ -1467,7 +1475,7 @@ FUSION = [
     ("groove_depth_end", L_e, "mm",
      f"O-ring groove depth, inner and outer seals. {depth_tol(cs_end)}"),
     ("bolt_n", n_bolts, "", "Number of bolts"),
-    ("bolt_clear_d", d_clear, "mm", "Bolt clearance hole"),
+    ("bolt_clear_d", d_clear, "mm", "Bolt clearance hole. Also for the center bolts, through both plates"),
     ("bolt_circle_D", D_bc, "mm", "Bolt circle"),
     ("port_ox_tap_d", npt_tap_ox, "mm", "N2O port thread drill"),
     ("port_ip_tap_d", npt_tap_ip, "mm", "IPA port thread drill"),

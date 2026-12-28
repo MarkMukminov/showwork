@@ -2770,7 +2770,7 @@ class DesignFile(unittest.TestCase):
         for sid, symbol in derived:
             self.official.load(sid).value(symbol)  # raises if it is not there
             self.assertNotIn(f"<code>{symbol}</code>", page)
-        self.assertIn("AS568-050", page)
+        self.assertIn("AS568-049", page)
 
     def test_no_frozen_number_moved(self):
         self.assertEqual([f"{r['script']}:{r['item']} was frozen at {r.get('shown')}"

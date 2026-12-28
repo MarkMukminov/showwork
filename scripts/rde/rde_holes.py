@@ -463,7 +463,8 @@ filter_ip = sheet.input(
     "filter_ip", 100, "um", "IPA filter rating, absolute",
     why="Team decision 2026-12-28: a filter right at the engine. Particles that come "
         "loose after the filter still reach the holes, so keep that path short, clean "
-        "it, and flush it before the plate goes on.")
+        "it, and flush it before the plate goes on. Candidate: McMaster 9811K67, 1/4 NPT, "
+        "brass, 100 um, 2,000 psi. Not checked yet: its flow rating and its price.")
 k_filter = sheet.input(
     "k_filter", 3, "-", "IPA hole over the filter rating, at least",
     why="Our rule of thumb. A particle of a third of the hole can still pass, and "
