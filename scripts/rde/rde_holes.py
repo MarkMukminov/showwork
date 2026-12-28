@@ -230,8 +230,21 @@ SPEED_OX = Equation(
     "v_ox = sqrt(2 * dP / rho_ox)", "N2O jet speed", TEAM,
     assumes=["No density change through the hole",
              "A flashing jet of gas and liquid passes less than this"])
+DROP_FUEL = Equation(
+    "dP_fuel = dP * (d_fuel_eq / d_fuel)**4", "Pressure drop across the IPA holes", TEAM,
+    assumes=["Each IPA hole passes the same flow as the drill that works at the N2O "
+             "drop, so the mixture and the number of pairs do not change",
+             "The same Cd for both hole sizes. The smaller hole is longer in "
+             "diameters, so its Cd may be lower and the real drop higher"])
+FEED_FUEL = Equation(
+    "P_feed_ip = P1 + dP_fuel", "IPA pressure before the holes", TEAM)
 SPEED_FUEL = Equation(
-    "v_fuel = sqrt(2 * dP / rho_fuel)", "IPA jet speed", TEAM)
+    "v_fuel = sqrt(2 * dP_fuel / rho_fuel)", "IPA jet speed", TEAM)
+PARTICLE = Equation(
+    "d_part = d_fuel / k_filter", "Coarsest filter for the IPA hole", TEAM)
+FILTER_OK = Rule("ok_filter", ["filter_ip", "d_part"],
+                 lambda filter_ip, d_part: 1.0 if filter_ip <= d_part else 0.0, "-",
+                 "1 if the filter is fine enough for the IPA hole", TEAM)
 FLOW_OX = Equation(
     "m_ox = Cd * rho_ox * v_ox * pi * d_ox**2 / 4", "Flow of one N2O hole", TEAM)
 FLOW_FUEL = Equation(
@@ -239,7 +252,7 @@ FLOW_FUEL = Equation(
     "Flow of one IPA hole", TEAM)
 RATIO = Equation("OF = m_ox / m_fuel", "O/F mass ratio of one pair", TEAM)
 RATIO_AGAIN = Equation(
-    "OF = sqrt(rho_ox / rho_fuel) * (d_ox / d_fuel)**2",
+    "OF = sqrt(rho_ox / rho_fuel) * (d_ox / d_fuel_eq)**2",
     "O/F from the diameters only", TEAM,
     assumes=["The same pressure drop and Cd for both holes"])
 PHI = Equation(
@@ -260,8 +273,9 @@ PICK_OX = Rule(
              "IPA drill not below the smallest IPA drill"],
     tag=drill_name, table=DRILL_TABLE)
 PICK_FUEL = Rule(
-    "d_fuel", NEEDS, choose_fuel, "thou",
-    "IPA drill that keeps phi nearest 1.3 from above", TEAM, tag=drill_name,
+    "d_fuel_eq", NEEDS, choose_fuel, "thou",
+    "IPA drill that keeps phi nearest 1.3 from above, at the N2O pressure drop", TEAM,
+    tag=drill_name,
     table=DRILL_TABLE)
 COUNT = Rule(
     "N", ("mdot", "m_ox", "m_fuel"), choose_count, "-",
@@ -403,7 +417,8 @@ FILL_OK = Rule("ok_fill", ["h_fill", "h_min"], choose_fill, "-",
 # ================================================================ inputs
 
 mdot = sheet.use("rde_sizing", "mdot", why="The flow that the holes must pass.")
-dP = sheet.use("rde_sizing", "dP_inj", why="The same drop for both propellants.")
+dP = sheet.use("rde_sizing", "dP_inj", why="The drop across the N2O holes. The IPA holes "
+                                            "get their own drop below.")
 D_mean = sheet.use("rde_sizing", "D_mean", why="One row of pairs on this circle.")
 n_ox = sheet.use("rde_sizing", "n_ox", why="For the equivalence ratio.")
 M_ox = sheet.use("rde_sizing", "M_ox", why="For the equivalence ratio.")
@@ -430,11 +445,29 @@ wall = sheet.input(
     "wall", 10, "thou", "Smallest wall between holes",
     why="Our choice. The gap is the N2O drill plus two walls of this size.")
 d_fuel_min = sheet.input(
-    "d_fuel_min", 16, "thou", "Smallest IPA drill",
-    why="Team decision 2026-12-16: drill the small hole through a web of 1.5 "
+    "d_fuel_min", 16, "thou", "Smallest IPA drill in the pair search",
+    why="It only steers the search for the N2O drill and the number of pairs. 16 "
+        "thou gives 105 pairs, which the team kept on 2026-12-28. The real IPA hole "
+        "is a separate input. History, team decision 2026-12-16: drill the small hole through a web of 1.5 "
         "to 2 mm only, after a counterbore from the manifold side. The hole is "
         "then about 5 diameters long, so a 16 thou carbide drill can make it. "
         "Test on a coupon first. A smaller hole is too hard to drill.")
+d_fuel = sheet.input(
+    "d_fuel", 12, "thou", "IPA hole",
+    why="Team decision 2026-12-28: 12 thou, cut by EDM, with a filter at the engine. "
+        "The same IPA flow through a smaller hole gives a faster jet. In our jet "
+        "simulation, a layer of 5 to 7 cells then has enough fuel to burn, against 3 "
+        "to 4 cells with 16 thou holes. The simulation is not checked against a test. "
+        "Cut a coupon first and flow filtered IPA through it.")
+filter_ip = sheet.input(
+    "filter_ip", 100, "um", "IPA filter rating, absolute",
+    why="Team decision 2026-12-28: a filter right at the engine. Particles that come "
+        "loose after the filter still reach the holes, so keep that path short, clean "
+        "it, and flush it before the plate goes on.")
+k_filter = sheet.input(
+    "k_filter", 3, "-", "IPA hole over the filter rating, at least",
+    why="Our rule of thumb. A particle of a third of the hole can still pass, and "
+        "two or three together can block it. No source read yet.")
 theta_ox = sheet.input(
     "theta_ox", 0, "deg", "N2O hole tilt from straight",
     why="Team decision 2026-12-16: a doublet with the N2O straight. N2O carries "
@@ -498,14 +531,32 @@ given = dict(mdot=mdot, dP=dP, rho_ox=rho_ox, rho_fuel=rho_fuel, Cd=Cd,
 d_ox = sheet.step(PICK_OX, "d_ox", "thou", "N2O drill",
                   why="Small holes give more pairs around the circle.",
                   key=True, **given)
-d_fuel = sheet.step(PICK_FUEL, "d_fuel", "thou", "IPA drill",
-                    why="We run rich of 1.3, not lean.", key=True, **given)
+d_fuel_eq = sheet.step(PICK_FUEL, "d_fuel_eq", "thou", "IPA drill at the N2O pressure drop",
+                       why="We run rich of 1.3, not lean. It sets the IPA flow of one "
+                           "pair. The real IPA hole is smaller and needs more pressure.",
+                       **given)
+
+sheet.section("IPA pressure", "How much pressure pushes the same IPA through the smaller hole?")
+dP_fuel = sheet.step(DROP_FUEL, "dP_fuel", "bar", "Pressure drop across the IPA holes",
+                     why="The flow stays, so the drop rises with the fourth power of the "
+                         "diameter ratio.", key=True,
+                     dP=dP, d_fuel_eq=d_fuel_eq, d_fuel=d_fuel)
+P_feed_ip = sheet.step(FEED_FUEL, "P_feed_ip", "bar", "IPA pressure before the holes",
+                       why="The IPA plenum must hold this pressure. Line losses come on top.",
+                       key=True, P1=P1, dP_fuel=dP_fuel)
+d_part = sheet.step(PARTICLE, "d_part", "um", "Coarsest filter for the IPA hole",
+                    why="A clogged IPA hole leaves an N2O stream with no fuel.",
+                    d_fuel=d_fuel, k_filter=k_filter)
+ok_filter = sheet.step(FILTER_OK, "ok_filter", "-", "Filter protects the IPA holes",
+                       why="A hard rule.", filter_ip=filter_ip, d_part=d_part)
+sheet.check(ok_filter, "Filter protects the IPA holes", 1, within=0, unit="-",
+            if_not="The filter lets particles through that can block an IPA hole.")
 
 sheet.section("One pair", "What flows through one N2O hole and one IPA hole?")
 v_ox = sheet.step(SPEED_OX, "v_ox", "m/s", "N2O jet speed",
                   why="Sets the flow of one hole.", dP=dP, rho_ox=rho_ox)
 v_fuel = sheet.step(SPEED_FUEL, "v_fuel", "m/s", "IPA jet speed",
-                    why="Sets the flow of one hole.", dP=dP, rho_fuel=rho_fuel)
+                    why="Sets the flow of one hole.", dP_fuel=dP_fuel, rho_fuel=rho_fuel)
 m_ox = sheet.step(FLOW_OX, "m_ox", "kg/s", "N2O flow of one hole",
                   why="One of the two flows of a pair.",
                   Cd=Cd, rho_ox=rho_ox, v_ox=v_ox, d_ox=d_ox)
@@ -515,9 +566,9 @@ m_fuel = sheet.step(FLOW_FUEL, "m_fuel", "kg/s", "IPA flow of one hole",
 
 sheet.section("Mixture", "Is phi inside 1.3 to 1.5?")
 OF = sheet.step(RATIO, "OF", "-", "O/F mass ratio",
-                why="The two drills set it.", m_ox=m_ox, m_fuel=m_fuel)
+                why="The two hole flows set it.", m_ox=m_ox, m_fuel=m_fuel)
 sheet.check(OF, "Same ratio from the diameters only", RATIO_AGAIN, within=0.001,
-            rho_ox=rho_ox, rho_fuel=rho_fuel, d_ox=d_ox, d_fuel=d_fuel)
+            rho_ox=rho_ox, rho_fuel=rho_fuel, d_ox=d_ox, d_fuel_eq=d_fuel_eq)
 phi = sheet.step(PHI, "phi", "-", "Equivalence ratio",
                  why="The team accepts 1.3 to 1.5.", key=True,
                  n_ox=n_ox, M_ox=M_ox, M_fuel=M_fuel, OF=OF)
@@ -715,7 +766,8 @@ NOT_VERIFIED = {
     'T_tank': 'Assumed room temperature. Measure the tank temperature at each test.',
     'rho_fuel': 'Handbook value with no source read.',
     'Cd': 'Guess from past systems. Flow test the drilled holes.',
-    'd_fuel_min': 'Assumed drill limit. Drill a test coupon, or get the EDM shop limit.',
+    'd_fuel': 'Cut an EDM coupon with 12 thou holes and flow filtered IPA through it.',
+    'k_filter': 'Rule of thumb with no source read.',
     'd_drop': 'From kerosene tests in air. Nothing tested our fuel or 35 um.',
     'sigma': 'From a search summary of a paper that nobody read.',
     'We_lo': 'Suspected range. Nobody measured isopropanol in N2O.',
@@ -725,5 +777,5 @@ NOT_VERIFIED = {
 for symbol, todo in NOT_VERIFIED.items():
     sheet.unverified(sheet.value(symbol), todo)
 
-sheet.results(d_ox, d_fuel, N, phi, space, F_real, P_real, h_fill, d_drop)
+sheet.results(d_ox, d_fuel, P_feed_ip, N, phi, space, F_real, P_real, h_fill, d_drop)
 sheet.show()
