@@ -312,6 +312,13 @@ CAO_RADIAL = Source(
     "10.1016/j.cja.2025.103936. Ethylene, oxygen and nitrogen in a disk "
     "chamber with injection from the outer side and no inner wall.",
     file="sources/cao_2025_radial_expansion.pdf")
+QUINLAN = Source(
+    "Quinlan 2026",
+    "H. Quinlan, P. E. DeHart, A. Sarimento, T. Rezzag, K. Ahmed, Experimental "
+    "Validation of a Simple Model for Air-Breathing Rotating Detonation "
+    "Engines, AIAA SciTech 2026 Forum, AIAA 2026-2418. Gaseous hydrogen and "
+    "air. We have read the paper. Its pages are not filed here.",
+    url="https://doi.org/10.2514/6.2026-2418")
 BANDYOPADHYAY = Source(
     "Bandyopadhyay 2010, surface tension of alcohols",
     "G. K. Bandyopadhyay, S. Dutta, S. C. Lahiri, Zeitschrift fur Physikalische "
@@ -346,6 +353,10 @@ def choose_thrust(F_real, F):
 
 def choose_drop(d_max, d_drop):
     return 1.0 if d_max <= d_drop else 0.0
+
+
+def choose_flux(G, G_min):
+    return 1.0 if G >= G_min else 0.0
 
 
 def choose_fill(h_fill, h_min):
@@ -402,6 +413,10 @@ WE_OH = Equation(
              "of Kulkarni and Sojka 2014. We have not read the paper",
              "Oh is taken at the first-pass d_max, without the correction",
              "It leaves out the effect of the density ratio"])
+FLUX = Equation("G = mdot_real / (pi * D_mean * w)",
+                "Total flow over the open area of the ring", TEAM)
+FLUX_OK = Rule("ok_flux", ["G", "G_min"], choose_flux, "-",
+               "1 if the mass flux reaches the minimum", QUINLAN)
 P_PART = Equation("P_part = P_real / P1", "Real over target pressure", TEAM)
 FILL_PART = Equation("part = h_fill / h_min", "Part of the fill rule met", TEAM)
 THRUST_OK = Rule("ok_thrust", ["F_real", "F"], choose_thrust, "-",
@@ -652,6 +667,25 @@ P_part = sheet.step(P_PART, "P_part", "-", "Real over target pressure",
 sheet.check(P_part, "Chamber pressure within 5% of the target", 1,
             within=0.05, unit="-",
             if_not="The flow and the throat do not give the chamber pressure.")
+
+G_min = sheet.input(
+    "G_min", 200, "kg/(m^2*s)", "Smallest mass flux for detonation",
+    why="Page 4 takes 200 as the minimum stable value for a ring chamber, from "
+        "earlier tests that it does not name. It is a design assumption for "
+        "hydrogen and air, not a measured limit for IPA and N2O. It is needed, "
+        "but it is not enough: their ring engine was run at 200 to 400 and only "
+        "deflagrated, and they blame a gap that was too small. Their hollow "
+        "engine held one wave at 370 to 412.",
+    source=QUINLAN)
+G = sheet.step(FLUX, "G", "kg/(m^2*s)", "Mass flux in the ring",
+               why="Flow per open area. It is the same as density times speed.",
+               key=True, mdot_real=mdot_real, D_mean=D_mean, w=w)
+ok_flux = sheet.step(FLUX_OK, "ok_flux", "-", "Mass flux reaches the minimum",
+                     why="A minimum only. A pass does not show that a wave holds.",
+                     G=G, G_min=G_min)
+sheet.check(ok_flux, "Mass flux reaches the minimum", 1, within=0, unit="-",
+            if_not="The flow is too small for this ring area. Raise the flow, "
+                   "or use a smaller ring or gap.")
 
 rho_mix = sheet.step(DENSITY, "rho_mix", "kg/m^3", "Fresh mixture density",
                      why="Sets how fast the fill level rises.",
