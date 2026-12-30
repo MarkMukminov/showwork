@@ -317,8 +317,8 @@ QUINLAN = Source(
     "H. Quinlan, P. E. DeHart, A. Sarimento, T. Rezzag, K. Ahmed, Experimental "
     "Validation of a Simple Model for Air-Breathing Rotating Detonation "
     "Engines, AIAA SciTech 2026 Forum, AIAA 2026-2418. Gaseous hydrogen and "
-    "air. We have read the paper. Its pages are not filed here.",
-    url="https://doi.org/10.2514/6.2026-2418")
+    "air, doi 10.2514/6.2026-2418.",
+    file="sources/quinlan_2026.pdf")
 BANDYOPADHYAY = Source(
     "Bandyopadhyay 2010, surface tension of alcohols",
     "G. K. Bandyopadhyay, S. Dutta, S. C. Lahiri, Zeitschrift fur Physikalische "
@@ -676,7 +676,9 @@ G_min = sheet.input(
         "but it is not enough: their ring engine was run at 200 to 400 and only "
         "deflagrated, and they blame a gap that was too small. Their hollow "
         "engine held one wave at 370 to 412.",
-    source=QUINLAN)
+    source=QUINLAN,
+    quote="This minimum mass flux was taken as 200 kg/s-m2, derived from "
+          "previous experimentation.")
 G = sheet.step(FLUX, "G", "kg/(m^2*s)", "Mass flux in the ring",
                why="Flow per open area. It is the same as density times speed.",
                key=True, mdot_real=mdot_real, D_mean=D_mean, w=w)

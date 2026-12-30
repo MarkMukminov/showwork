@@ -121,5 +121,13 @@
  },
  "cantera_gas_transport_2026-12-22.out": {
   "title": "Cantera burned gas properties: viscosity, conductivity, cp (ours, 22 Dec 2026)"
+ },
+ "quinlan_2026.pdf": {
+  "pages": [
+   1,
+   4
+  ],
+  "of": 12,
+  "title": "Quinlan 2026 (AIAA 2026-2418)"
  }
 }
